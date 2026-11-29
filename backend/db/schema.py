@@ -635,6 +635,12 @@ class GardenTask(Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     details: Mapped[str | None] = mapped_column(Text)
+    # English stays in title and details. This holds ca, es and it.
+    translations: Mapped[dict | None] = mapped_column(JSONType)
+    # True when the AI wrote this from the simulated device of the garden.
+    from_simulated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("FALSE")
+    )
     due_on: Mapped[date | None] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(10), nullable=False)
     signature: Mapped[str | None] = mapped_column(String(80))
