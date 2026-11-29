@@ -832,6 +832,7 @@ export type GardenTask = {
   completed: boolean;
   can_delete: boolean;
   created_at: string;
+  from_simulated?: boolean;
 };
 
 // What the user can change in a task. Only the sent fields change.
@@ -849,6 +850,7 @@ export type GardenRecommendation = {
   details: string | null;
   due_on: string;
   signature: string;
+  from_simulated?: boolean;
 };
 
 export type GardenTaskList = {
@@ -924,9 +926,11 @@ export async function updateGardenTask(
   fieldId: number,
   taskId: number,
   changes: TaskChanges,
+  lang?: string,
 ): Promise<GardenTask> {
+  const language = lang ? `&lang=${encodeURIComponent(lang)}` : '';
   const data = await taskRequest(
-    `/${taskId}?field_id=${fieldId}`,
+    `/${taskId}?field_id=${fieldId}${language}`,
     'No s’ha pogut actualitzar la tasca',
     { method: 'PATCH', body: changes },
   );
