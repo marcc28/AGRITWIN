@@ -39,6 +39,11 @@ not deleted by the user either, but they can be marked as done.
   If Gemini fails, the claim is released and it is tried again after 30 minutes.
 - Pending AI tasks older than 7 days are deleted. Tasks of the user never are.
 - Without sensors the AI only gives weather notices.
+- A garden without a real board has a simulated device, and the AI reads its
+  readings like real ones (see [Simulated data](simulated-data.md)). When the
+  first real board is connected, the pending AI tasks and notices of the garden
+  are deleted and `ai_checked_at` is cleared, so the garden is reviewed again
+  with the real data.
 
 ## When it runs
 
