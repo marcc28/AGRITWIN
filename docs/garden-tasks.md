@@ -1,6 +1,6 @@
 # Garden tasks
 
-Related work: #106.
+Related work: #106 and #260.
 
 ## What the user sees
 
@@ -43,7 +43,17 @@ not deleted by the user either, but they can be marked as done.
   readings like real ones (see [Simulated data](simulated-data.md)). When the
   first real board is connected, the pending AI tasks and notices of the garden
   are deleted and `ai_checked_at` is cleared, so the garden is reviewed again
-  with the real data.
+  with the real data. Tasks and notices the user already finished stay, and
+  they keep the simulated-data label.
+- The model writes the title, the details and the close reason in English.
+  Those English texts are saved. Catalan, Spanish and Italian are saved in
+  `garden_tasks.translations`. The app shows the text of the language the user
+  has chosen. English is shown as it was written. If a translation is missing,
+  the English text is shown and the task is not dropped.
+- A task or notice created while the garden only has the simulated device
+  (`devices.is_simulated`) is stored with `from_simulated = true`. The app shows
+  the label "Created with simulated data" in the user's language. The label is
+  not part of the sentence the model writes.
 
 ## When it runs
 
@@ -71,5 +81,6 @@ with the endpoint is not deployed yet.
 
 ## Database
 
-Run `backend/migrations/20261111_garden_tasks.sql` in Supabase. It is safe to
-run it more than once.
+Run `backend/migrations/20261111_garden_tasks.sql` in Supabase, and then
+`backend/migrations/20261129_task_language.sql` for the translations and the
+simulated-data label. Both are safe to run more than once.
