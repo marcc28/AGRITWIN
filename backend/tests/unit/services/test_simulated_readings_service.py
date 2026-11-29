@@ -94,7 +94,10 @@ def test_simulated_device_id_is_one_per_garden():
 
 
 def test_simulated_reading_is_repeatable():
-    assert simulated_reading(1, NOW, 1.5) == simulated_reading(1, NOW, 1.5)
+    first = simulated_reading(1, NOW, 1.5)
+    second = simulated_reading(1, NOW, 1.5)
+
+    assert first == second
 
 
 def test_simulated_reading_is_different_for_each_garden():
@@ -444,3 +447,4 @@ async def test_real_garden_keeps_its_ai_work_when_a_second_board_is_added(sessio
     assert (await session.scalars(select(GardenTask.title))).all() == ["Water the garden"]
     await session.refresh(field)
     assert field.ai_checked_at == NOW
+    

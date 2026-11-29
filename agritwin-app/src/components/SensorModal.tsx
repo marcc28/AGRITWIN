@@ -50,18 +50,20 @@ export function SensorModal({
   const first = dashboard.history[0] ?? latest;
   const soilDry = latest.soil_humidity < SOIL_DRY_THRESHOLD;
 
+  // Subtitle under the field name: simulated data, one sensor or the average of several.
+  let subtitle = `Dades del camp · ${dashboard.device_ids.length} sensors`;
+  if (simulated) {
+    subtitle = t('simulatedData.badge');
+  } else if (dashboard.device_ids.length === 1) {
+    subtitle = `Dades del sensor · ${dashboard.device_ids[0]}`;
+  }
+
   const body = (
     <>
       <View style={styles.modalHeader}>
         <View>
           <Text style={styles.modalTitle}>{dashboard.field_name}</Text>
-          <Text style={styles.cardSubtitle}>
-            {simulated
-              ? t('simulatedData.badge')
-              : dashboard.device_ids.length === 1
-                ? `Dades del sensor · ${dashboard.device_ids[0]}`
-                : `Dades del camp · ${dashboard.device_ids.length} sensors`}
-          </Text>
+          <Text style={styles.cardSubtitle}>{subtitle}</Text>
         </View>
         {asScreen ? null : (
           <Pressable style={styles.closeButton} onPress={onClose}>
