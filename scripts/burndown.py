@@ -123,22 +123,35 @@ def main() -> None:
                 events.sort()
         histories[issue["number"]] = events
 
+    def open_on(check_day: date) -> int:
+        return sum(
+            remaining_on(issue, histories[issue["number"]], check_day)
+            for issue in leaf_issues
+        )
+
     # The ideal line starts from the committed scope. Issues are often created
     # during sprint planning on the first day, so take the larger value between
-    # the day before the sprint and the end of the first day.
-    day_before = START - timedelta(days=1)
-    initial = max(
-        sum(remaining_on(i, histories[i["number"]], check_day) for i in leaf_issues)
-        for check_day in (day_before, START)
-    )
+    # the day before the sprint and the end of the first day. If planning
+    # happens a few days later, use the first day that actually has issues.
     today = datetime.now(TZ).date()
+    day_before = START - timedelta(days=1)
+    initial = max(open_on(day_before), open_on(START))
+    if initial == 0:
+        probe = START + timedelta(days=1)
+        last = min(today, END)
+        while probe <= last:
+            pending = open_on(probe)
+            if pending:
+                initial = pending
+                break
+            probe += timedelta(days=1)
     rows: list[dict] = []
     day = START
     while day <= END:
         progress = (day - START).days / (END - START).days
         ideal = initial * (1 - progress)
         if day <= today:
-            remaining = sum(remaining_on(i, histories[i["number"]], day) for i in leaf_issues)
+            remaining = open_on(day)
             rows.append({"date": day.isoformat(), "ideal": round(ideal, 2), "remaining": remaining})
         else:
             rows.append({"date": day.isoformat(), "ideal": round(ideal, 2), "remaining": ""})
