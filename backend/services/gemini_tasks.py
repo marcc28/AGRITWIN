@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from google import genai
@@ -27,6 +28,9 @@ EXPIRE_DAYS = 7
 MAX_TASKS = 5
 MAX_RECOMMENDATIONS = 3
 GEMINI_TIMEOUT_SECONDS = 45
+# The plan is written in English and then translated into these languages.
+TRANSLATION_LANGUAGES = ("ca", "es", "it")
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,8 @@ class PlannedTask:
     details: str | None
     due_on: date
     priority: str
+    # Texts in ca, es and it. English stays in title and details.
+    translations: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -52,6 +58,7 @@ class PlannedClose:
     key: str
     due_on: date
     reason: str
+    translations: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class PlannedRecommendation:
     title: str
     details: str | None
     due_on: date
+    translations: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -118,18 +126,31 @@ def _rows(value) -> list[dict]:
     return [row for row in value if isinstance(row, dict)]
 
 
+def _json_object(raw: str) -> dict:
+    """Read the JSON object from the model, even if it adds a sentence around it."""
+    text = raw.strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        data = json.loads(text[start : end + 1])
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
 def parse_plan(raw: str, today: date, allow_tasks: bool = True) -> AiPlan:
     """Read the model answer and keep only complete, valid rows.
 
     Without sensors (allow_tasks=False) only recommendations are kept.
     """
-    text = raw.strip()
-    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
-    if fenced:
-        text = fenced.group(1).strip()
-    data = json.loads(text)
-    if not isinstance(data, dict):
-        return AiPlan([], [], [])
+    data = _json_object(raw)
 
     tasks: list[PlannedTask] = []
     closes: list[PlannedClose] = []
@@ -245,8 +266,8 @@ def apply_plan(today: date, existing: list[StoredTask], plan: AiPlan) -> TaskCha
     return TaskChange(unique_deletes, complete, insert, update)
 
 
-def build_prompt(snapshot: dict, language: str) -> str:
-    language_name = LANGUAGE_NAMES.get(language, "Catalan")
+def build_prompt(snapshot: dict) -> str:
+    """Ask for the plan in English. The user's language is applied afterwards."""
     return (
         "You help a gardener decide what to do in one garden. "
         "'today' is the garden's local date. "
@@ -275,7 +296,7 @@ def build_prompt(snapshot: dict, language: str) -> str:
         "only recommendations are allowed.\n"
         f"- At most {MAX_TASKS} tasks and {MAX_RECOMMENDATIONS} recommendations. "
         "If nothing is needed, return empty lists.\n"
-        f"- Write title, details and reason in {language_name}. Keep them short "
+        "- Write title, details and reason in English. Keep them short "
         "and practical.\n"
         "- key is a short stable english id in lowercase snake_case: the action, "
         "plus the crop when it is about one crop (water, skip_water, fertilize, "
@@ -301,14 +322,15 @@ def _gemini_settings() -> tuple[str, str]:
     return api_key, model
 
 
-async def ask_gemini(snapshot: dict, language: str) -> str:
+async def ask_gemini(snapshot: dict, _language: str = "en") -> str:
+    """Ask for the plan in English. The language argument is not sent to the model."""
     api_key, model = _gemini_settings()
     client = genai.Client(api_key=api_key)
     response = await asyncio.wait_for(
         client.aio.interactions.create(
             model=model,
-            input=build_prompt(snapshot, language),
-            generation_config={"temperature": 0.2, "max_output_tokens": 2500},
+            input=build_prompt(snapshot),
+            generation_config={"temperature": 0.2, "max_output_tokens": 4000},
         ),
         timeout=GEMINI_TIMEOUT_SECONDS,
     )
@@ -316,3 +338,117 @@ async def ask_gemini(snapshot: dict, language: str) -> str:
     if not text:
         raise RuntimeError("Gemini returned an empty response")
     return text
+
+
+def _item_id(kind: str, key: str, due_on: date) -> str:
+    return f"{kind}:{key}:{due_on.isoformat()}"
+
+
+def _translation_payload(plan: AiPlan) -> list[dict]:
+    rows = []
+    for item in plan.tasks:
+        rows.append(
+            {
+                "id": _item_id("task", item.key, item.due_on),
+                "title": item.title,
+                "details": item.details or "",
+            }
+        )
+    for item in plan.recommendations:
+        rows.append(
+            {
+                "id": _item_id("notice", item.key, item.due_on),
+                "title": item.title,
+                "details": item.details or "",
+            }
+        )
+    for item in plan.closes:
+        rows.append(
+            {
+                "id": _item_id("close", item.key, item.due_on),
+                "reason": item.reason,
+            }
+        )
+    return rows
+
+
+def _translated_block(row: dict, fields: tuple[str, ...]) -> dict:
+    block = {}
+    for name in fields:
+        text = str(row.get(name) or "").strip()
+        if text:
+            block[name] = text[:500]
+    return block
+
+
+def apply_translations(plan: AiPlan, by_language: dict[str, dict]) -> AiPlan:
+    """Attach the translated texts. A missing language keeps the English source."""
+
+    def translations_for(kind: str, key: str, due_on: date, fields: tuple[str, ...]) -> dict:
+        item_id = _item_id(kind, key, due_on)
+        found = {}
+        for language, rows in by_language.items():
+            row = rows.get(item_id)
+            if not isinstance(row, dict):
+                continue
+            block = _translated_block(row, fields)
+            if block:
+                found[language] = block
+        return found
+
+    tasks = [
+        replace(
+            item,
+            translations=translations_for("task", item.key, item.due_on, ("title", "details")),
+        )
+        for item in plan.tasks
+    ]
+    recommendations = [
+        replace(
+            item,
+            translations=translations_for("notice", item.key, item.due_on, ("title", "details")),
+        )
+        for item in plan.recommendations
+    ]
+    closes = [
+        replace(
+            item,
+            translations=translations_for("close", item.key, item.due_on, ("reason",)),
+        )
+        for item in plan.closes
+    ]
+    return AiPlan(tasks, closes, recommendations)
+
+
+async def translate_plan(plan: AiPlan) -> AiPlan:
+    """Translate the English plan into Catalan, Spanish and Italian.
+
+    A language that fails is skipped. The tasks are kept in English.
+    """
+    payload = _translation_payload(plan)
+    if not payload:
+        return plan
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    model = os.getenv("MODEL_USE_IN_TRANSLATION", "").strip()
+    if not api_key or not model:
+        return plan
+
+    from services.translation_service import TranslationService
+
+    service = TranslationService(genai.Client(api_key=api_key), model)
+    by_language: dict[str, dict] = {}
+    for language in TRANSLATION_LANGUAGES:
+        try:
+            translated = await service.translate(payload, language, source_language="en")
+        except Exception:
+            logger.warning("Could not translate the tasks into %s", language, exc_info=True)
+            continue
+        if not isinstance(translated, list):
+            logger.warning("Translation into %s did not return a list", language)
+            continue
+        rows = {}
+        for row in translated:
+            if isinstance(row, dict) and row.get("id"):
+                rows[str(row["id"])] = row
+        by_language[language] = rows
+    return apply_translations(plan, by_language)

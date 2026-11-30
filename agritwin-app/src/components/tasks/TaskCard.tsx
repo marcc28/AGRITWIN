@@ -61,6 +61,14 @@ export function TaskCard({ task, onToggle, onPress }: Props) {
             {task.details}
           </Text>
         ) : null}
+        {task.from_simulated ? (
+          <Text
+            testID={`task-simulated-${task.id}`}
+            style={styles.simulatedLabel}
+          >
+            {t('tasks.simulatedData')}
+          </Text>
+        ) : null}
         {task.completion_reason ? (
           <Text numberOfLines={2} style={styles.cardMeta}>
             {task.completion_reason}

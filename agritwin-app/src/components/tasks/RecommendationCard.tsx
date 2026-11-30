@@ -20,6 +20,14 @@ export function RecommendationCard({ item, onSeen, onConvert }: Props) {
       {item.details ? (
         <Text style={styles.cardMeta}>{item.details}</Text>
       ) : null}
+      {item.from_simulated ? (
+        <Text
+          testID={`recommendation-simulated-${item.id}`}
+          style={styles.simulatedLabel}
+        >
+          {t('tasks.simulatedData')}
+        </Text>
+      ) : null}
       <View style={styles.actions}>
         <Pressable
           testID={`recommendation-seen-${item.id}`}

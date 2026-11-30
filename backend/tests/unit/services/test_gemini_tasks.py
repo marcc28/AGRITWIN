@@ -14,6 +14,7 @@ from services.gemini_tasks import (
     PlannedTask,
     StoredTask,
     apply_plan,
+    apply_translations,
     ask_gemini,
     build_prompt,
     normalize_language,
@@ -258,16 +259,37 @@ def test_a_task_never_ends_both_deleted_and_completed():
 # ---------------------------------------------------------------- prompt
 
 
-def test_prompt_asks_for_the_language_and_carries_the_snapshot():
-    prompt = build_prompt({"today": "2026-11-04", "crops": [{"name": "Tomàquet"}]}, "es")
-    assert "Spanish" in prompt
+def test_prompt_asks_for_english_and_carries_the_snapshot():
+    prompt = build_prompt({"today": "2026-11-04", "crops": [{"name": "Tomàquet"}]})
+    assert "in English" in prompt
+    assert "Spanish" not in prompt
+    assert "Catalan" not in prompt
     assert "Tomàquet" in prompt
     assert "can_create_tasks" in prompt
     assert "harvest" in prompt.lower()
 
 
-def test_prompt_uses_catalan_for_an_unknown_language():
-    assert "Catalan" in build_prompt({}, "xx")
+def test_apply_translations_keeps_english_when_a_language_is_missing():
+    plan = parse_plan(
+        '{"tasks":[{"key":"water","date":"2026-11-04","title":"Water","details":"Dry soil","priority":"high"}]}',
+        TODAY,
+    )
+    translated = apply_translations(
+        plan,
+        {
+            "ca": {"task:water:2026-11-04": {"id": "task:water:2026-11-04", "title": "Regar"}},
+            "es": {},
+        },
+    )
+    assert translated.tasks[0].title == "Water"
+    assert translated.tasks[0].translations["ca"]["title"] == "Regar"
+    assert "es" not in translated.tasks[0].translations
+
+
+def test_parse_plan_reads_json_when_the_model_adds_a_sentence():
+    raw = 'Here is the plan:\n{"tasks":[{"key":"water","date":"2026-11-10","title":"Water","priority":"high"}]}'
+    plan = parse_plan(raw, TODAY)
+    assert plan.tasks[0].title == "Water"
 
 
 # ---------------------------------------------------------------- Gemini

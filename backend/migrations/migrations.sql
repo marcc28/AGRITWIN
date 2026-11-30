@@ -620,6 +620,10 @@ CREATE TABLE IF NOT EXISTS garden_tasks (
     kind VARCHAR(14) NOT NULL DEFAULT 'task',
     title VARCHAR(200) NOT NULL,
     details TEXT,
+    -- English stays in title and details. This holds ca, es and it.
+    translations JSONB,
+    -- TRUE when the AI wrote this from the simulated device of the garden.
+    from_simulated BOOLEAN NOT NULL DEFAULT FALSE,
     due_on DATE,
     source VARCHAR(10) NOT NULL,
     signature VARCHAR(80),

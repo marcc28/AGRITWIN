@@ -21,6 +21,20 @@ const task: GardenTask = {
 };
 
 describe('TaskCard', () => {
+  it('shows when the task was created with simulated data', () => {
+    render(
+      <TaskCard
+        task={{ ...task, from_simulated: true }}
+        onToggle={jest.fn()}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('task-simulated-4')).toHaveTextContent(
+      'tasks.simulatedData',
+    );
+  });
+
   it('shows the title and lets the user mark it as done', () => {
     const onToggle = jest.fn();
     render(<TaskCard task={task} onToggle={onToggle} onPress={jest.fn()} />);
