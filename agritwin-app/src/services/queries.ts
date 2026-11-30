@@ -11,6 +11,7 @@ import {
   getMe,
 } from './api';
 import { getCrops } from './api_crops';
+import { getDiagnosisHistory } from './api_diagnosis';
 import { getFieldCrops } from './api_fieldCrops';
 import {
   type MarketProduct,
@@ -116,6 +117,14 @@ export const gardenTasksQuery = (fieldId: number, lang: string) =>
   queryOptions({
     queryKey: queryKeys.tasks(fieldId, lang),
     queryFn: () => getGardenTasks(fieldId, lang),
+    staleTime: 30 * SECOND,
+  });
+
+/** Photo diagnoses of a garden. A new diagnosis is added to the cache. */
+export const diagnosisHistoryQuery = (fieldId: number) =>
+  queryOptions({
+    queryKey: queryKeys.diagnoses(fieldId),
+    queryFn: () => getDiagnosisHistory(fieldId),
     staleTime: 30 * SECOND,
   });
 

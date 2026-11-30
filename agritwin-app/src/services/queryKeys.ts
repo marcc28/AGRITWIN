@@ -19,6 +19,7 @@ export const queryKeys = {
     ['field', fieldId, 'weather', lang] as const,
   tasks: (fieldId: number, lang: string) =>
     ['field', fieldId, 'tasks', lang] as const,
+  diagnoses: (fieldId: number) => ['field', fieldId, 'diagnoses'] as const,
   recommendations: (fieldId: number | string, language?: string) =>
     language
       ? (['field', toFieldKey(fieldId), 'recommendations', language] as const)

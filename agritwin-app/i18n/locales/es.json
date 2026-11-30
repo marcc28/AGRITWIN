@@ -687,6 +687,14 @@
     "waterLabel": "Agua",
     "lightLabel": "Luz",
     "harvestLabel": "Cosecha",
+    "history": {
+      "title": "Historial",
+      "titleWithField": "Historial · {{field}}",
+      "empty": "Todavía no hay diagnósticos en este huerto.",
+      "error": "No se ha podido cargar el historial.",
+      "open": "Abrir el diagnóstico {{name}}",
+      "photo": "Descripción de la foto"
+    },
     "water": {
       "lack": "Le falta agua",
       "ok": "Sin síntomas",
