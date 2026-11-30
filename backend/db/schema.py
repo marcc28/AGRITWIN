@@ -221,7 +221,6 @@ class Anunce(Base):
         server_default=func.current_timestamp(),
     )
 
-
 class ConteMercat(Base):
     __tablename__ = "conte_mercat"
 
@@ -231,17 +230,41 @@ class ConteMercat(Base):
         default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    product: Mapped[str] = mapped_column(String(255), nullable=False)
-    tecnical_name: Mapped[str | None] = mapped_column(String(255))
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+
+    product: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )
+
+    tecnical_name: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+
+    price: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False
+    )
+
+    price_per_kg: Mapped[Decimal | None] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+
     left_units: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0, server_default=text("0")
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
     )
+
+    is_hidden: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("FALSE"),
+    )
+
     image_url: Mapped[str | None] = mapped_column(
-        String(1000),
-        nullable=True,
+        String(10000), nullable=True
     )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -249,7 +272,109 @@ class ConteMercat(Base):
         server_default=func.current_timestamp(),
     )
 
+    created_by: Mapped[PyUUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
+    basket_items: Mapped[list["BasketItem"]] = relationship(
+        back_populates="product",
+        passive_deletes=True,
+    )
+
+class ProductManager(Base):
+    __tablename__ = "product_managers"
+
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+class Basket(Base):
+    __tablename__ = "baskets"
+
+    id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+    items: Mapped[list["BasketItem"]] = relationship(
+        back_populates="basket",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    
+class BasketItem(Base):
+    __tablename__ = "basket_items"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "basket_id",
+            "product_id",
+            name="uq_basket_product",
+        ),
+        Index(
+            "idx_basket_items_basket_id",
+            "basket_id",
+        ),
+    )
+
+    id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+
+    basket_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("baskets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    product_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conte_mercat.id"),
+        nullable=False,
+    )
+
+    quantity: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+    )
+
+    basket: Mapped["Basket"] = relationship(
+        back_populates="items",
+    )
+
+    product: Mapped["ConteMercat"] = relationship(
+        back_populates="basket_items",
+    )
 class Field(Base):
     """A piece of land owned by a user."""
 
