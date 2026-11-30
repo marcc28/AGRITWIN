@@ -22,6 +22,7 @@ from api.v1 import (
     google_auth,
     legal,
     payments,
+    product_manager,
     social_auth,
     tasks,
     user,
@@ -101,6 +102,11 @@ app.include_router(
     payments.router,
     prefix="/api/v1/payments",
     tags=["payments"],
+)
+app.include_router(
+    product_manager.router,
+    prefix="/api/v1/market",
+    tags=["market"],
 )
 
 app.include_router(crops_field.router, prefix="/api/v1/crops")

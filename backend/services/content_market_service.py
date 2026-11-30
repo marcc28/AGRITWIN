@@ -4,12 +4,20 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import ConteMercat
+from db.schema import ConteMercat, ProductManager
 
 
 class ConteMercatService:
     def __init__(self, session: AsyncSession):
         self._db = session
+
+    async def is_product_manager(self, user_id: UUID) -> bool:
+        result = await self._db.execute(
+            select(ProductManager.user_id)
+            .where(ProductManager.user_id == user_id)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def list_conte_mercat(
         self,
@@ -44,6 +52,7 @@ class ConteMercatService:
         price=None,
         price_per_kg=None,
         left_units: int = 0,
+        created_by: UUID | None = None,
     ) -> ConteMercat:
         conte_mercat = ConteMercat(
             product=product,
@@ -51,6 +60,7 @@ class ConteMercatService:
             price=price,
             price_per_kg=price_per_kg,
             left_units=left_units,
+            created_by=created_by,
         )
 
         self._db.add(conte_mercat)

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
+from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.content_market import ConteMercatRead
 from services.content_market_service import ConteMercatService
@@ -114,6 +115,16 @@ async def count_content_market(
     return {"total": total}
 
 
+@router.get("/manager/status")
+async def product_manager_status(
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+):
+    return {
+        "can_manage_products": await service.is_product_manager(user.id),
+    }
+
+
 @router.get(
     "/search",
     response_model=list[ConteMercatRead],
@@ -159,14 +170,21 @@ async def get_conte_mercat_by_id(
     status_code=201,
 )
 async def create_conte_mercat(
-    product: str = Form(...),
-    tecnical_name: str | None = Form(None),
-    price: float = Form(...),
-    price_per_kg: float | None = Form(None),
-    left_units: int = Form(0),
+    product: Annotated[str, Form(min_length=1, max_length=255)],
+    price: Annotated[float, Form(gt=0)],
+    tecnical_name: Annotated[str | None, Form(max_length=255)] = None,
+    price_per_kg: Annotated[float | None, Form(gt=0)] = None,
+    left_units: Annotated[int, Form(ge=0)] = 0,
     image: UploadFile | None = File(None),
+    user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
+    if not await service.is_product_manager(user.id):
+        raise HTTPException(
+            status_code=403,
+            detail="Només els product managers poden crear productes",
+        )
+
     # 1. Crear el producte a la base de dades
     conte_mercat = await service.create_conte_mercat(
         product=product,
@@ -174,6 +192,7 @@ async def create_conte_mercat(
         price=price,
         price_per_kg=price_per_kg,
         left_units=left_units,
+        created_by=user.id,
     )
 
     # 2. Si s'ha enviat una imatge, pujar-la a Supabase
