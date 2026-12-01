@@ -11,6 +11,7 @@ import { isAuthError } from '../services/api';
 import { setupAppFocusRefetch } from '../services/appFocus';
 import { clearAuth, getAuth, refreshAuth } from '../services/auth';
 import { getCurrentField } from '../services/currentField';
+import { applySavedLanguage } from '../services/language';
 import {
   getCachedGardenPickerFields,
   loadGardenPickerFields,
@@ -45,6 +46,7 @@ export default function RootLayout() {
     }
 
     async function routeBySession() {
+      await applySavedLanguage();
       let auth = await getAuth();
       if (active) setLoadingProgress(0.25);
 

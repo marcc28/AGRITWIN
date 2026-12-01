@@ -25,6 +25,7 @@ import { styles } from '../../styles/signup.styles';
 import { Gradients } from '@/constants/colors';
 import SocialLoginButtons from '@/components/SocialLoginButtons';
 import { setAuth } from '@/services/auth';
+import { keepLanguageInNewAccount } from '@/services/language';
 import { routeAfterAuth } from '@/services/routeAfterAuth';
 
 export default function SignupScreen() {
@@ -145,6 +146,7 @@ export default function SignupScreen() {
       setSuccessMessage(t('signup.success'));
       const data = await login(trimmedUsername, trimmedPassword);
       await setAuth(trimmedUsername, data.access_token, data.refresh_token);
+      await keepLanguageInNewAccount();
       await routeAfterAuth();
     } catch (error) {
       const message =

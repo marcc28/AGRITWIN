@@ -5,6 +5,7 @@ import ca from './locales/ca.json';
 import es from './locales/es.json';
 import en from './locales/en.json';
 import it from './locales/it.json';
+import { DEFAULT_LANGUAGE, deviceLanguage } from '../src/services/language';
 
 i18n
   .use(initReactI18next)
@@ -16,8 +17,8 @@ i18n
       en: { translation: en },
       it: { translation: it },
     },
-    lng: 'ca',
-    fallbackLng: 'ca',
+    lng: deviceLanguage(),
+    fallbackLng: DEFAULT_LANGUAGE,
     interpolation: {
       escapeValue: false,
     },

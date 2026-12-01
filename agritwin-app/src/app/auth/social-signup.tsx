@@ -11,17 +11,20 @@ import {
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
 import LegalDocumentContent from '../../components/LegalDocumentContent';
 import { getPrivacyPolicy, getSecurityPolicy } from '../../services/api';
 import { completeSocialSignup } from '../../services/api_oauth';
 import { setAuth } from '../../services/auth';
+import { keepLanguageInNewAccount } from '../../services/language';
 import { routeAfterAuth } from '../../services/routeAfterAuth';
 import { styles } from '../../styles/signup.styles';
 import { Gradients } from '@/constants/colors';
 
 export default function SocialSignupScreen() {
+  const { t } = useTranslation();
   const { signupToken, email, name, provider } = useLocalSearchParams<{
     signupToken: string;
     email: string;
@@ -133,6 +136,7 @@ export default function SocialSignupScreen() {
       );
 
       await setAuth(trimmedUsername, result.access_token, result.refresh_token);
+      await keepLanguageInNewAccount();
 
       await routeAfterAuth();
     } catch (error) {
@@ -317,6 +321,21 @@ export default function SocialSignupScreen() {
                 {loading ? 'Creant compte...' : 'Sign Up'}
               </Text>
             </LinearGradient>
+          </Pressable>
+        </View>
+
+        <View style={styles.signUpTextContainer}>
+          <Text style={styles.signUpNormalText}>
+            {t('signup.alreadyHaveAccount')}
+          </Text>
+
+          <Pressable
+            testID="social-signup-login"
+            onPress={handleLogIn}
+            disabled={loading}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signUpLinkText}> {t('signup.logIn')}</Text>
           </Pressable>
         </View>
       </View>
