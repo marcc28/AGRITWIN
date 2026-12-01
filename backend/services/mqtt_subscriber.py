@@ -1,4 +1,22 @@
+"""
+MQTT subscriber service.
+
+Receives the telemetry sent by the ESP32 boards (or the simulator), saves it
+in Supabase and keeps devices.battery_status up to date.
+
+It can run in two ways:
+
+    * Together with the API (Render): main.py starts MqttBackgroundService in
+      the FastAPI lifespan when MQTT_ENABLED=true. paho-mqtt runs the network
+      loop in its own thread, so the API keeps answering requests.
+    * Alone (local tests): `uv run python -m services.mqtt_subscriber`
+      blocks the terminal with loop_forever().
+"""
+
 import json
+import os
+import socket
+import uuid
 
 import paho.mqtt.client as mqtt
 
@@ -6,11 +24,35 @@ from db.database import save_telemetry
 from services.device_status_monitor import DeviceStatusMonitor
 
 # MQTT CONFIGURATION
+# The defaults match the firmware and the simulator; they can be changed from .env
 
-MQTT_BROKER = "broker.hivemq.com"
-MQTT_PORT = 1883
+MQTT_BROKER = os.getenv("MQTT_BROKER", "broker.hivemq.com")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 # Using the '#' wildcard to subscribe to ALL fields (e.g., field_1, field_2)
-MQTT_TOPIC = "agritwin/sensors/#"
+MQTT_TOPIC = os.getenv("MQTT_TOPIC", "agritwin/sensors/#")
+MQTT_KEEPALIVE_SECONDS = 60
+MQTT_CLIENT_ID_PREFIX = "AgriTwin_FastAPI_Backend"
+
+# Seconds between reconnection attempts when the broker is unreachable
+MQTT_RECONNECT_MIN_DELAY = 1
+MQTT_RECONNECT_MAX_DELAY = 60
+
+_TRUE_VALUES = {"1", "true", "yes", "on"}
+
+
+def is_mqtt_enabled() -> bool:
+    """True when the subscriber must start together with the API (MQTT_ENABLED=true)."""
+    return os.getenv("MQTT_ENABLED", "false").strip().lower() in _TRUE_VALUES
+
+
+def build_client_id() -> str:
+    """
+    Returns a unique client id for this process.
+
+    The broker disconnects a client when another one connects with the same id,
+    so a fixed id would make Render and a local backend kick each other out.
+    """
+    return f"{MQTT_CLIENT_ID_PREFIX}_{socket.gethostname()}_{uuid.uuid4().hex[:6]}"
 
 
 # MQTT CALLBACKS
@@ -20,11 +62,22 @@ def on_connect(client, userdata, flags, rc):
     """Callback triggered when connected to the broker."""
     if rc == 0:
         print(f"[BACKEND-SUCCESS] Connected to MQTT broker: {MQTT_BROKER}")
-        # Subscribe to the topic upon successful connection
+        # Subscribe on every (re)connection: a new session forgets the subscriptions
         client.subscribe(MQTT_TOPIC)
         print(f"[BACKEND-INFO] Subscribed and listening on topic: {MQTT_TOPIC}")
     else:
         print(f"[BACKEND-ERROR] Connection failed. Code: {rc}")
+
+
+def on_disconnect(client, userdata, rc):
+    """Callback triggered when the connection with the broker is closed."""
+    if rc == 0:
+        print("[BACKEND-INFO] Disconnected from the MQTT broker.")
+    else:
+        # paho-mqtt reconnects by itself while its network loop is running
+        print(
+            f"[BACKEND-WARNING] Lost connection with the MQTT broker (code {rc}). Reconnecting..."
+        )
 
 
 def on_message(client, userdata, msg):
@@ -48,9 +101,80 @@ def on_message(client, userdata, msg):
 
     except json.JSONDecodeError:
         print("[BACKEND-ERROR] Received message is not a valid JSON.")
+    except Exception as e:
+        # Never let one bad message stop the network loop thread
+        print(f"[BACKEND-ERROR] Error processing MQTT message: {e}")
 
 
-# MAIN LISTENER FUNCTION
+def create_mqtt_client(device_monitor: DeviceStatusMonitor | None) -> mqtt.Client:
+    """Creates the MQTT client with the callbacks; the monitor is passed as 'userdata'."""
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION1,
+        build_client_id(),
+        userdata=device_monitor,
+    )
+    client.on_connect = on_connect
+    client.on_disconnect = on_disconnect
+    client.on_message = on_message
+    client.reconnect_delay_set(
+        min_delay=MQTT_RECONNECT_MIN_DELAY, max_delay=MQTT_RECONNECT_MAX_DELAY
+    )
+    return client
+
+
+# BACKGROUND SERVICE (started by the FastAPI lifespan in main.py)
+
+
+class MqttBackgroundService:
+    """Runs the MQTT subscriber and the device status monitor without blocking the API."""
+
+    def __init__(self):
+        self._client: mqtt.Client | None = None
+        self._monitor: DeviceStatusMonitor | None = None
+
+    @property
+    def is_running(self) -> bool:
+        return self._client is not None
+
+    @property
+    def is_connected(self) -> bool:
+        return self._client is not None and self._client.is_connected()
+
+    def start(self) -> None:
+        """Starts the monitor thread and the MQTT network loop thread."""
+        if self._client is not None:
+            return
+
+        print("[BACKEND-INFO] Starting MQTT subscriber in background...")
+
+        # Background thread that sets devices.battery_status to True/False
+        self._monitor = DeviceStatusMonitor()
+        self._monitor.start()
+
+        self._client = create_mqtt_client(self._monitor)
+        # connect_async() does not block the API startup: the connection is made
+        # by the loop thread, which also retries when the broker is unreachable
+        self._client.connect_async(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)
+        self._client.loop_start()
+
+    def stop(self) -> None:
+        """Disconnects from the broker and stops both background threads."""
+        if self._client is not None:
+            try:
+                self._client.disconnect()
+                self._client.loop_stop()
+            except Exception as e:
+                print(f"[BACKEND-ERROR] Error stopping the MQTT client: {e}")
+            self._client = None
+
+        if self._monitor is not None:
+            self._monitor.stop()
+            self._monitor = None
+
+        print("[BACKEND-INFO] MQTT subscriber stopped.")
+
+
+# STANDALONE LISTENER (local tests without the API)
 
 
 def start_mqtt_listener():
@@ -60,18 +184,10 @@ def start_mqtt_listener():
     device_monitor = DeviceStatusMonitor()
     device_monitor.start()
 
-    # Initialize client with API Version 1; the monitor is passed as 'userdata'
-    # so on_message() can register every message received
-    client = mqtt.Client(
-        mqtt.CallbackAPIVersion.VERSION1,
-        "AgriTwin_FastAPI_Backend",
-        userdata=device_monitor,
-    )
-    client.on_connect = on_connect
-    client.on_message = on_message
+    client = create_mqtt_client(device_monitor)
 
     print("[BACKEND-INFO] Attempting connection...")
-    client.connect(MQTT_BROKER, MQTT_PORT, 60)
+    client.connect(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)
 
     # loop_forever() blocks the execution and keeps listening indefinitely
     client.loop_forever()
