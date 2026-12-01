@@ -258,7 +258,9 @@ All messages are translated in `i18n/locales/{en,es,ca,it}.json` under
   at least one field.
 - A **2.4 GHz** Wi-Fi network with Internet access. With an iPhone hotspot,
   enable **Maximize Compatibility**.
-- Optional: the MQTT subscriber running, to see the telemetry arrive:
+- Optional: the MQTT subscriber running, to see the telemetry arrive. On
+  Render it starts with the backend (`MQTT_ENABLED=true`, check
+  `/health/mqtt`). To run it on your computer instead:
 
   ```sh
   cd backend
