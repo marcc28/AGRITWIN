@@ -299,6 +299,12 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.4,
     color: Colors.light.primaryDark,
   },
+  simulatedLabel: {
+    marginTop: 4,
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.light.primaryDark,
+  },
 
   // A notice from the AI
   noticeCard: {

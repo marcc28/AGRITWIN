@@ -8,6 +8,7 @@ This directory contains the Python background service responsible for intercepti
 |---|---|
 | `mqtt_subscriber.py` | Connects to the MQTT broker, receives the telemetry and saves it in Supabase |
 | `device_status_monitor.py` | Background thread that sets `devices.battery_status` to `TRUE`/`FALSE` |
+| `mqtt_lifespan.py` | Starts and stops the subscriber together with the FastAPI app, and serves `GET /health/mqtt` |
 
 ## How it works
 
@@ -15,7 +16,7 @@ This directory contains the Python background service responsible for intercepti
 2. **Topic Subscription:** It subscribes to the wildcard topic `agritwin/sensors/#`, allowing it to capture telemetry data concurrently from all simulated fields and devices.
 3. **Processing & Persistence:** When a JSON message is intercepted, the `on_message` callback decodes the payload and passes it directly to the `save_telemetry` database function, which inserts the live sensor data into the `telemetry` table on the Supabase cloud database (PostgreSQL).
 4. **Device Status:** After saving the data, `on_message` tells the `DeviceStatusMonitor` which board sent it (`register_message(device_id)`). The monitor runs in a background thread and updates `devices.battery_status` (see below).
-5. **Background Execution:** Using the blocking `loop_forever()` function, this script runs as a continuous background listener process, completely independent of the main FastAPI web server.
+5. **Background Execution:** When `MQTT_ENABLED=true`, the FastAPI lifespan (`mqtt_lifespan.py`) starts the subscriber together with the API. `paho-mqtt` runs the network loop in its own thread (`loop_start()`), so the API keeps answering requests, and it reconnects by itself if the broker is unreachable. The subscriber can also run alone with the blocking `loop_forever()` (see below).
 
 ## Device status (`battery_status`)
 
@@ -49,7 +50,43 @@ uv sync
 
 The `.env` file must contain `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MQTT_ENABLED` | `false` | `true` starts the subscriber together with the API |
+| `MQTT_BROKER` | `broker.hivemq.com` | MQTT broker host |
+| `MQTT_PORT` | `1883` | MQTT broker port |
+| `MQTT_TOPIC` | `agritwin/sensors/#` | Topic the backend listens to |
+
+Every process uses a unique client id (`AgriTwin_FastAPI_Backend_<host>_<random>`), so Render and a local backend never disconnect each other.
+
+> Only **one** backend should have `MQTT_ENABLED=true` at a time. With the subscriber running on Render **and** on your computer, every reading is saved twice in `telemetry`.
+
 ## How to run it
+
+### On Render (together with the API)
+
+The Render free plan only allows one web service, so the subscriber runs in the same process as the API:
+
+1. In the Render dashboard, open the backend service → **Environment** and add `MQTT_ENABLED=true`. Save: Render redeploys the service.
+2. Check the logs: after `Application startup complete.` you see `[BACKEND-SUCCESS] Connected to MQTT broker`.
+3. Open `https://backend-web-ur8z.onrender.com/health/mqtt`; it answers `{"enabled": true, "connected": true}`.
+
+A free web service sleeps after 15 minutes without HTTP requests, and the MQTT messages do not count as requests: while it sleeps no telemetry is saved. A [cron-job.org](https://cron-job.org) job calls `https://backend-web-ur8z.onrender.com/ping` every few minutes (less than 15) to keep the service awake.
+
+> The 750 free hours per month are shared by every free service of the Render workspace. One service awake all month uses about 744 hours, so keep only the backend with the subscriber awake.
+
+The AWS Lambda handler (`Mangum(app, lifespan="off")`) never starts the subscriber.
+
+### With the API on your computer
+
+```bash
+cd backend
+MQTT_ENABLED=true uv run uvicorn main:app --reload
+```
+
+### Alone, without the API
 
 To test the complete data pipeline locally, open your terminal in the main `backend` directory and run the service as a Python module:
 

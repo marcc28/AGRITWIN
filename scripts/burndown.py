@@ -123,22 +123,38 @@ def main() -> None:
                 events.sort()
         histories[issue["number"]] = events
 
-    # The ideal line starts from the committed scope. Issues are often created
-    # during sprint planning on the first day, so take the larger value between
-    # the day before the sprint and the end of the first day.
-    day_before = START - timedelta(days=1)
-    initial = max(
-        sum(remaining_on(i, histories[i["number"]], check_day) for i in leaf_issues)
-        for check_day in (day_before, START)
-    )
+    def open_on(check_day: date) -> int:
+        return sum(
+            remaining_on(issue, histories[issue["number"]], check_day)
+            for issue in leaf_issues
+        )
+
+    # The ideal line starts from the committed scope, on the first day that
+    # has issues, so it begins at the same point as the actual line. Planning
+    # is often that first day. If the issues arrive a few days later, the
+    # chart starts that day instead of showing an empty jump at the beginning.
     today = datetime.now(TZ).date()
+    day_before = START - timedelta(days=1)
+    initial = max(open_on(day_before), open_on(START))
+    chart_start = START
+    if initial == 0:
+        probe = START + timedelta(days=1)
+        last = min(today, END)
+        while probe <= last:
+            pending = open_on(probe)
+            if pending:
+                initial = pending
+                chart_start = probe
+                break
+            probe += timedelta(days=1)
+    span = (END - chart_start).days
     rows: list[dict] = []
-    day = START
+    day = chart_start
     while day <= END:
-        progress = (day - START).days / (END - START).days
+        progress = 0 if span == 0 else (day - chart_start).days / span
         ideal = initial * (1 - progress)
         if day <= today:
-            remaining = sum(remaining_on(i, histories[i["number"]], day) for i in leaf_issues)
+            remaining = open_on(day)
             rows.append({"date": day.isoformat(), "ideal": round(ideal, 2), "remaining": remaining})
         else:
             rows.append({"date": day.isoformat(), "ideal": round(ideal, 2), "remaining": ""})
@@ -163,11 +179,11 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(12, 6.2))
     ax.plot(x, ideal_y, "--", color="#72809a", lw=2, label="Ideal")
     ax.plot(x, actual_y, "-o", color="#d97706", lw=2.5, markersize=3.5, label="Actual (Remaining)")
-    if START <= today <= END:
+    if chart_start <= today <= END:
         ax.axvline(today, color="#9ca3af", lw=1, alpha=0.8)
     ax.set(title=f"AGRITWIN | {MILESTONE} Burndown", xlabel="Date", ylabel="Issues / subissues")
     ax.set_ylim(bottom=0)
-    ax.set_xlim(START, END)
+    ax.set_xlim(chart_start, END)
     ax.grid(alpha=0.20)
     ax.legend(loc="best")
     ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=5, maxticks=10))

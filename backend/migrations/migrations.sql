@@ -184,6 +184,11 @@ CREATE TABLE devices (
     -- telemetry from the board.
     battery_status BOOLEAN NOT NULL DEFAULT FALSE,
 
+    -- TRUE for the device the backend creates for a garden without real
+    -- devices, so the garden shows simulated readings. It is deleted, with
+    -- its readings, when the first real device is registered.
+    is_simulated BOOLEAN NOT NULL DEFAULT FALSE,
+
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_devices_field
@@ -615,6 +620,10 @@ CREATE TABLE IF NOT EXISTS garden_tasks (
     kind VARCHAR(14) NOT NULL DEFAULT 'task',
     title VARCHAR(200) NOT NULL,
     details TEXT,
+    -- English stays in title and details. This holds ca, es and it.
+    translations JSONB,
+    -- TRUE when the AI wrote this from the simulated device of the garden.
+    from_simulated BOOLEAN NOT NULL DEFAULT FALSE,
     due_on DATE,
     source VARCHAR(10) NOT NULL,
     signature VARCHAR(80),

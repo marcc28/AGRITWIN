@@ -34,6 +34,7 @@ from services.gemini_tasks import (
     ask_gemini,
     normalize_language,
     parse_plan,
+    translate_plan,
 )
 
 logger = logging.getLogger(__name__)
@@ -87,18 +88,31 @@ def _iso(value) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def _task_row(task: GardenTask) -> dict:
+def _localized(task: GardenTask, language: str, column: str, key: str):
+    """The text in the user's language, or the English source when it is missing."""
+    original = getattr(task, column)
+    if language == "en":
+        return original
+    block = (task.translations or {}).get(language)
+    if not isinstance(block, dict):
+        return original
+    text = str(block.get(key) or "").strip()
+    return text or original
+
+
+def _task_row(task: GardenTask, language: str = "en") -> dict:
     return {
         "id": task.id,
-        "title": task.title,
-        "details": task.details,
+        "title": _localized(task, language, "title", "title"),
+        "details": _localized(task, language, "details", "details"),
         "due_on": task.due_on,
         "source": task.source,
         "priority": task.priority or "medium",
-        "completion_reason": task.completion_reason,
+        "completion_reason": _localized(task, language, "completion_reason", "reason"),
         "completed": task.completed_at is not None,
         "can_delete": _can_delete(task),
         "created_at": task.created_at,
+        "from_simulated": bool(task.from_simulated),
     }
 
 
@@ -107,13 +121,14 @@ def _can_delete(task: GardenTask) -> bool:
     return task.source == "user" and task.signature is None
 
 
-def _recommendation_row(item: GardenTask) -> dict:
+def _recommendation_row(item: GardenTask, language: str = "en") -> dict:
     return {
         "id": item.id,
-        "title": item.title,
-        "details": item.details,
+        "title": _localized(item, language, "title", "title"),
+        "details": _localized(item, language, "details", "details"),
         "due_on": item.due_on,
         "signature": item.signature,
+        "from_simulated": bool(item.from_simulated),
     }
 
 
@@ -130,10 +145,11 @@ class TaskService:
     # What the screen reads and writes
     # ------------------------------------------------------------------
 
-    async def list_tasks(self, user_id: UUID, field_id: int) -> dict | None:
+    async def list_tasks(self, user_id: UUID, field_id: int, language: str = "ca") -> dict | None:
         field = await self._owned_field(user_id, field_id)
         if field is None:
             return None
+        language = normalize_language(language)
         today = madrid_today()
         has_sensors = await self._has_sensors(field_id)
         refresh = await self._needs_refresh(field, has_sensors)
@@ -162,8 +178,10 @@ class TaskService:
             "today": today,
             "has_sensors": has_sensors,
             "refresh": refresh,
-            "tasks": [_task_row(task) for task in tasks.all()],
-            "recommendations": [_recommendation_row(item) for item in recommendations.all()],
+            "tasks": [_task_row(task, language) for task in tasks.all()],
+            "recommendations": [
+                _recommendation_row(item, language) for item in recommendations.all()
+            ],
         }
 
     async def create_task(
@@ -197,6 +215,7 @@ class TaskService:
         field_id: int,
         task_id: int,
         changes: dict,
+        language: str = "ca",
     ) -> dict | None:
         """Change a task: mark it done or pending, or edit what it says.
 
@@ -223,11 +242,14 @@ class TaskService:
                 edited = True
         if edited and task.source == "ai":
             task.source = "user"
+        if "title" in changes or "details" in changes:
+            # The user wrote this text, so the old translations no longer apply.
+            task.translations = None
         if "completed" in changes:
             task.completed_at = _now() if changes["completed"] else None
             task.completion_reason = None
         await self._db.commit()
-        return _task_row(task)
+        return _task_row(task, normalize_language(language))
 
     async def delete_task(self, user_id: UUID, field_id: int, task_id: int) -> bool | None:
         """True when deleted, False when the task cannot be deleted, None if not found."""
@@ -365,7 +387,18 @@ class TaskService:
             return False
 
         try:
-            await self._store(field_id, today, plan)
+            plan = await translate_plan(plan)
+        except Exception:
+            # The English tasks are still stored. A missing translation is shown in English.
+            logger.warning("Could not translate the tasks of field %s", field_id, exc_info=True)
+
+        try:
+            await self._store(
+                field_id,
+                today,
+                plan,
+                from_simulated=await self._readings_are_simulated(field_id),
+            )
         except Exception:
             logger.warning("Could not store the tasks of field %s", field_id, exc_info=True)
             await self._db.rollback()
@@ -413,10 +446,17 @@ class TaskService:
             logger.warning("Could not free field %s after a failure", field_id, exc_info=True)
             await self._db.rollback()
 
-    async def _store(self, field_id: int, today: date, plan: AiPlan) -> None:
+    async def _store(
+        self,
+        field_id: int,
+        today: date,
+        plan: AiPlan,
+        from_simulated: bool = False,
+    ) -> None:
         existing = await self._stored_tasks(field_id)
         change = apply_plan(today, existing, plan)
         now = _now()
+        close_by_key = {item.key: item for item in plan.closes}
 
         if change.delete_ids:
             await self._db.execute(
@@ -426,11 +466,14 @@ class TaskService:
                 )
             )
         for task_id, reason in change.complete:
-            await self._db.execute(
-                update(GardenTask)
-                .where(GardenTask.id == task_id, GardenTask.field_id == field_id)
-                .values(completed_at=now, completion_reason=reason)
-            )
+            row = await self._db.get(GardenTask, task_id)
+            if row is None or row.field_id != field_id:
+                continue
+            row.completed_at = now
+            row.completion_reason = reason
+            close = close_by_key.get(row.signature)
+            if close is not None:
+                row.translations = _merge_reason(row.translations, close.translations)
         for task_id, item in change.update:
             await self._db.execute(
                 update(GardenTask)
@@ -439,7 +482,13 @@ class TaskService:
                     GardenTask.field_id == field_id,
                     GardenTask.completed_at.is_(None),
                 )
-                .values(title=item.title, details=item.details, priority=item.priority)
+                .values(
+                    title=item.title,
+                    details=item.details,
+                    priority=item.priority,
+                    translations=item.translations or None,
+                    from_simulated=from_simulated,
+                )
             )
         for item in change.insert:
             self._db.add(
@@ -451,10 +500,12 @@ class TaskService:
                     source="ai",
                     signature=item.key,
                     priority=item.priority,
+                    translations=item.translations or None,
+                    from_simulated=from_simulated,
                 )
             )
         for recommendation in plan.recommendations:
-            await self._save_recommendation(field_id, recommendation)
+            await self._save_recommendation(field_id, recommendation, from_simulated)
         await self._db.execute(
             delete(GardenTask).where(
                 GardenTask.field_id == field_id,
@@ -465,7 +516,12 @@ class TaskService:
         await self._db.execute(update(Field).where(Field.id == field_id).values(ai_checked_at=now))
         await self._db.commit()
 
-    async def _save_recommendation(self, field_id: int, item: PlannedRecommendation) -> None:
+    async def _save_recommendation(
+        self,
+        field_id: int,
+        item: PlannedRecommendation,
+        from_simulated: bool = False,
+    ) -> None:
         row = await self._db.scalar(
             select(GardenTask).where(
                 GardenTask.field_id == field_id,
@@ -486,11 +542,15 @@ class TaskService:
                         due_on=item.due_on,
                         source="ai",
                         signature=item.key,
+                        translations=item.translations or None,
+                        from_simulated=from_simulated,
                     )
                 )
         elif row.seen_at is None:
             row.title = item.title
             row.details = item.details
+            row.translations = item.translations or None
+            row.from_simulated = from_simulated
 
     # ------------------------------------------------------------------
     # What Gemini receives
@@ -687,9 +747,29 @@ class TaskService:
         )
         return found is not None
 
+    async def _readings_are_simulated(self, field_id: int) -> bool:
+        """True when every device of the garden is the simulated one."""
+        flags = (
+            await self._db.scalars(select(Device.is_simulated).where(Device.field_id == field_id))
+        ).all()
+        return bool(flags) and all(bool(flag) for flag in flags)
+
     async def _has_sensors(self, field_id: int) -> bool:
         found = await self._db.scalar(select(Device.id).where(Device.field_id == field_id).limit(1))
         return found is not None
+
+
+def _merge_reason(current: dict | None, translated: dict | None) -> dict | None:
+    """Keep the title translations and add the translated close reason."""
+    merged = dict(current or {})
+    for language, block in (translated or {}).items():
+        reason = str((block or {}).get("reason") or "").strip()
+        if not reason:
+            continue
+        stored = dict(merged.get(language) or {})
+        stored["reason"] = reason
+        merged[language] = stored
+    return merged or None
 
 
 def _crops_snapshot(crops: list, today: date) -> list[dict]:

@@ -59,7 +59,7 @@ async def list_tasks(
     current_user: User = Depends(get_current_user),
     service: TaskService = Depends(get_task_service),
 ) -> TaskListResponse:
-    result = await service.list_tasks(current_user.id, field_id)
+    result = await service.list_tasks(current_user.id, field_id, normalize_language(lang))
     if result is None:
         raise HTTPException(status_code=404, detail="Field not found")
     if result["refresh"]:
@@ -93,12 +93,14 @@ async def update_task(
     field_id: int,
     current_user: User = Depends(get_current_user),
     service: TaskService = Depends(get_task_service),
+    lang: str = "ca",
 ) -> TaskRead:
     updated = await service.update_task(
         current_user.id,
         field_id,
         task_id,
         payload.model_dump(exclude_unset=True),
+        normalize_language(lang),
     )
     if updated is None:
         raise HTTPException(status_code=404, detail="Task not found")

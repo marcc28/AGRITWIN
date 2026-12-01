@@ -155,9 +155,12 @@ export function useGardenTasks() {
         return;
       }
       try {
-        const updated = await updateGardenTask(fieldId, task.id, {
-          completed: !task.completed,
-        });
+        const updated = await updateGardenTask(
+          fieldId,
+          task.id,
+          { completed: !task.completed },
+          language,
+        );
         setTasks((current) =>
           current.map((item) => (item.id === updated.id ? updated : item)),
         );
@@ -166,7 +169,7 @@ export function useGardenTasks() {
         setError('update');
       }
     },
-    [fieldId],
+    [fieldId, language],
   );
 
   const changeTask = useCallback(
@@ -175,7 +178,12 @@ export function useGardenTasks() {
         return false;
       }
       try {
-        const updated = await updateGardenTask(fieldId, task.id, changes);
+        const updated = await updateGardenTask(
+          fieldId,
+          task.id,
+          changes,
+          language,
+        );
         setTasks((current) =>
           current.map((item) => (item.id === updated.id ? updated : item)),
         );
@@ -186,7 +194,7 @@ export function useGardenTasks() {
         return false;
       }
     },
-    [fieldId],
+    [fieldId, language],
   );
 
   const removeTask = useCallback(

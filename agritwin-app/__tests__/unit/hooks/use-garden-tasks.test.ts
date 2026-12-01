@@ -257,7 +257,12 @@ describe('useGardenTasks', () => {
       await result.current.toggle(task);
     });
 
-    expect(mockedComplete).toHaveBeenCalledWith(7, 1, { completed: true });
+    expect(mockedComplete).toHaveBeenCalledWith(
+      7,
+      1,
+      { completed: true },
+      'es',
+    );
     expect(result.current.tasks[0].completed).toBe(true);
   });
 
@@ -340,7 +345,12 @@ describe('useGardenTasks', () => {
     });
 
     expect(saved).toBe(true);
-    expect(mockedComplete).toHaveBeenCalledWith(7, 1, { title: 'Regar tard' });
+    expect(mockedComplete).toHaveBeenCalledWith(
+      7,
+      1,
+      { title: 'Regar tard' },
+      'es',
+    );
     expect(result.current.tasks).toEqual([changed]);
   });
 
