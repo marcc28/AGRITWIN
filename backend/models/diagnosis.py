@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -17,7 +18,14 @@ class PlantDiagnosis(BaseModel):
     name: str
     confidence: float | None = None
     advice: str | None = None
+    photo_description: str | None = None
     water: CareLevel = "unknown"
     light: CareLevel = "unknown"
     harvest: HarvestStatus = "unknown"
     provider: str
+
+
+class PlantDiagnosisRead(PlantDiagnosis):
+    id: int
+    field_id: int
+    created_at: datetime
