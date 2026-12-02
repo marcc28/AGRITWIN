@@ -955,5 +955,106 @@ def test_the_hour_of_a_reading_is_cut_with_each_databases_own_function():
     )
 
 
+async def test_simulated_readings_mark_the_tasks_and_the_notices(sessions, gemini, weather):
+    await add_rows(sessions, Device(id="sim-field-2", field_id=2, is_simulated=True))
+    gemini.answer = json.dumps(
+        {
+            "tasks": [
+                {
+                    "key": "water",
+                    "date": "2026-11-10",
+                    "title": "Water",
+                    "details": "The soil is dry",
+                    "priority": "high",
+                }
+            ],
+            "recommendations": [
+                {
+                    "key": "wait",
+                    "date": "2026-11-10",
+                    "title": "Wait",
+                    "details": "Rain is coming",
+                }
+            ],
+            "close": [],
+        }
+    )
+
+    async def translate(plan):
+        from dataclasses import replace
+
+        return replace(
+            plan,
+            tasks=[
+                replace(
+                    plan.tasks[0],
+                    translations={
+                        "ca": {"title": "Regar", "details": "La terra és seca"},
+                        "es": {"title": "Regar", "details": "La tierra está seca"},
+                    },
+                )
+            ],
+        )
+
+    gemini_translate = translate
+
+    async with sessions() as session:
+        session_service = TaskService(session)
+        original = task_service.translate_plan
+
+        async def wrapped(plan):
+            return await gemini_translate(plan)
+
+        task_service.translate_plan = wrapped
+        try:
+            assert await session_service.refresh_field(2, "ca") is True
+        finally:
+            task_service.translate_plan = original
+
+    async with sessions() as session:
+        service = TaskService(session)
+        catalan = await service.list_tasks(OWNER, 2, "ca")
+        italian = await service.list_tasks(OWNER, 2, "it")
+    assert catalan["tasks"][0]["title"] == "Regar"
+    assert catalan["tasks"][0]["from_simulated"] is True
+    assert catalan["recommendations"][0]["title"] == "Wait"
+    assert catalan["recommendations"][0]["from_simulated"] is True
+    assert italian["tasks"][0]["title"] == "Water"
+    assert italian["tasks"][0]["details"] == "The soil is dry"
+
+
+async def test_a_failed_translation_still_stores_the_english_task(sessions, gemini, weather):
+    gemini.answer = json.dumps(
+        {
+            "tasks": [
+                {
+                    "key": "water",
+                    "date": "2026-11-10",
+                    "title": "Water",
+                    "details": "Dry",
+                    "priority": "medium",
+                }
+            ],
+            "close": [],
+            "recommendations": [],
+        }
+    )
+
+    async def explode(_plan):
+        raise RuntimeError("translator down")
+
+    async with sessions() as session:
+        original = task_service.translate_plan
+        task_service.translate_plan = explode
+        try:
+            assert await TaskService(session).refresh_field(1, "ca") is True
+        finally:
+            task_service.translate_plan = original
+    async with sessions() as session:
+        listed = await TaskService(session).list_tasks(OWNER, 1, "ca")
+    assert listed["tasks"][0]["title"] == "Water"
+    assert listed["tasks"][0]["from_simulated"] is False
+
+
 def test_the_garden_day_follows_the_clock_in_madrid():
     assert REAL_MADRID_TODAY() == datetime.now(ZoneInfo("Europe/Madrid")).date()

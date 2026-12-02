@@ -152,6 +152,110 @@ def test_start_mqtt_listener(monkeypatch):
     client_instance.loop_forever.assert_called_once()
 
 
+def test_is_mqtt_enabled(monkeypatch):
+    """MQTT_ENABLED turns the subscriber on only with a true value (off by default)."""
+    monkeypatch.delenv("MQTT_ENABLED", raising=False)
+    assert mqtt_subscriber.is_mqtt_enabled() is False
+
+    for value in ("true", "True", "1", "yes", " on "):
+        monkeypatch.setenv("MQTT_ENABLED", value)
+        assert mqtt_subscriber.is_mqtt_enabled() is True
+
+    for value in ("false", "0", "", "no"):
+        monkeypatch.setenv("MQTT_ENABLED", value)
+        assert mqtt_subscriber.is_mqtt_enabled() is False
+
+
+def test_build_client_id_is_unique():
+    """Two processes must never share the client id, or the broker disconnects one of them."""
+    first = mqtt_subscriber.build_client_id()
+    second = mqtt_subscriber.build_client_id()
+
+    assert first.startswith(mqtt_subscriber.MQTT_CLIENT_ID_PREFIX)
+    assert first != second
+
+
+def test_subscriber_on_disconnect():
+    """on_disconnect only logs, both for a clean and an unexpected disconnection."""
+    mqtt_subscriber.on_disconnect(MagicMock(), None, 0)
+    mqtt_subscriber.on_disconnect(MagicMock(), None, 7)
+
+
+def test_subscriber_on_message_survives_database_error(monkeypatch):
+    """An error while saving must not escape the callback and kill the MQTT thread."""
+    monkeypatch.setattr(
+        mqtt_subscriber, "save_telemetry", MagicMock(side_effect=RuntimeError("db down"))
+    )
+    msg = MagicMock()
+    msg.topic = "agritwin/sensors/field_1"
+    msg.payload = json.dumps({"device_id": "esp32_sim_01", "sensors": {}}).encode("utf-8")
+
+    mqtt_subscriber.on_message(None, MagicMock(), msg)
+
+
+def _mock_client_and_monitor(monkeypatch):
+    mock_mqtt_client_cls = MagicMock()
+    monkeypatch.setattr(mqtt_subscriber.mqtt, "Client", mock_mqtt_client_cls)
+    mock_monitor_cls = MagicMock()
+    monkeypatch.setattr(mqtt_subscriber, "DeviceStatusMonitor", mock_monitor_cls)
+    return mock_mqtt_client_cls, mock_monitor_cls
+
+
+def test_background_service_start_and_stop(monkeypatch):
+    """The background service connects without blocking and stops both threads."""
+    mock_mqtt_client_cls, mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
+    client_instance = mock_mqtt_client_cls.return_value
+    monitor_instance = mock_monitor_cls.return_value
+
+    service = mqtt_subscriber.MqttBackgroundService()
+    assert service.is_running is False
+    assert service.is_connected is False
+
+    service.start()
+
+    monitor_instance.start.assert_called_once()
+    assert mock_mqtt_client_cls.call_args.kwargs["userdata"] is monitor_instance
+    client_instance.connect_async.assert_called_once_with(
+        mqtt_subscriber.MQTT_BROKER, mqtt_subscriber.MQTT_PORT, 60
+    )
+    client_instance.loop_start.assert_called_once()
+    client_instance.connect.assert_not_called()
+    client_instance.loop_forever.assert_not_called()
+    assert service.is_running is True
+
+    client_instance.is_connected.return_value = True
+    assert service.is_connected is True
+
+    # A second start() does not open a second connection
+    service.start()
+    assert mock_mqtt_client_cls.call_count == 1
+
+    service.stop()
+
+    client_instance.disconnect.assert_called_once()
+    client_instance.loop_stop.assert_called_once()
+    monitor_instance.stop.assert_called_once()
+    assert service.is_running is False
+
+
+def test_background_service_stop_without_start():
+    """stop() is safe when the service was never started."""
+    mqtt_subscriber.MqttBackgroundService().stop()
+
+
+def test_background_service_stop_survives_client_error(monkeypatch):
+    """An error while disconnecting still stops the device monitor."""
+    mock_mqtt_client_cls, mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
+    mock_mqtt_client_cls.return_value.disconnect.side_effect = RuntimeError("socket closed")
+
+    service = mqtt_subscriber.MqttBackgroundService()
+    service.start()
+    service.stop()
+
+    mock_monitor_cls.return_value.stop.assert_called_once()
+    assert service.is_running is False
+
+
 # 3. UNIT TESTS FOR IOT SENSOR SIMULATOR (iot/mqtt_sensor_simulator.py)
 
 

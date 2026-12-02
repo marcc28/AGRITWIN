@@ -11,7 +11,7 @@ import DiagnosisScreen from '../../../src/app/app/diagnosis';
 import {
   diagnosePlant,
   DiagnosisError,
-  type PlantDiagnosis,
+  type StoredDiagnosis,
 } from '../../../src/services/api_diagnosis';
 import { clearAuth } from '../../../src/services/auth';
 import { choosePhoto } from '../../../src/services/photoPicker';
@@ -50,6 +50,21 @@ jest.mock('../../../src/services/auth', () => ({
   clearAuth: jest.fn(),
 }));
 
+jest.mock('../../../src/hooks/use-current-field', () => ({
+  useCurrentField: () => ({ id: 7, name: 'Hort' }),
+}));
+
+const mockHistory = {
+  status: 'success',
+  data: [] as StoredDiagnosis[],
+  retry: jest.fn(),
+  add: jest.fn(),
+};
+
+jest.mock('../../../src/hooks/use-diagnosis-history', () => ({
+  useDiagnosisHistory: () => mockHistory,
+}));
+
 const mockedChoose = choosePhoto as jest.MockedFunction<typeof choosePhoto>;
 const mockedDiagnose = diagnosePlant as jest.MockedFunction<
   typeof diagnosePlant
@@ -57,7 +72,10 @@ const mockedDiagnose = diagnosePlant as jest.MockedFunction<
 
 const photo = { uri: 'file:///plant.jpg', mimeType: 'image/jpeg' };
 
-const diagnosis: PlantDiagnosis = {
+const diagnosis: StoredDiagnosis = {
+  id: 1,
+  field_id: 7,
+  created_at: '2026-11-30T10:00:00',
   healthy: false,
   name: 'Míldiu',
   confidence: 0.82,
@@ -79,6 +97,7 @@ describe('DiagnosisScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHistory.data = [];
     mockedChoose.mockResolvedValue(null);
     jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
   });
@@ -164,7 +183,7 @@ describe('DiagnosisScreen', () => {
     fireEvent.press(screen.getByText('diagnosis.analyse'));
 
     expect(await screen.findByText('Míldiu')).toBeTruthy();
-    expect(mockedDiagnose).toHaveBeenCalledWith(photo, 'es');
+    expect(mockedDiagnose).toHaveBeenCalledWith(photo, 'es', 7);
     expect(screen.getByText('diagnosis.problem')).toBeTruthy();
     expect(screen.getByText('diagnosis.confidence:82')).toBeTruthy();
     expect(screen.getByText('Retira les fulles afectades.')).toBeTruthy();
@@ -207,6 +226,51 @@ describe('DiagnosisScreen', () => {
     fireEvent.press(screen.getByTestId('diagnosis-viewer-close'));
     await waitFor(() =>
       expect(screen.queryByTestId('diagnosis-viewer')).toBeNull(),
+    );
+  });
+
+  it('saves the diagnosis in the current garden and adds it to the history', async () => {
+    mockedDiagnose.mockResolvedValue(diagnosis);
+    await renderWithPhoto();
+
+    fireEvent.press(screen.getByText('diagnosis.analyse'));
+
+    await screen.findByText('Míldiu');
+    expect(mockHistory.add).toHaveBeenCalledWith(diagnosis);
+  });
+
+  it('does not show the description of the photo after a new diagnosis', async () => {
+    mockedDiagnose.mockResolvedValue({
+      ...diagnosis,
+      photo_description: 'Fulla amb taques.',
+    });
+    await renderWithPhoto();
+
+    fireEvent.press(screen.getByText('diagnosis.analyse'));
+
+    await screen.findByText('Míldiu');
+    expect(screen.queryByText('Fulla amb taques.')).toBeNull();
+  });
+
+  it('opens a past diagnosis of the history with its description', async () => {
+    mockHistory.data = [
+      {
+        ...diagnosis,
+        id: 3,
+        name: 'Tomàquet',
+        photo_description: 'Tomàquets vermells.',
+      },
+    ];
+    render(<DiagnosisScreen />);
+
+    fireEvent.press(await screen.findByTestId('diagnosis-history-3'));
+
+    expect(await screen.findByTestId('diagnosis-history-detail')).toBeTruthy();
+    expect(screen.getByText('Tomàquets vermells.')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('diagnosis-history-close'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('diagnosis-history-detail')).toBeNull(),
     );
   });
 });

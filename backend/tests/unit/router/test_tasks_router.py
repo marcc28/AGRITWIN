@@ -80,7 +80,7 @@ async def test_list_tasks_returns_the_garden_tasks(service):
     service.list_tasks.return_value = listing()
     background = BackgroundTasks()
     result = await list_tasks(background, 7, "es", USER, service)
-    service.list_tasks.assert_awaited_once_with(USER.id, 7)
+    service.list_tasks.assert_awaited_once_with(USER.id, 7, "es")
     assert result.today == TODAY
     assert [task.title for task in result.tasks] == ["Regar"]
     assert [item.signature for item in result.recommendations] == ["skip"]
@@ -141,7 +141,7 @@ def test_a_task_priority_must_be_one_of_the_three_levels():
 async def test_update_task_completes_it(service):
     service.update_task.return_value = task_row(completed=True)
     result = await update_task(1, TaskUpdate(completed=True), 7, USER, service)
-    service.update_task.assert_awaited_once_with(USER.id, 7, 1, {"completed": True})
+    service.update_task.assert_awaited_once_with(USER.id, 7, 1, {"completed": True}, "ca")
     assert result.completed is True
 
 
@@ -150,7 +150,11 @@ async def test_update_task_sends_only_what_the_user_changed(service):
     payload = TaskUpdate(title=" Podar ", details="", due_on=TODAY)
     await update_task(1, payload, 7, USER, service)
     service.update_task.assert_awaited_once_with(
-        USER.id, 7, 1, {"title": "Podar", "details": "", "due_on": TODAY}
+        USER.id,
+        7,
+        1,
+        {"title": "Podar", "details": "", "due_on": TODAY},
+        "ca",
     )
 
 

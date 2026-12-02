@@ -28,6 +28,9 @@ class TaskRead(BaseModel):
     # edited or marked as done, so the AI does not bring them back.
     can_delete: bool
     created_at: datetime
+    # The AI wrote this from the simulated device. The words of the label
+    # come from the app language, not from the task text.
+    from_simulated: bool = False
 
 
 class RecommendationRead(BaseModel):
@@ -36,6 +39,7 @@ class RecommendationRead(BaseModel):
     details: str | None
     due_on: date
     signature: str
+    from_simulated: bool = False
 
 
 class TaskListResponse(BaseModel):

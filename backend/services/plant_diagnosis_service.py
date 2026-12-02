@@ -39,32 +39,42 @@ CARE_PROMPT = (
     "no_fruit if no fruit or harvestable part is visible. "
     "Use unknown only if the photo is too blurry or the plant is too small to judge."
 )
+DESCRIPTION_PROMPT = (
+    " photo_description: describe in {language} what is visible in the photo (the plant, "
+    "the part shown, its colours and any visible symptom), under 200 characters."
+)
 DIAGNOSIS_PROMPT = (
     "You are an agronomist. Look at the photo and give a short diagnosis of the plant: "
     "the main problem (a pest, a disease, lack or excess of water or light) "
     "or harvest advice if it looks healthy. "
     "Answer name and advice in {language}. Keep name under 60 characters and advice under "
-    "200 characters. If the photo does not show a plant, set is_plant to false. " + CARE_PROMPT
+    "200 characters. If the photo does not show a plant, set is_plant to false. "
+    + CARE_PROMPT
+    + DESCRIPTION_PROMPT
 )
 COMPLETE_PROMPT = (
     "You are an agronomist. The plant in the photo has been diagnosed with: {name}. "
     "Write this diagnosis name in {language}, keeping the scientific name if there is one, "
     "and give short advice in {language} on what to do. Keep name under 80 characters and "
-    "advice under 200 characters. " + CARE_PROMPT
+    "advice under 200 characters. " + CARE_PROMPT + DESCRIPTION_PROMPT
 )
 CARE_SCHEMA_PROPERTIES = {
     "water": {"type": "STRING", "enum": CARE_LEVELS},
     "light": {"type": "STRING", "enum": CARE_LEVELS},
     "harvest": {"type": "STRING", "enum": HARVEST_STATUSES},
 }
+PHOTO_SCHEMA_PROPERTIES = {
+    "photo_description": {"type": "STRING"},
+    **CARE_SCHEMA_PROPERTIES,
+}
 COMPLETE_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "name": {"type": "STRING"},
         "advice": {"type": "STRING"},
-        **CARE_SCHEMA_PROPERTIES,
+        **PHOTO_SCHEMA_PROPERTIES,
     },
-    "required": ["name", "advice", *CARE_SCHEMA_PROPERTIES],
+    "required": ["name", "advice", *PHOTO_SCHEMA_PROPERTIES],
 }
 DIAGNOSIS_SCHEMA = {
     "type": "OBJECT",
@@ -74,9 +84,9 @@ DIAGNOSIS_SCHEMA = {
         "name": {"type": "STRING"},
         "confidence": {"type": "NUMBER"},
         "advice": {"type": "STRING"},
-        **CARE_SCHEMA_PROPERTIES,
+        **PHOTO_SCHEMA_PROPERTIES,
     },
-    "required": ["is_plant", "healthy", "name", "confidence", "advice", *CARE_SCHEMA_PROPERTIES],
+    "required": ["is_plant", "healthy", "name", "confidence", "advice", *PHOTO_SCHEMA_PROPERTIES],
 }
 
 
@@ -261,6 +271,7 @@ class GeminiDiagnosisService:
             name=result.get("name") or "",
             confidence=round(float(confidence), 2) if confidence is not None else None,
             advice=result.get("advice") or None,
+            photo_description=result.get("photo_description") or None,
             provider=self.provider,
             **_care(result).model_dump(),
         )
@@ -280,6 +291,7 @@ class GeminiDiagnosisService:
             update={
                 "name": result.get("name") or diagnosis.name,
                 "advice": result.get("advice") or diagnosis.advice,
+                "photo_description": result.get("photo_description") or None,
                 **_care(result).model_dump(),
             }
         )

@@ -184,10 +184,24 @@ Before calling the endpoint, `registerBoard()` reads the field with
 - Otherwise it calls the POST. A `409` means the board belongs to **another
   field** and the app shows "This board is already in another field".
 
+### Simulated data
+
+A field without a real board shows simulated data (see
+[Simulated data](simulated-data.md)). If the field still has simulated data
+(`simulated_data = true` in `GET /api/v1/fields/{id}`), the flow shows a notice
+before connecting: the simulated data and the AI advice based on it will be
+deleted. The success screen then says that the real data of the board is shown.
+
+The first real board deletes, in the same transaction as the POST, the
+simulated device, its readings and the pending AI tasks and notices of the
+field. If the POST fails (for example `409`), nothing is deleted. A second board
+deletes nothing.
+
 ### Database
 
 The row is stored in the existing `devices` table (`backend/db/schema.py`). No
-migration was needed.
+migration was needed for this flow. The `is_simulated` column was added later
+by #286 (`backend/migrations/20261126_simulated_devices.sql`).
 
 | Column           | Value                                                            |
 | ---------------- | ---------------------------------------------------------------- |
@@ -196,6 +210,7 @@ migration was needed.
 | `brand`          | `AgriTwin`                                                       |
 | `serial_number`  | Read from the board, unique                                      |
 | `battery_status` | `false` until the first telemetry message                        |
+| `is_simulated`   | `false`: only the simulated device of a field has `true`         |
 
 The model and firmware version are read from the board but are not stored,
 because the `devices` table has no columns for them.
@@ -243,7 +258,9 @@ All messages are translated in `i18n/locales/{en,es,ca,it}.json` under
   at least one field.
 - A **2.4 GHz** Wi-Fi network with Internet access. With an iPhone hotspot,
   enable **Maximize Compatibility**.
-- Optional: the MQTT subscriber running, to see the telemetry arrive:
+- Optional: the MQTT subscriber running, to see the telemetry arrive. On
+  Render it starts with the backend (`MQTT_ENABLED=true`, check
+  `/health/mqtt`). To run it on your computer instead:
 
   ```sh
   cd backend
@@ -320,6 +337,4 @@ The Bluetooth tests use a fake `BleManager`
 | Add device screens          | 36 tests passed in 4 suites | Native and web routes, all the setup screens                                                    |
 | Backend device endpoints    | 16 tests passed             | Create, update, delete, validation, authentication, not found and conflict                      |
 
-Manual end-to-end checks with a real board are tracked in #162.
-
-
+Manual end-to-end checks with a real board are tracked in #162

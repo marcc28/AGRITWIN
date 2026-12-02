@@ -612,6 +612,10 @@ describe('CreateFieldScreen', () => {
     expect(
       onStep(4, () => screen.getByText('addDevice.section.saveAndAdd')),
     ).toBeTruthy();
+    // Without a board the new field shows simulated data (#286).
+    expect(
+      onStep(4, () => screen.getByText('simulatedData.createField')),
+    ).toBeTruthy();
 
     fireEvent.changeText(
       onStep(0, () =>

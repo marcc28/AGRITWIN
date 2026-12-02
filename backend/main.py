@@ -28,6 +28,7 @@ from api.v1 import (
     weather,
     xauth,
 )
+from services.mqtt_lifespan import health_router, mqtt_lifespan
 from services.security_docs import install_documentation
 
 load_dotenv()
@@ -42,7 +43,8 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-app = FastAPI(title="AgriTwin", docs_url=None, redoc_url=None)
+# The lifespan starts the MQTT subscriber with the API when MQTT_ENABLED=true
+app = FastAPI(title="AgriTwin", docs_url=None, redoc_url=None, lifespan=mqtt_lifespan)
 install_documentation(app)
 
 secret_key = os.getenv("SECRET_KEY")
@@ -106,6 +108,7 @@ app.include_router(
 app.include_router(crops_field.router, prefix="/api/v1/crops")
 app.include_router(crops.router, prefix="/api/v1")
 app.include_router(forgot_password.router, prefix="/api/v1")
+app.include_router(health_router)
 
 
 # Pàgina HTML de recuperació
@@ -119,5 +122,6 @@ def ping(request: Request):
     return JSONResponse(content=None, status_code=200)
 
 
-# AWS Lambda handler
-handler = Mangum(app)
+# AWS Lambda handler. The lifespan is off: a Lambda cannot keep an MQTT
+# connection open, the subscriber only runs in the container (Render).
+handler = Mangum(app, lifespan="off")

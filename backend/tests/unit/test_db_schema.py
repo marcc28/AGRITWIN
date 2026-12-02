@@ -9,6 +9,7 @@ from db.schema import (
     FieldRecommendation,
     GardenTask,
     JSONType,
+    PlantDiagnosisRecord,
     SocialAuthTicket,
     UsedPasswordResetToken,
 )
@@ -32,6 +33,7 @@ def test_schema_registers_all_expected_tables():
         "field_recommendations",
         "used_password_reset_tokens",
         "garden_tasks",
+        "plant_diagnoses",
     }
 
 
@@ -174,3 +176,28 @@ def test_a_garden_task_is_a_task_by_default_and_a_notice_can_be_seen():
 
 def test_a_garden_remembers_when_the_ai_last_reviewed_it():
     assert Field.__table__.c.ai_checked_at.nullable is True
+
+
+def test_plant_diagnoses_belong_to_a_garden_and_are_deleted_with_it():
+    foreign_key = next(iter(PlantDiagnosisRecord.__table__.c.field_id.foreign_keys))
+    assert foreign_key.target_fullname == "fields.id"
+    assert foreign_key.ondelete == "CASCADE"
+    assert PlantDiagnosisRecord.__table__.c.field_id.nullable is False
+
+
+def test_plant_diagnoses_only_allow_known_care_values():
+    checks = {
+        constraint.name: str(constraint.sqltext)
+        for constraint in PlantDiagnosisRecord.__table__.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    assert "'lack', 'ok', 'excess', 'unknown'" in checks["chk_plant_diagnoses_water"]
+    assert "'lack', 'ok', 'excess', 'unknown'" in checks["chk_plant_diagnoses_light"]
+    assert "'ready', 'not_ready', 'no_fruit', 'unknown'" in checks["chk_plant_diagnoses_harvest"]
+
+
+def test_plant_diagnoses_keep_the_description_instead_of_the_photo():
+    table = PlantDiagnosisRecord.__table__
+    assert table.c.photo_description.nullable is True
+    assert "image" not in table.c and "photo" not in table.c
+    assert table.c.created_at.nullable is False
