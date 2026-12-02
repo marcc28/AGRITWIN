@@ -101,6 +101,15 @@ export default function TaskDayScreen() {
             </Pressable>
           </View>
 
+          {garden.loading ? (
+            <Text
+              testID="tasks-loading"
+              style={[styles.loading, { marginTop: 12 }]}
+            >
+              {t('tasks.loading')}
+            </Text>
+          ) : null}
+
           {garden.error ? (
             <Text
               testID="tasks-error"
