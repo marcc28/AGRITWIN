@@ -14,6 +14,7 @@ type ThemeColors = {
   dangerBackground: string;
   dangerText: string;
   successBackground: string;
+  successBorder: string;
   successText: string;
   shadow: string;
 };
@@ -189,6 +190,14 @@ export function getMarketStyles(
 
   return StyleSheet.create({
     // Cerca
+    TapWrap: {
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: layout.contentWidth,
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: search.minHeight,
+    },
     searchWrap: {
       alignSelf: 'center',
       width: '100%',
@@ -223,6 +232,52 @@ export function getMarketStyles(
       fontSize: 18,
       lineHeight: 20,
       color: p.muted,
+    },
+    searchActionButton: {
+      width: 36,
+      height: 36,
+      marginLeft: 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 11,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    searchActionIcon: {
+      width: 27,
+      height: 27,
+      tintColor: colors.primaryDark,
+    },
+    searchBasketButton: {
+      width: 40,
+      height: 40,
+      marginLeft: 5,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 12,
+      backgroundColor: "transparent",
+    },
+    searchBasketIcon: {
+      width: 34,
+      height: 34,
+    },
+    searchBasketBadge: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      minWidth: 18,
+      height: 18,
+      paddingHorizontal: 4,
+      borderRadius: 9,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primaryDark,
+      borderWidth: 1,
+      borderColor: colors.surface,
+    },
+    searchBasketBadgeText: {
+      color: colors.surface,
+      fontSize: 10,
+      fontWeight: '700',
     },
 
     // Llista
@@ -260,6 +315,11 @@ export function getMarketStyles(
       borderColor: p.line,
       padding: card.padding,
       gap: card.gap,
+    },
+    priceCardHidden: {
+      opacity: 0.68,
+      backgroundColor: p.placeholder,
+      borderStyle: 'dashed',
     },
     priceTop: {
       flexDirection: 'row',
@@ -311,6 +371,9 @@ export function getMarketStyles(
       paddingVertical: card.stockPaddingVertical,
       borderRadius: 999,
       backgroundColor: colors.successBackground,
+    },
+    stockRowHidden: {
+      backgroundColor: p.line,
     },
     stockDot: {
       width: 6,

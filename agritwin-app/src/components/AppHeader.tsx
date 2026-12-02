@@ -7,17 +7,10 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
-import {
-  getBasketCount,
-  getCachedBasketCount,
-  subscribeBasketCount,
-} from '@/services/api_basket';
+
 import DeviceStatusDot from '@/components/DeviceStatusDot';
 import { clearAuth, getAuth } from '@/services/auth';
-import {
-  getCachedProductManager,
-  refreshProductManager,
-} from '@/services/api_product_manager';
+
 import { isAuthError, type Field } from '@/services/api';
 import {
   DEVICE_HEALTH_LABEL,
@@ -38,12 +31,10 @@ import {
 
 type AppHeaderProps = Readonly<{
   showProfile?: boolean;
-  showMarketBasket?: boolean;
 }>;
 
 export default function AppHeader({
   showProfile = false,
-  showMarketBasket = false,
 }: AppHeaderProps) {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
@@ -61,65 +52,7 @@ export default function AppHeader({
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [username, setUsername] = useState('');
-  const [basketCount, setBasketCount] = useState(getCachedBasketCount);
-  const [productManager, setProductManager] = useState(false);
-  const [productManagerUsername, setProductManagerUsername] = useState<
-    string | null
-  >(null);
 
-  useEffect(() => {
-    if (!showMarketBasket || !username) return;
-
-    let active = true;
-    const cachedPermission = getCachedProductManager(username);
-
-    if (cachedPermission !== undefined) {
-      setProductManagerUsername(username);
-      setProductManager(cachedPermission);
-    } else {
-      setProductManagerUsername(null);
-      setProductManager(false);
-    }
-
-    void refreshProductManager()
-      .then((result) => {
-        if (active && result.username === username) {
-          setProductManagerUsername(username);
-          setProductManager(result.isProductManager);
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, [showMarketBasket, username]);
-
-  useEffect(() => {
-    if (!showMarketBasket) return;
-
-    let active = true;
-    setBasketCount(getCachedBasketCount());
-    const unsubscribe = subscribeBasketCount((count) => {
-      if (active) setBasketCount(count);
-    });
-    const refreshBasketCount = async () => {
-      try {
-        await getBasketCount();
-      } catch {
-        // Keep the last known count if the server is temporarily unreachable.
-      }
-    };
-
-    void refreshBasketCount();
-    const interval = setInterval(() => void refreshBasketCount(), 15_000);
-
-    return () => {
-      active = false;
-      clearInterval(interval);
-      unsubscribe();
-    };
-  }, [showMarketBasket]);
 
   useEffect(() => {
     let cancelled = false;
@@ -297,88 +230,6 @@ export default function AppHeader({
           AGRITWIN
         </Text>
       </Pressable>
-      {showMarketBasket &&
-      productManagerUsername === username &&
-      productManager ? (
-        <Pressable
-          testID="header-add-product"
-          accessibilityRole="button"
-          accessibilityLabel={t('market.addProduct')}
-          onPress={() => router.push('/market/add-product')}
-          hitSlop={8}
-          style={({ pressed }) => ({
-            width: 40,
-            height: 40,
-            marginLeft: 8,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 12,
-            backgroundColor: colors.surfaceSecondary,
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <Image
-            source={require('@assets/images/package-plus.png')}
-            style={{
-              width: 28,
-              height: 28,
-              tintColor: colors.primaryDark,
-            }}
-            resizeMode="contain"
-          />
-        </Pressable>
-      ) : null}
-
-      {showMarketBasket ? (
-        <Pressable
-          testID="header-market-basket"
-          accessibilityRole="button"
-          accessibilityLabel={`${t('tabs.market')}: ${basketCount}`}
-          onPress={() => router.push('/market/basket')}
-          hitSlop={8}
-          style={({ pressed }) => ({
-            width: 40,
-            height: 40,
-            marginLeft: 8,
-            marginRight: 4,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.65 : 1,
-          })}
-        >
-          <Image
-            source={require('@assets/images/shopping.png')}
-            style={{ width: 36, height: 36 }}
-            resizeMode="contain"
-          />
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              minWidth: 18,
-              height: 18,
-              paddingHorizontal: 4,
-              borderRadius: 9,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.primaryDark,
-              borderWidth: 1,
-              borderColor: colors.surface,
-            }}
-          >
-            <Text
-              style={{
-                color: colors.surface,
-                fontSize: 10,
-                fontWeight: '700',
-              }}
-            >
-              {basketCount > 99 ? '99+' : basketCount}
-            </Text>
-          </View>
-        </Pressable>
-      ) : null}
 
       {showProfile ? (
         <Pressable

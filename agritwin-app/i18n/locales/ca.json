@@ -552,6 +552,7 @@
     "loadMore": "Carrega més productes",
     "noMatch": "Cap producte coincideix amb «{{query}}».",
     "noProducts": "Encara no hi ha productes al mercat.",
+    "hiddenLabel": "Encara no publicat",
     "viewProduct": "Veure el producte {{name}}",
     "stock": {
       "outOfStock": "Esgotat",
@@ -560,13 +561,7 @@
     },
     "errors": {
       "loadFailed": "No s'han pogut carregar les dades del mercat",
-      "searchFailed": "No s’ha pogut fer la cerca. Torna-ho a provar.",
-      "nameRequired": "Introdueix el nom del producte.",
-      "invalidPrice": "Introdueix un preu vàlid.",
-      "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
-      "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
-      "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
-      "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
+      "searchFailed": "No s’ha pogut fer la cerca. Torna-ho a provar."
     },
     "detail": {
       "unavailable": "Producte no disponible",
@@ -628,7 +623,69 @@
         "imageUrl": "URL de la imatge",
         "hidden": "Producte ocult",
         "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult."
+      },
+      "errors": {
+        "nameRequired": "Introdueix el nom del producte.",
+        "invalidPrice": "Introdueix un preu vàlid.",
+        "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
+        "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
+        "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
+        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
       }
+    },
+    "productManager": {
+      "navigation": {
+        "overview": "Inici",
+        "products": "Productes",
+        "legal": "Termes legals"
+      },
+      "unexpectedError": "S’ha produït un error inesperat.",
+      "successTitle": "Canvi realitzat correctament",
+      "hiddenSuccess": "El producte \"{{product}}\" s’ha amagat correctament.",
+      "publishedSuccess": "El producte \"{{product}}\" s’ha publicat correctament.",
+      "actionFailed": "No s’ha pogut completar l’acció",
+      "updateFailed": "No s’ha pogut actualitzar el producte.",
+      "private": "Privats",
+      "public": "Públics",
+      "unitsAvailable": "{{count}} unitats disponibles",
+      "edit": "Editar",
+      "publish": "Publicar",
+      "hide": "Amagar",
+      "eyebrow": "AGRITWIN · ADMINISTRACIÓ",
+      "centerTitle": "Centre de gestió",
+      "centerDescription": "Administra els productes i els continguts del mercat des d’un únic espai.",
+      "activitySummary": "Resum de l’activitat",
+      "totalProducts": "Productes totals",
+      "managementTools": "Eines de gestió",
+      "productManagement": "Gestió de productes",
+      "productManagementDescription": "Crea, edita i administra els productes del mercat.",
+      "legalTerms": "Termes legals",
+      "legalTermsDescription": "Gestiona els termes i les condicions del mercat.",
+      "yourProductsDescription": "Administra els productes que has creat.",
+      "createProduct": "Crear producte",
+      "total": "Total",
+      "yourProducts": "Els teus productes",
+      "catalogDescription": "Consulta i actualitza el teu catàleg.",
+      "updateError": "Error en actualitzar",
+      "emptyTitle": "Encara no tens productes",
+      "emptyDescription": "Afegeix el primer producte per començar a gestionar el teu catàleg.",
+      "legalDescription": "Gestiona la informació legal del mercat.",
+      "termsAndConditions": "Termes i condicions",
+      "termsDescription": "En aquest apartat podràs crear, editar i publicar els termes i condicions d’ús del mercat.",
+      "comingSoon": "Mòdul pendent de connectar amb el backend",
+      "loading": "Carregant el centre de gestió...",
+      "loadFailed": "No s’ha pogut carregar",
+      "retry": "Torna-ho a provar",
+      "back": "Tornar",
+      "restrictedTitle": "Accés restringit",
+      "restrictedDescription": "Aquest espai és exclusiu per als membres de l’equip de gestió del mercat.",
+      "adminPanel": "Panell d’administració",
+      "publishProduct": "Publicar producte",
+      "hideProduct": "Amagar producte",
+      "confirmPublish": "Vols tornar a publicar \"{{product}}\" al mercat públic?",
+      "confirmHide": "Vols amagar \"{{product}}\" del mercat públic?",
+      "cancel": "Cancel·lar",
+      "ok": "D’acord"
     }
   },
   "weather": {
@@ -665,8 +722,25 @@
       "veryHigh": "Molt alt",
       "extreme": "Extrem"
     },
-    "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
-    "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+    "weekdays": [
+      "dg.",
+      "dl.",
+      "dt.",
+      "dc.",
+      "dj.",
+      "dv.",
+      "ds."
+    ],
+    "compass": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SO",
+      "O",
+      "NO"
+    ]
   },
   "recommendations": {
     "screenTitle": "Recomanacions",

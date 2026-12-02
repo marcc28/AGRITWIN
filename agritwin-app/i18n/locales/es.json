@@ -550,6 +550,7 @@
     "loadMore": "Cargar más productos",
     "noMatch": "Ningún producto coincide con «{{query}}».",
     "noProducts": "Todavía no hay productos en el mercado.",
+    "hiddenLabel": "Aún no publicado",
     "viewProduct": "Ver {{name}}",
     "stock": {
       "outOfStock": "Agotado",
@@ -559,13 +560,7 @@
     "units": "unidades",
     "errors": {
       "loadFailed": "No se han podido cargar los datos del mercado",
-      "searchFailed": "No se pudo buscar. Inténtalo de nuevo.",
-      "nameRequired": "Introduce el nombre del producto.",
-      "invalidPrice": "Introduce un precio válido.",
-      "invalidPricePerKg": "Introduce un precio por kg válido.",
-      "invalidUnits": "Introduce un número entero de unidades disponibles.",
-      "invalidImageUrl": "Introduce una URL de imagen válida.",
-      "saveFailed": "No se pudo crear el producto. Inténtalo de nuevo."
+      "searchFailed": "No se pudo buscar. Inténtalo de nuevo."
     },
     "detail": {
       "unavailable": "Producto no disponible",
@@ -626,7 +621,69 @@
         "imageUrl": "URL de la imagen",
         "hidden": "Producto oculto",
         "hiddenDescription": "El producto no se mostrará en el mercado mientras esté oculto."
+      },
+      "errors": {
+        "nameRequired": "Introduce el nombre del producto.",
+        "invalidPrice": "Introduce un precio válido.",
+        "invalidPricePerKg": "Introduce un precio por kg válido.",
+        "invalidUnits": "Introduce un número entero de unidades disponibles.",
+        "invalidImageUrl": "Introduce una URL de imagen válida.",
+        "saveFailed": "No se pudo crear el producto. Inténtalo de nuevo."
       }
+    },
+    "productManager": {
+      "navigation": {
+        "overview": "Inicio",
+        "products": "Productos",
+        "legal": "Términos legales"
+      },
+      "unexpectedError": "Se ha producido un error inesperado.",
+      "successTitle": "Cambio realizado correctamente",
+      "hiddenSuccess": "El producto \"{{product}}\" se ha ocultado correctamente.",
+      "publishedSuccess": "El producto \"{{product}}\" se ha publicado correctamente.",
+      "actionFailed": "No se ha podido completar la acción",
+      "updateFailed": "No se ha podido actualizar el producto.",
+      "private": "Privados",
+      "public": "Públicos",
+      "unitsAvailable": "{{count}} unidades disponibles",
+      "edit": "Editar",
+      "publish": "Publicar",
+      "hide": "Ocultar",
+      "eyebrow": "AGRITWIN · ADMINISTRACIÓN",
+      "centerTitle": "Centro de gestión",
+      "centerDescription": "Administra los productos y contenidos del mercado desde un único espacio.",
+      "activitySummary": "Resumen de la actividad",
+      "totalProducts": "Productos totales",
+      "managementTools": "Herramientas de gestión",
+      "productManagement": "Gestión de productos",
+      "productManagementDescription": "Crea, edita y administra los productos del mercado.",
+      "legalTerms": "Términos legales",
+      "legalTermsDescription": "Gestiona los términos y condiciones del mercado.",
+      "yourProductsDescription": "Administra los productos que has creado.",
+      "createProduct": "Crear producto",
+      "total": "Total",
+      "yourProducts": "Tus productos",
+      "catalogDescription": "Consulta y actualiza tu catálogo.",
+      "updateError": "Error al actualizar",
+      "emptyTitle": "Todavía no tienes productos",
+      "emptyDescription": "Añade el primer producto para empezar a gestionar tu catálogo.",
+      "legalDescription": "Gestiona la información legal del mercado.",
+      "termsAndConditions": "Términos y condiciones",
+      "termsDescription": "En este apartado podrás crear, editar y publicar los términos y condiciones de uso del mercado.",
+      "comingSoon": "Módulo pendiente de conectar con el backend",
+      "loading": "Cargando el centro de gestión...",
+      "loadFailed": "No se ha podido cargar",
+      "retry": "Volver a intentarlo",
+      "back": "Volver",
+      "restrictedTitle": "Acceso restringido",
+      "restrictedDescription": "Este espacio es exclusivo para los miembros del equipo de gestión del mercado.",
+      "adminPanel": "Panel de administración",
+      "publishProduct": "Publicar producto",
+      "hideProduct": "Ocultar producto",
+      "confirmPublish": "¿Quieres volver a publicar \"{{product}}\" en el mercado público?",
+      "confirmHide": "¿Quieres ocultar \"{{product}}\" del mercado público?",
+      "cancel": "Cancelar",
+      "ok": "De acuerdo"
     }
   },
   "weather": {
@@ -663,8 +720,25 @@
       "veryHigh": "Muy alto",
       "extreme": "Extremo"
     },
-    "weekdays": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
-    "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+    "weekdays": [
+      "dom",
+      "lun",
+      "mar",
+      "mié",
+      "jue",
+      "vie",
+      "sáb"
+    ],
+    "compass": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SO",
+      "O",
+      "NO"
+    ]
   },
   "recommendations": {
     "screenTitle": "Recomendaciones",

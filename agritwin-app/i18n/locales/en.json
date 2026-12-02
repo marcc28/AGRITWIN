@@ -550,6 +550,7 @@
     "loadMore": "Load more products",
     "noMatch": "No products match “{{query}}”.",
     "noProducts": "There are no products in the market yet.",
+    "hiddenLabel": "Not published yet",
     "viewProduct": "View {{name}}",
     "stock": {
       "outOfStock": "Out of stock",
@@ -560,7 +561,6 @@
     "errors": {
       "loadFailed": "Could not load market data",
       "searchFailed": "Could not search the market. Please try again."
-
     },
     "detail": {
       "unavailable": "Product unavailable",
@@ -603,8 +603,88 @@
       "preparing": "Preparing payment…",
       "buy": "Buy"
     },
-    "come_to_merkat": "Back to the market"
-
+    "come_to_merkat": "Back to the market",
+    "addProduct": {
+      "title": "Add product",
+      "subtitle": "Create a new product for the AgriTwin market.",
+      "eyebrow": "AGRITWIN · MARKET",
+      "save": "Add product",
+      "requiredFields": "Fields marked with * are required.",
+      "successTitle": "Product created",
+      "successMessage": "The product has been successfully added to the market.",
+      "fields": {
+        "name": "Product name",
+        "technicalName": "Technical name",
+        "price": "Price",
+        "pricePerKg": "Price per kg",
+        "units": "Available units",
+        "imageUrl": "Image URL",
+        "hidden": "Hidden product",
+        "hiddenDescription": "The product will not be shown in the market while it is hidden."
+      },
+      "errors": {
+        "nameRequired": "Enter the product name.",
+        "invalidPrice": "Enter a valid price.",
+        "invalidPricePerKg": "Enter a valid price per kg.",
+        "invalidUnits": "Enter a whole number of available units.",
+        "invalidImageUrl": "Enter a valid image URL.",
+        "saveFailed": "The product could not be created. Please try again."
+      }
+    },
+    "productManager": {
+      "navigation": {
+        "overview": "Overview",
+        "products": "Products",
+        "legal": "Legal terms"
+      },
+      "unexpectedError": "An unexpected error occurred.",
+      "successTitle": "Change completed successfully",
+      "hiddenSuccess": "Product \"{{product}}\" was hidden successfully.",
+      "publishedSuccess": "Product \"{{product}}\" was published successfully.",
+      "actionFailed": "Could not complete the action",
+      "updateFailed": "Could not update the product.",
+      "private": "Private",
+      "public": "Public",
+      "unitsAvailable": "{{count}} units available",
+      "edit": "Edit",
+      "publish": "Publish",
+      "hide": "Hide",
+      "eyebrow": "AGRITWIN · ADMINISTRATION",
+      "centerTitle": "Management center",
+      "centerDescription": "Manage market products and content in one place.",
+      "activitySummary": "Activity summary",
+      "totalProducts": "Total products",
+      "managementTools": "Management tools",
+      "productManagement": "Product management",
+      "productManagementDescription": "Create, edit, and manage market products.",
+      "legalTerms": "Legal terms",
+      "legalTermsDescription": "Manage the market terms and conditions.",
+      "yourProductsDescription": "Manage the products you have created.",
+      "createProduct": "Create product",
+      "total": "Total",
+      "yourProducts": "Your products",
+      "catalogDescription": "Review and update your catalogue.",
+      "updateError": "Update error",
+      "emptyTitle": "You don’t have any products yet",
+      "emptyDescription": "Add your first product to start managing your catalogue.",
+      "legalDescription": "Manage the market’s legal information.",
+      "termsAndConditions": "Terms and conditions",
+      "termsDescription": "Here you can create, edit, and publish the market’s terms of use.",
+      "comingSoon": "Module pending backend connection",
+      "loading": "Loading the management center...",
+      "loadFailed": "Could not load",
+      "retry": "Try again",
+      "back": "Back",
+      "restrictedTitle": "Restricted access",
+      "restrictedDescription": "This area is for market management team members only.",
+      "adminPanel": "Administration panel",
+      "publishProduct": "Publish product",
+      "hideProduct": "Hide product",
+      "confirmPublish": "Do you want to publish \"{{product}}\" to the public market again?",
+      "confirmHide": "Do you want to hide \"{{product}}\" from the public market?",
+      "cancel": "Cancel",
+      "ok": "OK"
+    }
   },
   "weather": {
     "subtitle": "Weather forecast",
@@ -640,8 +720,25 @@
       "veryHigh": "Very high",
       "extreme": "Extreme"
     },
-    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "compass": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+    ]
   },
   "recommendations": {
     "screenTitle": "Recommendations",
@@ -796,34 +893,33 @@
     "dataNotice": "These readings are simulated because the field has no board yet. When you connect one, they will be deleted and you will see real data.",
     "footnote": "Simulated readings: the field has no board connected yet."
   },
-    "basket": {
-      "loading": "Loading basket…",
-      "back": "Back",
-      "backAccessibility": "Go back",
-      "eyebrow": "AGRITWIN · MARKET",
-      "title": "My basket",
-      "itemCount_one": "{{count}} product",
-      "itemCount_other": "{{count}} products",
-      "retry": "Try again",
-      "emptyTitle": "Your basket is empty",
-      "emptyDescription": "You haven’t added any products yet.",
-      "perKg": "/ kg",
-      "removeItem": "Remove {{product}}",
-      "quantity": "Quantity (kg)",
-      "quantityInKg": "Quantity in kilograms",
-      "reduceQuantity": "Decrease quantity",
-      "increaseQuantity": "Increase quantity",
-      "buyAll": "Buy all",
-      "buyAllWithTotal": "Buy all · {{total}}",
-      "preparingCheckout": "Preparing checkout…",
-      "removeTitle": "Remove product",
-      "removeMessage": "Do you want to remove this product from the basket?",
-      "remove": "Remove",
-      "cancel": "Cancel",
-      "errors": {
-        "checkoutFailed": "Could not start checkout.",
-        "removeFailed": "Error removing the product."
-      }
+  "basket": {
+    "loading": "Loading basket…",
+    "back": "Back",
+    "backAccessibility": "Go back",
+    "eyebrow": "AGRITWIN · MARKET",
+    "title": "My basket",
+    "itemCount_one": "{{count}} product",
+    "itemCount_other": "{{count}} products",
+    "retry": "Try again",
+    "emptyTitle": "Your basket is empty",
+    "emptyDescription": "You haven’t added any products yet.",
+    "perKg": "/ kg",
+    "removeItem": "Remove {{product}}",
+    "quantity": "Quantity (kg)",
+    "quantityInKg": "Quantity in kilograms",
+    "reduceQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity",
+    "buyAll": "Buy all",
+    "buyAllWithTotal": "Buy all · {{total}}",
+    "preparingCheckout": "Preparing checkout…",
+    "removeTitle": "Remove product",
+    "removeMessage": "Do you want to remove this product from the basket?",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "errors": {
+      "checkoutFailed": "Could not start checkout.",
+      "removeFailed": "Error removing the product."
     }
-
+  }
 }

@@ -44,7 +44,7 @@ export default function Layout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       {/* A dalt */}
-      <AppHeader showMarketBasket={isMarket} />
+      <AppHeader  />
 
       {/* Contingut + tabs a baix */}
       <View style={{ flex: 1 }}>

@@ -1,8 +1,17 @@
+import * as ImagePicker from 'expo-image-picker';
+import { authenticatedFetch, getAuth } from './auth';
+import { Platform } from 'react-native';
+import type { ImagePickerAsset } from 'expo-image-picker';
+
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 if (!API_URL) {
   throw new Error('EXPO_PUBLIC_API_URL is not defined');
 }
+
+// --------------------------------------------------
+// TYPES
+// --------------------------------------------------
 
 export type News = {
   id: string | number;
@@ -16,6 +25,81 @@ export type News = {
 export type CountResponse = {
   total: number;
 };
+
+export type MarketProduct = {
+  id: string | number;
+  product: string;
+  tecnical_name: string | null;
+  price: number;
+  price_per_kg: number | null;
+  left_units: number;
+  is_hidden?: boolean;
+  created_at?: string;
+  image_url?: string | null;
+};
+
+type CreateMarketProductData = {
+  product: string;
+  tecnical_name: string | null;
+  price: number;
+  price_per_kg: number | null;
+  left_units: number;
+  is_hidden: boolean;
+  image: ImagePicker.ImagePickerAsset | null;
+};
+
+// --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
+
+const marketLanguageQuery = (language: string) => {
+  const normalizedLanguage = language || 'ca';
+
+  return normalizedLanguage.toLowerCase().split('-')[0] === 'ca'
+    ? ''
+    : `language=${encodeURIComponent(normalizedLanguage)}`;
+};
+
+/**
+ * Envia el token si hi ha una sessió activa.
+ * Sense sessió, la petició continua sent pública.
+ */
+async function publicAuthenticatedFetch(
+  url: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  const auth = await getAuth();
+
+  return authenticatedFetch(
+    url,
+    {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        ...options.headers,
+      },
+    },
+    auth?.token ?? undefined,
+  );
+}
+
+/**
+ * Llegeix la resposta JSON i gestiona els errors de l'API.
+ */
+async function readApiResponse<T>(
+  response: Response,
+  fallbackMessage: string,
+): Promise<T> {
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data?.detail === 'string' ? data.detail : fallbackMessage,
+    );
+  }
+
+  return data as T;
+}
 
 // --------------------------------------------------
 // SEARCH NEWS
@@ -32,43 +116,44 @@ export async function searchNews(title: string): Promise<News[]> {
     },
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Error cercant notícies');
-  }
-
-  return data;
+  return readApiResponse<News[]>(response, 'Error cercant notícies');
 }
 
 // --------------------------------------------------
-// SEARCH MARKET PRODUCTS
+// MARKET PRODUCT BY ID
 // --------------------------------------------------
-
-export type MarketProduct = {
-  id: string | number;
-  product: string;
-  tecnical_name: string;
-  price: number;
-  price_per_kg: number;
-  left_units: number;
-  image_url?: string | null;
-};
-
-const marketLanguageQuery = (language: string) => {
-  const normalizedLanguage = language || 'ca';
-  return normalizedLanguage.toLowerCase().split('-')[0] === 'ca'
-    ? ''
-    : `language=${encodeURIComponent(normalizedLanguage)}`;
-};
 
 export async function getMarketProduct(
   id: string,
   language = 'ca',
 ): Promise<MarketProduct> {
+  const params = new URLSearchParams();
+
   const languageQuery = marketLanguageQuery(language);
+
+  if (languageQuery) {
+    params.set('language', language);
+  }
+
+  const query = params.toString();
+
+  const response = await publicAuthenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat/${encodeURIComponent(id)}${query ? `?${query}` : ''}`,
+  );
+
+  return readApiResponse<MarketProduct>(
+    response,
+    'No s’ha pogut carregar el producte',
+  );
+}
+
+// --------------------------------------------------
+// GET NEWS
+// --------------------------------------------------
+
+export async function getnews(offset: number, limit: number): Promise<News[]> {
   const response = await fetch(
-    `${API_URL}/api/v1/conte_mercat/${encodeURIComponent(id)}${languageQuery ? `?${languageQuery}` : ''}`,
+    `${API_URL}/api/v1/anunces?offset=${offset}&limit=${limit}`,
     {
       method: 'GET',
       headers: {
@@ -77,63 +162,42 @@ export async function getMarketProduct(
     },
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'No s’ha pogut carregar el producte',
-    );
-  }
-
-  return data as MarketProduct;
+  return readApiResponse<News[]>(response, 'Error obtenint les notícies');
 }
 
-export async function getnews(offset: number, limit: number): Promise<News[]> {
-  const response = await fetch(
-    `${API_URL}/api/v1/anunces?offset=${offset}&limit=${limit}`,
-    {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Error obtenint les notícies');
-  }
-
-  return data;
-}
+// --------------------------------------------------
+// GET MARKET FEED
+// --------------------------------------------------
 
 export async function getcontentfeed(
   offset: number,
   limit: number,
   language = 'ca',
-) {
+): Promise<MarketProduct[]> {
+  const params = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+
   const languageQuery = marketLanguageQuery(language);
-  const response = await fetch(
-    `${API_URL}/api/v1/conte_mercat?offset=${offset}&limit=${limit}${languageQuery ? `&${languageQuery}` : ''}`,
-    {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
-  );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Error obtenint els anuncis');
+  if (languageQuery) {
+    params.set('language', language);
   }
 
-  return data;
+  const response = await publicAuthenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat?${params.toString()}`,
+  );
+
+  return readApiResponse<MarketProduct[]>(
+    response,
+    'Error obtenint els productes del mercat',
+  );
 }
+
+// --------------------------------------------------
+// NEWS BY ID
+// --------------------------------------------------
 
 export async function getNewsById(id: string): Promise<News> {
   const response = await fetch(
@@ -146,43 +210,38 @@ export async function getNewsById(id: string): Promise<News> {
     },
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'No s’ha pogut carregar la notícia.',
-    );
-  }
-
-  return data as News;
+  return readApiResponse<News>(response, 'No s’ha pogut carregar la notícia');
 }
 
-export async function searchMarketProducts(product: string, language = 'ca') {
+// --------------------------------------------------
+// SEARCH MARKET PRODUCTS
+// --------------------------------------------------
+
+export async function searchMarketProducts(
+  product: string,
+  language = 'ca',
+): Promise<MarketProduct[]> {
+  const params = new URLSearchParams({
+    product,
+  });
+
   const languageQuery = marketLanguageQuery(language);
-  const response = await fetch(
-    `${API_URL}/api/v1/conte_mercat/search?product=${encodeURIComponent(product)}${languageQuery ? `&${languageQuery}` : ''}`,
-    {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
-    },
+
+  if (languageQuery) {
+    params.set('language', language);
+  }
+
+  const response = await publicAuthenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat/search?${params.toString()}`,
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Error cercant productes');
-  }
-
-  return data;
+  return readApiResponse<MarketProduct[]>(response, 'Error cercant productes');
 }
 
 // --------------------------------------------------
-// COUNT NEWS / ANUNCIS
+// COUNT NEWS
 // --------------------------------------------------
+
 export async function getAnuncesCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/v1/anunces/count`, {
     method: 'GET',
@@ -191,11 +250,10 @@ export async function getAnuncesCount(): Promise<number> {
     },
   });
 
-  const data: CountResponse = await response.json();
-
-  if (!response.ok) {
-    throw new Error('Error obtenint el nombre total d’anuncis');
-  }
+  const data = await readApiResponse<CountResponse>(
+    response,
+    'Error obtenint el nombre total d’anuncis',
+  );
 
   return data.total;
 }
@@ -203,84 +261,228 @@ export async function getAnuncesCount(): Promise<number> {
 // --------------------------------------------------
 // COUNT MARKET PRODUCTS
 // --------------------------------------------------
+
 export async function getMarketProductsCount(): Promise<number> {
-  const response = await fetch(`${API_URL}/api/v1/conte_mercat/count`, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-    },
-  });
+  const response = await publicAuthenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat/count`,
+  );
 
-  const data: CountResponse = await response.json();
-
-  if (!response.ok) {
-    throw new Error('Error obtenint el nombre total de productes');
-  }
+  const data = await readApiResponse<CountResponse>(
+    response,
+    'Error obtenint el nombre total de productes',
+  );
 
   return data.total;
 }
 
+// --------------------------------------------------
+// CREATE MARKET PRODUCT
+// --------------------------------------------------
 
-export type CreateMarketProductPayload = {
-  product: string;
-  tecnical_name?: string | null;
-  price: number;
-  price_per_kg?: number | null;
-  left_units: number;
-  is_hidden: boolean;
-  image?: {
-    uri: string;
-    name: string;
-    type: string;
-  } | null;
+export const createMarketProduct = async (
+  data: CreateMarketProductData,
+): Promise<MarketProduct> => {
+  const formData = new FormData();
+
+  // Camps del producte
+  formData.append('product', data.product.trim());
+  formData.append('price', String(data.price));
+  formData.append('left_units', String(data.left_units));
+  formData.append('is_hidden', String(data.is_hidden));
+
+  if (data.tecnical_name?.trim()) {
+    formData.append('tecnical_name', data.tecnical_name.trim());
+  }
+
+  if (data.price_per_kg !== null) {
+    formData.append('price_per_kg', String(data.price_per_kg));
+  }
+
+  // Imatge
+  if (data.image?.uri) {
+    const imageUri = data.image.uri;
+
+    const imageName = data.image.fileName || `product-${Date.now()}.jpg`;
+
+    const imageType = data.image.mimeType || 'image/jpeg';
+
+    if (Platform.OS === 'web') {
+      const imageResponse = await fetch(imageUri);
+
+      if (!imageResponse.ok) {
+        throw new Error('No s’ha pogut llegir la imatge seleccionada');
+      }
+
+      const imageBlob = await imageResponse.blob();
+
+      formData.append('image', imageBlob, imageName);
+    } else {
+      const imageFile = {
+        uri: imageUri,
+        name: imageName,
+        type: imageType,
+      };
+
+      formData.append('image', imageFile as any);
+    }
+  }
+
+  // Comprovar sessió
+  const auth = await getAuth();
+
+  if (!auth?.token) {
+    throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
+  }
+
+  // Crear producte
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+      },
+      body: formData,
+    },
+    auth.token,
+  );
+
+  return readApiResponse<MarketProduct>(
+    response,
+    'No s’ha pogut crear el producte',
+  );
 };
 
-export async function createMarketProduct(
-  payload: CreateMarketProductPayload,
+export type ManagerStatus = {
+  can_manage_products: boolean;
+};
+
+async function managerRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  if (!API_URL) {
+    throw new Error('No està configurada EXPO_PUBLIC_API_URL.');
+  }
+
+  const auth = await getAuth();
+
+  if (!auth?.token) {
+    throw new Error('Has d’iniciar sessió.');
+  }
+
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/conte_mercat${path}`,
+    {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        ...options.headers,
+      },
+    },
+    auth.token,
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      typeof data?.detail === 'string'
+        ? data.detail
+        : Array.isArray(data?.detail)
+          ? data.detail.map((item: { msg?: string }) => item.msg).join(', ')
+          : 'S’ha produït un error en comunicar-se amb el servidor.';
+
+    if (response.status === 401) {
+      throw new Error('La sessió ha caducat. Torna a iniciar sessió.');
+    }
+
+    if (response.status === 403) {
+      throw new Error('No tens permisos per gestionar productes.');
+    }
+
+    throw new Error(detail);
+  }
+
+  return data as T;
+}
+
+export async function getProductManagerStatus(): Promise<ManagerStatus> {
+  return managerRequest<ManagerStatus>('/manager/status');
+}
+
+export async function getMyMarketProducts(): Promise<MarketProduct[]> {
+  return managerRequest<MarketProduct[]>('/mine');
+}
+
+export type UpdateMarketProductData = {
+  product?: string;
+  tecnical_name?: string | null;
+  price?: number;
+  price_per_kg?: number | null;
+  left_units?: number;
+  is_hidden?: boolean;
+  image?: ImagePickerAsset | null;
+  remove_image?: boolean;
+};
+
+export async function updateMarketProduct(
+  id: string | number,
+  changes: UpdateMarketProductData,
 ) {
   const formData = new FormData();
 
-  formData.append('product', payload.product);
-  formData.append('price', String(payload.price));
-  formData.append('left_units', String(payload.left_units));
-  formData.append('is_hidden', String(payload.is_hidden));
-
-  if (payload.tecnical_name) {
-    formData.append('tecnical_name', payload.tecnical_name);
+  if (changes.product !== undefined) {
+    formData.append('product', changes.product);
   }
 
-  if (payload.price_per_kg !== null &&
-      payload.price_per_kg !== undefined) {
-    formData.append('price_per_kg', String(payload.price_per_kg));
+  if (changes.tecnical_name !== undefined) {
+    formData.append('tecnical_name', changes.tecnical_name ?? '');
   }
 
-  if (payload.image) {
-    formData.append('image', {
-      uri: payload.image.uri,
-      name: payload.image.name,
-      type: payload.image.type,
-    } as unknown as Blob);
+  if (changes.price !== undefined) {
+    formData.append('price', String(changes.price));
   }
 
-  const response = await fetch(`${API_URL}/api/v1/conte_mercat`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      // No afegir Content-Type manualment:
-      // fetch ha de generar el boundary de multipart/form-data.
-    },
+  if (changes.price_per_kg !== undefined && changes.price_per_kg !== null) {
+    formData.append('price_per_kg', String(changes.price_per_kg));
+  }
+
+  if (changes.left_units !== undefined) {
+    formData.append('left_units', String(changes.left_units));
+  }
+
+  if (changes.is_hidden !== undefined) {
+    formData.append('is_hidden', String(changes.is_hidden));
+  }
+
+  if (changes.image) {
+    const imageName = changes.image.fileName ?? 'product-image.jpg';
+
+    if (Platform.OS === 'web') {
+      const imageResponse = await fetch(changes.image.uri);
+
+      if (!imageResponse.ok) {
+        throw new Error('No s’ha pogut llegir la imatge seleccionada.');
+      }
+
+      const imageBlob = await imageResponse.blob();
+      formData.append('image', imageBlob, imageName);
+    } else {
+      formData.append('image', {
+        uri: changes.image.uri,
+        name: imageName,
+        type: changes.image.mimeType ?? 'image/jpeg',
+      } as any);
+    }
+  }
+
+  if (changes.remove_image) {
+    formData.append('remove_image', 'true');
+  }
+
+  return managerRequest<MarketProduct>(`/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
     body: formData,
   });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'No s’ha pogut crear el producte',
-    );
-  }
-
-  return data;
 }

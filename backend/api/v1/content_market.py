@@ -4,9 +4,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
-from api.v1.auth import get_current_user
+from api.v1.auth import (
+    get_current_user,
+    get_optional_current_user,
+)
 from db import AsyncSessionLocal
-from models.content_market import ConteMercatRead
+from models.content_market import ConteMercatRead, ConteMercatUpdate
 from services.content_market_service import ConteMercatService
 from services.supabase_storage_service import SupabaseService
 
@@ -39,24 +42,23 @@ async def get_conte_mercat_service():
         yield ConteMercatService(session=session)
 
 
-@router.get(
-    "",
-    response_model=list[ConteMercatRead],
-)
+@router.get("", response_model=list[ConteMercatRead])
 async def get_conte_mercat(
     offset: int = 0,
     limit: int = 10,
     language: Annotated[
         str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
     ] = "ca",
+    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
     products = await service.list_conte_mercat(
         offset=offset,
         limit=limit,
+        user_id=user.id if user else None,
     )
-    return await _translate_products(products, language)
 
+    return await _translate_products(products, language)
 
 async def _translate_products(products, language: str):
     """Translate market-facing names for this response without changing stored rows."""
@@ -108,12 +110,14 @@ async def _translate_search_term(product: str, language: str) -> str:
 
 @router.get("/count")
 async def count_content_market(
+    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
-    total = await service.count_content_market()
+    total = await service.count_content_market(
+        user_id=user.id if user else None,
+    )
 
     return {"total": total}
-
 
 @router.get("/manager/status")
 async def product_manager_status(
@@ -125,21 +129,37 @@ async def product_manager_status(
     }
 
 
-@router.get(
-    "/search",
-    response_model=list[ConteMercatRead],
-)
+@router.get("/search", response_model=list[ConteMercatRead])
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
     language: Annotated[
         str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
     ] = "ca",
+    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
     source_query = await _translate_search_term(product, language)
-    products = await service.get_conte_mercat_by_product(source_query)
+
+    products = await service.get_conte_mercat_by_product(
+        source_query,
+        user_id=user.id if user else None,
+    )
+
     return await _translate_products(products, language)
 
+@router.get("/mine", response_model=list[ConteMercatRead])
+async def get_my_conte_mercat(
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+):
+    # Només els product managers poden accedir al panell.
+    if not await service.is_product_manager(user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tens permisos per gestionar productes",
+        )
+
+    return await service.get_my_conte_mercat(user.id)
 
 @router.get(
     "/{conte_mercat_id}",
@@ -150,19 +170,21 @@ async def get_conte_mercat_by_id(
     language: Annotated[
         str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
     ] = "ca",
+    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
-    conte_mercat = await service.get_conte_mercat_by_id(conte_mercat_id)
+    conte_mercat = await service.get_conte_mercat_by_id(
+        conte_mercat_id,
+        user_id=user.id if user else None,
+    )
 
     if conte_mercat is None:
         raise HTTPException(
             status_code=404,
             detail="Conte mercat not found",
         )
-
     translated = await _translate_products([conte_mercat], language)
     return translated[0]
-
 
 @router.post(
     "",
@@ -260,5 +282,152 @@ async def create_conte_mercat(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Error en pujar o guardar la imatge del producte",
             ) from exc
+
+    return conte_mercat
+
+
+
+
+@router.patch(
+    "/{conte_mercat_id}",
+    response_model=ConteMercatRead,
+)
+async def update_conte_mercat(
+    conte_mercat_id: UUID,
+
+    product: str | None = Form(None),
+    tecnical_name: str | None = Form(None),
+    price: float | None = Form(None),
+    price_per_kg: float | None = Form(None),
+    left_units: int | None = Form(None),
+    is_hidden: bool | None = Form(None),
+
+    image: UploadFile | None = File(None),
+    remove_image: bool = Form(False),
+
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+):
+    # 1. Comprovar permisos
+    if not await service.is_product_manager(user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tens permisos per gestionar productes",
+        )
+
+    # 2. Construir els canvis indicats
+    changes = {}
+
+    if product is not None:
+        product = product.strip()
+
+        if not product:
+            raise HTTPException(
+                status_code=422,
+                detail="El nom del producte és obligatori",
+            )
+
+        changes["product"] = product
+
+    if tecnical_name is not None:
+        changes["tecnical_name"] = tecnical_name.strip() or None
+
+    if price is not None:
+        if price <= 0:
+            raise HTTPException(
+                status_code=422,
+                detail="El preu ha de ser superior a zero",
+            )
+        changes["price"] = price
+
+    if price_per_kg is not None:
+        if price_per_kg <= 0:
+            raise HTTPException(
+                status_code=422,
+                detail="El preu per kg ha de ser superior a zero",
+            )
+        changes["price_per_kg"] = price_per_kg
+
+    if left_units is not None:
+        if left_units < 0:
+            raise HTTPException(
+                status_code=422,
+                detail="Les unitats no poden ser negatives",
+            )
+        changes["left_units"] = left_units
+
+    if is_hidden is not None:
+        changes["is_hidden"] = is_hidden
+
+    # 3. No permetre eliminar i substituir simultàniament
+    if image is not None and remove_image:
+        raise HTTPException(
+            status_code=400,
+            detail="No pots substituir i eliminar la imatge alhora",
+        )
+
+    # 4. Validar i pujar la imatge nova
+    if image is not None:
+        if (
+            not image.content_type
+            or not image.content_type.startswith("image/")
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="El fitxer ha de ser una imatge",
+            )
+
+        image_content = await image.read()
+        max_size = 5 * 1024 * 1024
+
+        if len(image_content) > max_size:
+            raise HTTPException(
+                status_code=413,
+                detail="La imatge no pot superar els 5 MB",
+            )
+
+        await image.seek(0)
+
+        try:
+            storage = SupabaseService()
+
+            path = await storage.upload_product_image(
+                file=image,
+                product_id=conte_mercat_id,
+            )
+
+            new_image_url = storage.get_product_image_url(path)
+
+            changes["image_url"] = new_image_url
+
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Error en pujar la nova imatge",
+            ) from exc
+
+    # 5. Eliminar la imatge actual si s'ha demanat
+    elif remove_image:
+        changes["image_url"] = None
+
+    # 6. Comprovar que hi ha algun canvi
+    if not changes:
+        raise HTTPException(
+            status_code=400,
+            detail="No has indicat cap camp per actualitzar",
+        )
+
+    # 7. Actualitzar només si el producte pertany a aquest gestor
+    conte_mercat = await service.update_conte_mercat(
+        conte_mercat_id=conte_mercat_id,
+        user_id=user.id,
+        changes=changes,
+    )
+
+    if conte_mercat is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Producte no trobat o no tens permisos per modificar-lo",
+        )
 
     return conte_mercat

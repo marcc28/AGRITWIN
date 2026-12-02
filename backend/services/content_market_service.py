@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schema import ConteMercat, ProductManager
@@ -10,7 +10,22 @@ from db.schema import ConteMercat, ProductManager
 class ConteMercatService:
     def __init__(self, session: AsyncSession):
         self._db = session
+    
+    def _visibility_filter(self, user_id: UUID | None):
+        # Els productes públics sempre són visibles.
+        public_products = ConteMercat.is_hidden.is_(False)
 
+        # Els productes ocults només són visibles per qui els ha creat.
+        if user_id is None:
+            return public_products
+
+        own_hidden_products = and_(
+            ConteMercat.is_hidden.is_(True),
+            ConteMercat.created_by == user_id,
+        )
+
+        return or_(public_products, own_hidden_products)
+    
     async def is_product_manager(self, user_id: UUID) -> bool:
         result = await self._db.execute(
             select(ProductManager.user_id).where(ProductManager.user_id == user_id).limit(1)
@@ -21,27 +36,58 @@ class ConteMercatService:
         self,
         offset: int = 0,
         limit: int = 10,
+        user_id: UUID | None = None,
     ) -> list[ConteMercat]:
-        result = await self._db.execute(select(ConteMercat).offset(offset).limit(limit))
+        result = await self._db.execute(
+            select(ConteMercat)
+            .where(self._visibility_filter(user_id))
+            .offset(offset)
+            .limit(limit)
+    )
 
         return list(result.scalars().all())
 
     async def get_conte_mercat_by_id(
         self,
         id: UUID,
+        user_id: UUID | None = None,
     ) -> ConteMercat | None:
-        result = await self._db.execute(select(ConteMercat).where(ConteMercat.id == id))
+        result = await self._db.execute(
+            select(ConteMercat).where(
+                ConteMercat.id == id,
+                self._visibility_filter(user_id),
+            )
+        )
 
         return result.scalar_one_or_none()
+
 
     async def get_conte_mercat_by_product(
         self,
         product: str,
+        user_id: UUID | None = None,
     ) -> list[ConteMercat]:
         result = await self._db.execute(
-            select(ConteMercat).where(ConteMercat.product.ilike(f"%{product}%"))
+            select(ConteMercat).where(
+                ConteMercat.product.ilike(f"%{product}%"),
+                self._visibility_filter(user_id),
+            )
         )
+
         return list(result.scalars().all())
+
+
+    async def count_content_market(
+        self,
+        user_id: UUID | None = None,
+    ) -> int:
+        result = await self._db.execute(
+            select(func.count())
+            .select_from(ConteMercat)
+            .where(self._visibility_filter(user_id))
+        )
+
+        return result.scalar_one()
 
 
     async def create_conte_mercat(
@@ -70,10 +116,6 @@ class ConteMercatService:
         await self._db.refresh(conte_mercat)
 
         return conte_mercat
-
-    async def count_content_market(self) -> int:
-        result = await self._db.execute(select(func.count()).select_from(ConteMercat))
-        return result.scalar_one()
 
     async def update_image_url(
         self,
@@ -109,3 +151,44 @@ class ConteMercatService:
 
         await self._db.delete(conte_mercat)
         await self._db.commit()
+    async def get_my_conte_mercat(
+        self,
+        user_id: UUID,
+    ) -> list[ConteMercat]:
+        """Retorna tots els productes creats per aquest usuari."""
+        result = await self._db.execute(
+            select(ConteMercat)
+            .where(ConteMercat.created_by == user_id)
+            .order_by(ConteMercat.created_at.desc())
+        )
+
+        return list(result.scalars().all())
+
+    async def update_conte_mercat(
+        self,
+        conte_mercat_id: UUID,
+        user_id: UUID,
+        changes: dict,
+    ) -> ConteMercat | None:
+        """
+        Actualitza un producte només si pertany al gestor que fa la petició.
+        """
+        result = await self._db.execute(
+            select(ConteMercat).where(
+                ConteMercat.id == conte_mercat_id,
+                ConteMercat.created_by == user_id,
+            )
+        )
+
+        conte_mercat = result.scalar_one_or_none()
+
+        if conte_mercat is None:
+            return None
+
+        for field, value in changes.items():
+            setattr(conte_mercat, field, value)
+
+        await self._db.commit()
+        await self._db.refresh(conte_mercat)
+
+        return conte_mercat

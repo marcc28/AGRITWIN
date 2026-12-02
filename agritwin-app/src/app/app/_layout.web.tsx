@@ -87,14 +87,13 @@ function WebTabButton({
 export default function WebLayout() {
   const { t } = useTranslation();
   const scheme = useColorScheme();
-  const pathname = usePathname();
   const { width, height } = useWindowDimensions();
   const compactLandscape = width > height && height < 600;
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppHeader showMarketBasket={pathname === '/app/market'} />
+      <AppHeader />
 
       <View style={styles.body}>
         <Tabs style={styles.tabs}>

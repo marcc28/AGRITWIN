@@ -28,7 +28,10 @@ router = APIRouter()
 password_hash = PasswordHash.recommended()
 templates = Jinja2Templates(directory="templates")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
-
+optional_oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/v1/token",
+    auto_error=False,
+)
 
 @router.get("/")
 async def login_page(request: Request):
@@ -144,6 +147,49 @@ async def get_current_user(
 
         return user
 
+
+async def get_optional_current_user(
+    token: Annotated[str | None, Depends(optional_oauth2_scheme)],
+) -> User | None:
+    """
+    Retorna l'usuari autenticat si hi ha un token vàlid.
+    Si no hi ha token, retorna None.
+    Si el token és invàlid o ha caducat, retorna 401.
+    """
+
+    # No hi ha cap sessió iniciada
+    if token is None:
+        return None
+
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+        )
+
+        username = payload.get("sub")
+
+        if username is None:
+            raise credentials_exception
+
+    except InvalidTokenError as err:
+        raise credentials_exception from err
+
+    async with AsyncSessionLocal() as db:
+        service = UserService(db)
+        user = await service.get_user_by_username(username)
+
+        if user is None:
+            raise credentials_exception
+
+        return user
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(

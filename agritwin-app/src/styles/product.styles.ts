@@ -533,7 +533,7 @@ export function getProductStyles(
       shadowOpacity: 0.2,
       shadowRadius: 9,
       elevation: 3,
-      marginBottom:18,
+      marginBottom: 18,
     },
 
     basketButtonDisabled: {
@@ -572,7 +572,7 @@ export function getProductStyles(
       paddingHorizontal: 16,
       paddingVertical: 13,
       marginTop: 18,
-      marginBottom:18,
+      marginBottom: 18,
     },
 
     basketAddedText: {
@@ -624,6 +624,60 @@ export function getProductStyles(
     backButtonPressed: {
       opacity: 0.7,
       transform: [{ scale: 0.98 }],
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+
+    container: {
+      width: '100%',
+      maxWidth: 420,
+      padding: 20,
+      borderRadius: 16,
+      elevation: 8,
+      shadowColor: '#000',
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+    },
+
+    buttons: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+      marginTop: 8,
+    },
+
+    cancelButton: {
+      paddingVertical: 12,
+      paddingHorizontal: 18,
+      borderRadius: 8,
+      backgroundColor: '#e9ecef',
+    },
+
+    cancelText: {
+      color: '#343a40',
+      fontWeight: '600',
+    },
+
+    confirmButton: {
+      paddingVertical: 12,
+      paddingHorizontal: 18,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    confirmText: {
+      color: '#FFFFFF',
+      fontWeight: '700',
     },
   });
 }
