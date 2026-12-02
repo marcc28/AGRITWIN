@@ -230,6 +230,14 @@ describe('task day screen', () => {
     expect(screen.queryByTestId('task-day-empty')).toBeNull();
   });
 
+  it('shows that the tasks are loading', () => {
+    mockGarden.loading = true;
+    render(<TaskDayScreen />);
+
+    expect(screen.getByTestId('tasks-loading')).toBeTruthy();
+    expect(screen.getByText('tasks.loading')).toBeTruthy();
+  });
+
   it('marks a task as done', () => {
     mockGarden.tasks = [task({ id: 4 })];
     render(<TaskDayScreen />);
