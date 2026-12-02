@@ -689,6 +689,14 @@
     "waterLabel": "Aigua",
     "lightLabel": "Llum",
     "harvestLabel": "Collita",
+    "history": {
+      "title": "Historial",
+      "titleWithField": "Historial · {{field}}",
+      "empty": "Encara no hi ha diagnòstics en aquest hort.",
+      "error": "No s'ha pogut carregar l'historial.",
+      "open": "Obrir el diagnòstic {{name}}",
+      "photo": "Descripció de la foto"
+    },
     "water": {
       "lack": "Li falta aigua",
       "ok": "Sense símptomes",

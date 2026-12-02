@@ -687,6 +687,14 @@
     "waterLabel": "Water",
     "lightLabel": "Light",
     "harvestLabel": "Harvest",
+    "history": {
+      "title": "History",
+      "titleWithField": "History · {{field}}",
+      "empty": "There are no diagnoses in this garden yet.",
+      "error": "The history could not be loaded.",
+      "open": "Open the diagnosis {{name}}",
+      "photo": "Photo description"
+    },
     "water": {
       "lack": "Needs water",
       "ok": "No symptoms",

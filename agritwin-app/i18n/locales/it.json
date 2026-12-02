@@ -687,6 +687,14 @@
     "waterLabel": "Acqua",
     "lightLabel": "Luce",
     "harvestLabel": "Raccolto",
+    "history": {
+      "title": "Cronologia",
+      "titleWithField": "Cronologia · {{field}}",
+      "empty": "Non ci sono ancora diagnosi in questo orto.",
+      "error": "Non è stato possibile caricare la cronologia.",
+      "open": "Apri la diagnosi {{name}}",
+      "photo": "Descrizione della foto"
+    },
     "water": {
       "lack": "Le manca acqua",
       "ok": "Nessun sintomo",
