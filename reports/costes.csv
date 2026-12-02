@@ -44,7 +44,7 @@ SPRINT 2,"Security of the data, the broker and the API",17,marcc28,17,100%,255,2
 SPRINT 2,Task list for the current garden,22,ainhoaaf,18.5,100%,330,277.5,330,52.5,,,,,,,,
 SPRINT 2,Weather alerts for the current garden,9,atnic15,9.5,100%,135,142.5,135,-7.5,,,,,,,,
 SPRINT 3,3D digital twin,14,ainhoaaf,0,0%,210,0,0,210,,,,,,,,
-SPRINT 3,Calibrate the soil sensor and remount the temperature sensor,2,Tigre44 & marcc28,1,0%,30,15,0,15,,,,,,,,
+SPRINT 3,Calibrate the soil sensor and remount the temperature sensor,3,Tigre44 & marcc28,1,0%,45,15,0,30,,,,,,,,
 SPRINT 3,Create and edit a garden,7,marcc28,0,0%,105,0,0,105,,,,,,,,
 SPRINT 3,Crop catalog and recommendations,10,flaviaserret04,0,0%,150,0,0,150,,,,,,,,
 SPRINT 3,Crop zones on the field,6,marcc28,0,0%,90,0,0,90,,,,,,,,
@@ -56,12 +56,12 @@ SPRINT 3,Market basket and admin panel,10,flaviaserret04,4,25%,150,60,37.5,90,,,
 SPRINT 3,Phone notifications,9,atnic15,0,0%,135,0,0,135,,,,,,,,
 SPRINT 3,Photo diagnosis history,10.2,atnic15,6.7,100%,153,100.5,153,52.5,,,,,,,,
 SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0%,90,0,0,90,,,,,,,,
-SPRINT 3,Save MQTT readings on Render,10,Tigre44,5,100%,150,75,150,75,,,,,,,,
+SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
 SPRINT 3,"Security of the API, the broker and the code",0,,0,0%,0,0,0,0,,,,,,,,
-SPRINT 3,Simulated data without a device,20,Tigre44,15,100%,300,225,300,75,,,,,,,,
+SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,231.9,,240.2,,3478.5,3603,3478.5,-124.5,10168,0.965445,1,-124.5,0,10531.92583,6928.92583,-363.92583
-SPRINT 3,TOTAL SPRINT 3,138.2,,45.6,,2073,684,760.5,1389,10168,1.111842,0.36686,76.5,-1312.5,9145.183432,8461.183432,1022.816568
+SPRINT 3,TOTAL SPRINT 3,124.2,,40.6,,1863,609,535.5,1254,10168,0.87931,0.28744,-73.5,-1327.5,11563.607843,10954.607843,-1395.607843
