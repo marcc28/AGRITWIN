@@ -56,7 +56,7 @@ SPRINT 3,Market basket and admin panel,10,flaviaserret04,4,25%,150,60,37.5,90,,,
 SPRINT 3,Phone notifications,9,atnic15,0,0%,135,0,0,135,,,,,,,,
 SPRINT 3,Photo diagnosis history,10.2,atnic15,6.7,100%,153,100.5,153,52.5,,,,,,,,
 SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0%,90,0,0,90,,,,,,,,
-SPRINT 3,Save MQTT readings on Render,9,Tigre44,4,100%,135,60,135,75,,,,,,,,
+SPRINT 3,Save MQTT readings on Render,10,Tigre44,5,100%,150,75,150,75,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
 SPRINT 3,"Security of the API, the broker and the code",0,,0,0%,0,0,0,0,,,,,,,,
@@ -64,4 +64,4 @@ SPRINT 3,Simulated data without a device,20,Tigre44,15,100%,300,225,300,75,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,231.9,,240.2,,3478.5,3603,3478.5,-124.5,10168,0.965445,1,-124.5,0,10531.92583,6928.92583,-363.92583
-SPRINT 3,TOTAL SPRINT 3,136.2,,44.6,,2043,669,745.5,1374,10168,1.11435,0.364905,76.5,-1297.5,9124.603622,8455.603622,1043.396378
+SPRINT 3,TOTAL SPRINT 3,137.2,,45.6,,2058,684,760.5,1374,10168,1.111842,0.369534,76.5,-1297.5,9145.183432,8461.183432,1022.816568
