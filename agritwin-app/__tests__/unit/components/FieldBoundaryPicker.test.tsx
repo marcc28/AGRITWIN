@@ -20,12 +20,20 @@ jest.mock('../../../src/components/field-location/MapCanvas', () => {
   const { Text, Pressable } =
     jest.requireActual<typeof import('react-native')>('react-native');
   return function MockMap({
+    boundary = [],
     excludedZones = [],
+    contextBoundary = [],
+    contextExcludedZones = [],
+    sectionMode = false,
     activeZone = null,
     readOnly,
     onBoundaryChange,
   }: {
+    boundary?: { lat: number; lon: number }[];
     excludedZones?: { lat: number; lon: number }[][];
+    contextBoundary?: { lat: number; lon: number }[];
+    contextExcludedZones?: { lat: number; lon: number }[][];
+    sectionMode?: boolean;
     activeZone?: number | null;
     readOnly?: boolean;
     onBoundaryChange: (p: { lat: number; lon: number }[]) => void;
@@ -40,6 +48,10 @@ jest.mock('../../../src/components/field-location/MapCanvas', () => {
       <Pressable
         disabled={readOnly}
         onPress={() => {
+          if (sectionMode && activeZone === null) {
+            onBoundaryChange([...boundary, points[boundary.length % 4]]);
+            return;
+          }
           if (activeZone !== null)
             onBoundaryChange([
               ...(excludedZones[activeZone] ?? []),
@@ -47,12 +59,57 @@ jest.mock('../../../src/components/field-location/MapCanvas', () => {
             ]);
         }}
       >
-        <Text>Add exclusion point</Text>
+        <Text>{sectionMode ? 'Add section point' : 'Add exclusion point'}</Text>
+        <Text>{`Fixed boundary: ${contextBoundary.length}; fixed exclusions: ${contextExcludedZones.length}`}</Text>
       </Pressable>
     );
   };
 });
 describe('Boundary picker exclusions', () => {
+  it('keeps the complete field and exclusions fixed while editing a section', () => {
+    const confirm = jest.fn();
+    const section = [
+      { lat: 0.0006, lon: 0.0006 },
+      { lat: 0.0006, lon: 0.0008 },
+      { lat: 0.0008, lon: 0.0008 },
+      { lat: 0.0008, lon: 0.0006 },
+    ];
+    render(
+      <FieldBoundaryPicker
+        initialPoint={null}
+        initialBoundary={section}
+        initialExcludedZones={[]}
+        contextBoundary={outer}
+        contextExcludedZones={[hole]}
+        sectionMode
+        unit="m2"
+        onConfirm={confirm}
+        onCancel={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Fixed boundary: 4; fixed exclusions: 1')).toBeTruthy();
+    expect(screen.queryByText('settings.createField.boundary.addExclusion')).toBeNull();
+    fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
+    expect(confirm).toHaveBeenCalledWith(section, []);
+  });
+  it('prevents confirming a zone that overlaps an excluded area', () => {
+    const confirm = jest.fn();
+    render(
+      <FieldBoundaryPicker
+        initialPoint={null}
+        initialBoundary={hole}
+        contextBoundary={outer}
+        contextExcludedZones={[hole]}
+        sectionMode
+        unit="m2"
+        onConfirm={confirm}
+        onCancel={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('settings.fieldPlanting.sectionOverlap')).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
+    expect(confirm).not.toHaveBeenCalled();
+  });
   it('adds and confirms an interior excluded zone', () => {
     const confirm = jest.fn();
     render(

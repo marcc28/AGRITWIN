@@ -1,3 +1,5 @@
+import base64
+import binascii
 import json
 import math
 
@@ -10,13 +12,29 @@ from starlette.concurrency import run_in_threadpool
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
-from services.field_geometry_service import BORDER_FIELD_TYPES, MAX_AREA, field_geometry
+from services.field_geometry_service import (
+    BORDER_FIELD_TYPES,
+    MAX_AREA,
+    field_geometry,
+    validate_sections,
+)
 from services.geocode_service import lookup_location, reverse_location
 
 
 class BoundaryPoint(BaseModel):
     lat: float = PydanticField(ge=-90, le=90, allow_inf_nan=False, strict=True)
     lon: float = PydanticField(ge=-180, le=180, allow_inf_nan=False, strict=True)
+
+
+class FieldSection(BaseModel):
+    name: str = PydanticField(min_length=1, max_length=80)
+    points: list[BoundaryPoint] = PydanticField(min_length=3, max_length=200)
+
+
+class PlantingRecord(BaseModel):
+    crop: str = PydanticField(min_length=1, max_length=100)
+    period: str
+    section: str | None = None
 
 
 class FieldRead(BaseModel):
@@ -31,12 +49,18 @@ class FieldRead(BaseModel):
     device_count: int
     boundary: list[BoundaryPoint] | None = None
     excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list)
+    sections: list[FieldSection] = PydanticField(default_factory=list)
+    planting_history: list[PlantingRecord] = PydanticField(default_factory=list)
+    photo_data: str | None = None
     devices_online: int = 0
 
 
 class FieldCreate(BaseModel):
     boundary: list[BoundaryPoint] | None = PydanticField(default=None, max_length=200)
     excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list, max_length=20)
+    sections: list[FieldSection] = PydanticField(default_factory=list, max_length=20)
+    planting_history: list[PlantingRecord] = PydanticField(default_factory=list, max_length=500)
+    photo_data: str | None = None
     name: str
     location: str | None = PydanticField(default=None, max_length=255)
     lat: float | None = None
@@ -49,6 +73,9 @@ class FieldCreate(BaseModel):
 class FieldUpdate(BaseModel):
     boundary: list[BoundaryPoint] | None = PydanticField(default=None, max_length=200)
     excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list, max_length=20)
+    sections: list[FieldSection] = PydanticField(default_factory=list, max_length=20)
+    planting_history: list[PlantingRecord] = PydanticField(default_factory=list, max_length=500)
+    photo_data: str | None = None
     name: str
     location: str | None = PydanticField(default=None, max_length=255)
     lat: float | None = None
@@ -79,8 +106,9 @@ router = APIRouter()
 
 FIELD_COLUMNS = (
     "fields.id, fields.name, fields.location, fields.lat, fields.lon, "
-    "fields.field_type, fields.soil_type, fields.size_m2, fields.boundary, fields.excluded_zones"
+    "fields.field_type, fields.soil_type, fields.size_m2, fields.boundary, fields.excluded_zones, fields.sections, fields.planting_history, fields.photo_data"
 )
+FIELD_LIST_COLUMNS = FIELD_COLUMNS.removesuffix(", fields.photo_data")
 SELECT_PREFIX = "SELECT "
 FIELD_NOT_FOUND = "Field not found"
 DEVICE_NOT_FOUND = "Device not found"
@@ -103,6 +131,42 @@ def _read_boundary(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
+def _clean_photo(value: str | None) -> str | None:
+    if value is None:
+        return None
+    try:
+        header, encoded = value.split(",", 1)
+        mime = header.removeprefix("data:").removesuffix(";base64")
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError("Invalid image") from None
+    valid = (
+        (
+            mime == "image/jpeg"
+            and len(data) > 20
+            and data.startswith(b"\xff\xd8\xff")
+            and data.endswith(b"\xff\xd9")
+        )
+        or (
+            mime == "image/png"
+            and len(data) >= 24
+            and data.startswith(b"\x89PNG\r\n\x1a\n")
+            and data[12:16] == b"IHDR"
+            and data.endswith(b"IEND\xaeB`\x82")
+        )
+        or (
+            mime == "image/webp"
+            and len(data) >= 16
+            and data.startswith(b"RIFF")
+            and data[8:12] == b"WEBP"
+            and int.from_bytes(data[4:8], "little") + 8 == len(data)
+        )
+    )
+    if not valid or len(data) > 5 * 1024 * 1024:
+        raise ValueError("Image must be JPEG, PNG or WebP, at most 5 MB")
+    return value
+
+
 def _read_field(row) -> FieldRead:
     return FieldRead(
         id=row.id,
@@ -116,6 +180,9 @@ def _read_field(row) -> FieldRead:
         device_count=int(row.device_count),
         boundary=_read_boundary(getattr(row, "boundary", None)),
         excluded_zones=_read_boundary(getattr(row, "excluded_zones", None)) or [],
+        sections=_read_boundary(getattr(row, "sections", None)) or [],
+        planting_history=_read_boundary(getattr(row, "planting_history", None)) or [],
+        photo_data=getattr(row, "photo_data", None),
         devices_online=int(getattr(row, "devices_online", 0) or 0),
     )
 
@@ -212,7 +279,7 @@ async def list_fields(
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             text(
-                SELECT_PREFIX + FIELD_COLUMNS + DEVICE_COUNTS + "FROM fields "
+                SELECT_PREFIX + FIELD_LIST_COLUMNS + DEVICE_COUNTS + "FROM fields "
                 "LEFT JOIN devices ON devices.field_id = fields.id "
                 "WHERE fields.user_id = :user_id "
                 "GROUP BY fields.id "
@@ -243,7 +310,11 @@ async def create_field(
                 raise ValueError("This field type does not support a boundary")
             boundary = [point.model_dump() for point in body.boundary]
             size_m2, lat, lon = field_geometry(boundary, excluded_zones)
+        validate_sections(
+            boundary, excluded_zones, [section.model_dump() for section in body.sections]
+        )
         _require_field_data(body, size_m2, lat, lon)
+        photo_data = _clean_photo(body.photo_data)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
@@ -251,9 +322,9 @@ async def create_field(
         result = await session.execute(
             text(
                 "INSERT INTO fields (user_id, name, location, lat, lon, "
-                "field_type, soil_type, size_m2, boundary, excluded_zones) "
+                "field_type, soil_type, size_m2, boundary, excluded_zones, sections, planting_history, photo_data) "
                 "VALUES (:user_id, :name, :location, :lat, :lon, "
-                ":field_type, :soil_type, :size_m2, :boundary, :excluded_zones) "
+                ":field_type, :soil_type, :size_m2, :boundary, :excluded_zones, :sections, :planting_history, :photo_data) "
                 "RETURNING fields.id"
             ),
             {
@@ -269,6 +340,11 @@ async def create_field(
                 "size_m2": size_m2,
                 "boundary": json.dumps(boundary) if boundary is not None else None,
                 "excluded_zones": json.dumps(excluded_zones),
+                "sections": json.dumps([section.model_dump() for section in body.sections]),
+                "planting_history": json.dumps(
+                    [record.model_dump() for record in body.planting_history]
+                ),
+                "photo_data": photo_data,
             },
         )
         created = result.one()
@@ -318,6 +394,9 @@ async def get_field(
         device_count=len(devices),
         boundary=_read_boundary(getattr(row, "boundary", None)),
         excluded_zones=_read_boundary(getattr(row, "excluded_zones", None)) or [],
+        sections=_read_boundary(getattr(row, "sections", None)) or [],
+        planting_history=_read_boundary(getattr(row, "planting_history", None)) or [],
+        photo_data=getattr(row, "photo_data", None),
         devices_online=sum(1 for device in devices if device.battery_status),
         devices=[
             FieldDeviceRead(
@@ -537,7 +616,16 @@ async def update_field(
         elif "lat" in body.model_fields_set or "lon" in body.model_fields_set:
             coordinates = "lat = :lat, lon = :lon, "
             parameters.update(lat=lat, lon=lon)
+        validate_sections(
+            boundary, excluded_zones, [section.model_dump() for section in body.sections]
+        )
         _require_field_data(body, size_m2, lat, lon)
+        if "photo_data" in body.model_fields_set:
+            parameters["photo_data"] = _clean_photo(body.photo_data)
+        parameters["sections"] = json.dumps([section.model_dump() for section in body.sections])
+        parameters["planting_history"] = json.dumps(
+            [record.model_dump() for record in body.planting_history]
+        )
         if geometry_sent:
             geometry = "boundary = :boundary, excluded_zones = :excluded_zones, "
             parameters.update(
@@ -558,7 +646,8 @@ async def update_field(
                 "UPDATE fields SET "
                 + geometry
                 + coordinates
-                + "name = :name, location = :location, field_type = :field_type, "
+                + ("photo_data = :photo_data, " if "photo_data" in body.model_fields_set else "")
+                + "sections = :sections, planting_history = :planting_history, name = :name, location = :location, field_type = :field_type, "
                 "soil_type = :soil_type, size_m2 = :size_m2 "
                 "WHERE fields.id = :field_id AND fields.user_id = :user_id RETURNING fields.id"
             ),

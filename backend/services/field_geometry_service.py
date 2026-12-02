@@ -4,7 +4,7 @@ import math
 
 RADIUS = 6371008.8
 MAX_AREA = 99999999.99
-BORDER_FIELD_TYPES = {"open_field", "greenhouse", "orchard"}
+BORDER_FIELD_TYPES = {"open_field", "greenhouse", "orchard", "home_garden"}
 EPS = 1e-14
 
 
@@ -132,3 +132,27 @@ def field_geometry(
     if net < 0.01:
         raise ValueError("The usable field area must be positive")
     return net, lat_weight / net, lon_weight / net
+
+
+def validate_sections(
+    boundary: list[dict] | None, exclusions: list[list[dict]], sections: list[dict]
+) -> None:
+    if sections and not boundary:
+        raise ValueError("Sections require a field boundary")
+    names = [section["name"].strip() for section in sections]
+    if len(names) != len(set(names)):
+        raise ValueError("Field section names must be unique")
+    for i, section in enumerate(sections):
+        ring = section["points"]
+        _ring_geometry(ring)
+        if any(not _contains(point, boundary) for point in ring) or _rings_intersect(
+            ring, boundary
+        ):
+            raise ValueError("Sections must be strictly inside the field")
+        for other in exclusions + [item["points"] for item in sections[:i]]:
+            if (
+                _rings_intersect(ring, other)
+                or _contains(ring[0], other)
+                or _contains(other[0], ring)
+            ):
+                raise ValueError("Sections must not overlap excluded areas or other sections")

@@ -117,6 +117,23 @@ describe('Native map document', () => {
     );
     events.click({ latlng: { wrap: () => ({ lat: 0.1, lng: 0.1 }) } });
     expect(postMessage).not.toHaveBeenCalled();
+
+    for (const match of mapDocument(null, hole, [], null, false, [], outer, [hole], true).matchAll(
+      /<script nonce="field-map">([\s\S]*?)<\/script>/g,
+    ))
+      runInNewContext(match[1], context);
+    expect(polygon).toHaveBeenCalledWith(
+      [outer.map((p) => [p.lat, p.lon]), hole.map((p) => [p.lat, p.lon])],
+      expect.objectContaining({ color: '#46614F', interactive: false }),
+    );
+    expect(polygon).toHaveBeenCalledWith(
+      [hole.map((p) => [p.lat, p.lon])],
+      expect.objectContaining({ color: '#2575A5', interactive: false }),
+    );
+    expect(map.fitBounds).toHaveBeenLastCalledWith(
+      outer.map((p) => [p.lat, p.lon]),
+      expect.anything(),
+    );
   });
 
   it('pins native CDN assets to the installed Leaflet release using integrity checks', () => {

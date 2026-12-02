@@ -2,6 +2,7 @@ import {
   fieldGeometry,
   parseArea,
   displayArea,
+  validateFieldSection,
 } from '../../../src/utils/fieldGeometry';
 const square = [
   { lat: 0, lon: 0 },
@@ -41,6 +42,23 @@ describe('Field geometry and area units', () => {
     expect(parseArea('1', 'ft2')).toBeCloseTo(0.09290304);
     expect(displayArea(25000, 'ha')).toBe('2.5');
     expect(parseArea('', 'm2')).toBeNull();
+  });
+});
+
+describe('Field sections', () => {
+  const section = [
+    { lat: 0.0006, lon: 0.0006 },
+    { lat: 0.0006, lon: 0.0008 },
+    { lat: 0.0008, lon: 0.0008 },
+    { lat: 0.0008, lon: 0.0006 },
+  ];
+  it('only accepts zones inside the fixed field, without excluded or existing areas', () => {
+    expect(() => validateFieldSection(section, square, [], [])).not.toThrow();
+    expect(() => validateFieldSection(
+      [{ lat: -0.0001, lon: 0.0006 }, ...section.slice(1)], square, [], [],
+    )).toThrow('sectionOutside');
+    expect(() => validateFieldSection(section, square, [section], [])).toThrow('sectionOverlap');
+    expect(() => validateFieldSection(section, square, [], [section])).toThrow('sectionOverlap');
   });
 });
 

@@ -3,18 +3,17 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react-native';
 
 import { FieldPhoto } from '../../../src/components/FieldPhoto';
-import { getFieldPhotoIndex } from '../../../src/services/fieldPhoto';
+import { getField } from '../../../src/services/api';
 
-jest.mock('../../../src/services/fieldPhoto', () => ({
-  getFieldPhotoIndex: jest.fn(async () => 1),
-  subscribeFieldPhotos: jest.fn(() => () => undefined),
+jest.mock('../../../src/services/api', () => ({
+  getField: jest.fn(async () => ({ id: 3, photo_data: null })),
 }));
 
 describe('FieldPhoto', () => {
-  it('loads the stored photo index', async () => {
+  it('loads the field photo from the API', async () => {
     render(<FieldPhoto fieldId={3} />);
     await waitFor(() => {
-      expect(getFieldPhotoIndex).toHaveBeenCalledWith(3);
+      expect(getField).toHaveBeenCalledWith(3);
     });
   });
 });

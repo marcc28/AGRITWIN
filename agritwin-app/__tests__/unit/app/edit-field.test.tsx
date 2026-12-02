@@ -19,10 +19,7 @@ import {
 } from '../../../src/services/api';
 import { clearAuth, getAuth } from '../../../src/services/auth';
 import {
-  createFieldCrop,
-  deleteFieldCrop,
   getFieldCrops,
-  type FieldCrop,
 } from '../../../src/services/api_fieldCrops';
 import { getCrops } from '../../../src/services/api_crops';
 import { router } from 'expo-router';
@@ -35,7 +32,7 @@ jest.mock('react-i18next', () => {
 });
 
 const mockUseLocalSearchParams = jest.fn(
-  (): { id: string; addCrop?: string; from?: string } => ({ id: '3' }),
+  (): { id: string; from?: string } => ({ id: '3' }),
 );
 const mockIsAuthError = jest.fn((_error?: unknown) => false);
 
@@ -46,10 +43,14 @@ jest.mock('../../../src/components/field-location/MapCanvas', () => {
     boundary = [],
     onBoundaryChange,
     readOnly,
+    contextBoundary = [],
+    sections = [],
   }: {
     boundary?: { lat: number; lon: number }[];
     onBoundaryChange?: (p: { lat: number; lon: number }[]) => void;
     readOnly?: boolean;
+    contextBoundary?: { lat: number; lon: number }[];
+    sections?: { lat: number; lon: number }[][];
   }) {
     const ring = [
       { lat: 0, lon: 0 },
@@ -60,6 +61,8 @@ jest.mock('../../../src/components/field-location/MapCanvas', () => {
     return (
       <View>
         <Text>Stored boundary: {boundary.length}</Text>
+        <Text>Fixed boundary: {contextBoundary.length}</Text>
+        <Text>Other zones: {sections.length}</Text>
         <Pressable
           disabled={readOnly}
           onPress={() =>
@@ -106,8 +109,6 @@ jest.mock('../../../src/services/auth', () => ({
 }));
 
 jest.mock('../../../src/services/api_fieldCrops', () => ({
-  createFieldCrop: jest.fn(),
-  deleteFieldCrop: jest.fn(),
   getFieldCrops: jest.fn(async () => []),
 }));
 
@@ -163,31 +164,8 @@ const mockedDeleteDevice = deleteDevice as jest.MockedFunction<
 const mockedGetFieldCrops = getFieldCrops as jest.MockedFunction<
   typeof getFieldCrops
 >;
-const mockedDeleteFieldCrop = deleteFieldCrop as jest.MockedFunction<
-  typeof deleteFieldCrop
->;
-const mockedCreateFieldCrop = createFieldCrop as jest.MockedFunction<
-  typeof createFieldCrop
->;
 const mockedGetAuth = getAuth as jest.MockedFunction<typeof getAuth>;
 const mockedGetCrops = getCrops as jest.MockedFunction<typeof getCrops>;
-
-const fieldCrop: FieldCrop = {
-  id: 21,
-  field_id: 3,
-  field_name: 'Hort',
-  crop_id: 4,
-  crop_name: 'Ceba',
-  status: 'planted',
-};
-
-async function waitForCropForm() {
-  await waitFor(() =>
-    expect(screen.queryByText('settings.loading')).toBeNull(),
-  );
-  goToStep(3);
-  expect(screen.getByText('settings.manageCrops.cropType')).toBeTruthy();
-}
 
 function goToStep(target: number) {
   const current =
@@ -657,329 +635,6 @@ describe('EditFieldScreen', () => {
     });
   });
 
-  it('removes an existing field crop', async () => {
-    mockedGetFieldCrops.mockResolvedValue([fieldCrop]);
-    mockedDeleteFieldCrop.mockResolvedValue(undefined);
-
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitFor(() => {
-      expect(onStep(3, () => screen.getByText('Ceba'))).toBeTruthy();
-    });
-    fireEvent.press(
-      onStep(3, () => screen.getByLabelText('settings.manageCrops.removeCrop')),
-    );
-
-    await waitFor(() => {
-      expect(mockedDeleteFieldCrop).toHaveBeenCalledWith(21, 'token');
-    });
-  });
-
-  it('adds a selected crop with dates and trimmed notes', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    mockedCreateFieldCrop.mockResolvedValue({
-      ...fieldCrop,
-      id: 50,
-      crop_name: 'Tomàquet',
-    });
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    fireEvent.press(onStep(3, () => screen.getByText('Tomàquet')));
-    fireEvent.changeText(
-      onStep(3, () =>
-        screen.getByPlaceholderText('settings.manageCrops.notesPlaceholder'),
-      ),
-      '  Reg setmanal  ',
-    );
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-
-    await waitFor(() => {
-      expect(mockedCreateFieldCrop).toHaveBeenCalledWith(
-        {
-          field_id: 3,
-          crop_id: 5,
-          planted_at: null,
-          expected_harvest_at: null,
-          status: 'planted',
-          notes: 'Reg setmanal',
-        },
-        'token',
-      );
-    });
-  }, 20000);
-
-  it('rejects invalid crop dates and harvests before planting', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    fireEvent.press(onStep(3, () => screen.getByText('Tomàquet')));
-    const dates = screen.getAllByLabelText('settings.manageCrops.selectDate');
-    fireEvent.changeText(dates[0], '2026-02-30');
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-    expect(
-      screen.getByText('settings.manageCrops.errors.invalidDate'),
-    ).toBeTruthy();
-    expect(mockedCreateFieldCrop).not.toHaveBeenCalled();
-
-    fireEvent.changeText(dates[0], '30/02/2026');
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-    expect(
-      screen.getByText('settings.manageCrops.errors.invalidDate'),
-    ).toBeTruthy();
-
-    fireEvent.changeText(dates[0], '2026-04-01');
-    fireEvent.changeText(dates[1], '2026-03-31');
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-    expect(
-      screen.getByText('settings.manageCrops.errors.harvestBeforePlanting'),
-    ).toBeTruthy();
-    expect(mockedCreateFieldCrop).not.toHaveBeenCalled();
-  });
-
-  it('loads the next crop page from the selector', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    mockedGetCrops
-      .mockResolvedValueOnce(
-        Array.from({ length: 50 }, (_, index) => ({
-          id: index + 1,
-          name: `Crop ${index + 1}`,
-          scientific_name: '',
-          category: 'cereal',
-        })),
-      )
-      .mockResolvedValueOnce([
-        {
-          id: 100,
-          name: 'Triticale',
-          scientific_name: 'x Triticosecale',
-          category: 'cereal',
-        },
-      ]);
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    const cropList = screen.getByTestId('crop-selector-list');
-    await act(async () => cropList.props.onEndReached());
-    await waitFor(() =>
-      expect(mockedGetCrops).toHaveBeenCalledWith(50, 50, 'token'),
-    );
-    expect(await screen.findByText('Triticale')).toBeTruthy();
-  });
-
-  it('shows an error when the next crop page cannot be loaded', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    mockedGetCrops
-      .mockResolvedValueOnce(
-        Array.from({ length: 50 }, (_, index) => ({
-          id: index + 1,
-          name: `Crop ${index + 1}`,
-          scientific_name: '',
-          category: 'cereal',
-        })),
-      )
-      .mockRejectedValueOnce(new Error('catalog unavailable'));
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    const cropList = screen.getByTestId('crop-selector-list');
-    await act(async () => cropList.props.onEndReached());
-    await waitFor(() =>
-      expect(screen.getByText('catalog unavailable')).toBeTruthy(),
-    );
-  });
-
-  it('shows auth failures while loading and adding a crop', async () => {
-    mockedGetAuth.mockResolvedValueOnce(null);
-    const loadingView = render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByText('No s’ha trobat el token d’autenticació'),
-      ).toBeTruthy(),
-    );
-    expect(mockedGetCrops).not.toHaveBeenCalled();
-    loadingView.unmount();
-
-    jest.clearAllMocks();
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    mockedGetField.mockResolvedValue({
-      id: 3,
-      name: 'Hort',
-      location: null,
-      field_type: null,
-      soil_type: null,
-      size_m2: null,
-      device_count: 0,
-      devices: [],
-    });
-    mockedGetCrops.mockResolvedValue([
-      { id: 5, name: 'Tomàquet', scientific_name: '', category: 'vegetable' },
-    ]);
-    mockedGetFieldCrops.mockResolvedValue([]);
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    fireEvent.press(onStep(3, () => screen.getByText('Tomàquet')));
-    mockedGetAuth.mockResolvedValueOnce(null);
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('No s’ha trobat el token')).toBeTruthy(),
-    );
-  });
-
-  it('shows crop add and removal errors', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    mockedGetFieldCrops.mockResolvedValue([fieldCrop]);
-    mockedCreateFieldCrop.mockRejectedValueOnce(new Error('add unavailable'));
-    mockedDeleteFieldCrop.mockRejectedValueOnce(
-      new Error('remove unavailable'),
-    );
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    fireEvent.press(onStep(3, () => screen.getByText('Tomàquet')));
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.saveCrop')),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('add unavailable')).toBeTruthy(),
-    );
-
-    fireEvent.press(
-      onStep(3, () => screen.getByLabelText('settings.manageCrops.removeCrop')),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('remove unavailable')).toBeTruthy(),
-    );
-  });
-
-  it('closes the crop picker and form, then reopens crop entry', async () => {
-    mockUseLocalSearchParams.mockReturnValue({ id: '3', addCrop: 'true' });
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitForCropForm();
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    const modal = screen.getByTestId('crop-selector-modal');
-    await act(async () => modal.props.onRequestClose());
-
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    );
-    fireEvent.press(screen.getByLabelText('settings.cancel'));
-    expect(
-      onStep(3, () => screen.getByText('settings.manageCrops.selectCrop')),
-    ).toBeTruthy();
-
-    fireEvent.press(screen.getByText('settings.cancel'));
-    fireEvent.press(
-      onStep(3, () => screen.getByText('settings.manageCrops.addCrop')),
-    );
-    expect(
-      onStep(3, () => screen.getByText('settings.manageCrops.cropType')),
-    ).toBeTruthy();
-  });
-
-  it('shows a missing-auth error when removing a crop', async () => {
-    mockedGetFieldCrops.mockResolvedValue([fieldCrop]);
-    render(<EditFieldScreen />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
-    );
-    await waitFor(() =>
-      expect(onStep(3, () => screen.getByText('Ceba'))).toBeTruthy(),
-    );
-    mockedGetAuth.mockResolvedValueOnce(null);
-    fireEvent.press(
-      onStep(3, () => screen.getByLabelText('settings.manageCrops.removeCrop')),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('No s’ha trobat el token')).toBeTruthy(),
-    );
-    expect(mockedDeleteFieldCrop).not.toHaveBeenCalled();
-  });
-
   it('redirects when loading the garden is unauthorized', async () => {
     mockIsAuthError.mockReturnValue(true);
     mockedGetField.mockRejectedValue(new Error('Not authenticated'));
@@ -1070,6 +725,38 @@ describe('Editing field geometry', () => {
       size_m2: 12364.35,
       device_count: 0,
     });
+  });
+  it('uses the fourth step to show all zones and edit them against the fixed field outline', async () => {
+    mockedGetField.mockResolvedValue({
+      id: 3,
+      name: 'Field',
+      location: 'Field road',
+      field_type: 'open_field',
+      soil_type: 'loam',
+      size_m2: 12364.35,
+      boundary: border,
+      excluded_zones: [],
+      sections: [
+        { name: 'Zone 1', points: border.slice(0, 3) },
+        { name: 'Zone 2', points: border.slice(1, 4) },
+      ],
+      devices: [],
+      device_count: 0,
+    });
+    render(<EditFieldScreen />);
+    await waitFor(() => expect(screen.queryByText('settings.loading')).toBeNull());
+    goToStep(3);
+    expect(screen.getAllByText('settings.fieldExtras.zones').length).toBeGreaterThan(0);
+    expect(screen.queryByText('settings.manageCrops.title')).toBeNull();
+    expect(screen.getAllByText('settings.fieldExtras.editZone')).toHaveLength(2);
+    expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
+    expect(screen.getByText('Other zones: 2')).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.createField.boundary.view'));
+    expect(screen.getAllByText('Stored boundary: 4')).toHaveLength(2);
+    fireEvent.press(screen.getByText('settings.createField.boundary.close'));
+    fireEvent.press(screen.getAllByText('settings.fieldExtras.editZone')[0]);
+    expect(screen.getByText('Fixed boundary: 4')).toBeTruthy();
+    expect(screen.getByText('Other zones: 1')).toBeTruthy();
   });
   it('changes display units and saves the canonical area with its boundary', async () => {
     render(<EditFieldScreen />);

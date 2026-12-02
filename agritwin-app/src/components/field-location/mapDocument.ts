@@ -11,6 +11,10 @@ export function mapDocument(
   excludedZones: MapPoint[][] = [],
   activeZone: number | null = null,
   readOnly = false,
+  sections: MapPoint[][] = [],
+  contextBoundary: MapPoint[] = [],
+  contextExcludedZones: MapPoint[][] = [],
+  sectionMode = false,
 ) {
   const tileOrigin = new URL(TILE_URL).origin;
   const settings = scriptValue({
@@ -19,6 +23,10 @@ export function mapDocument(
     excludedZones,
     activeZone,
     readOnly,
+    sections,
+    contextBoundary,
+    contextExcludedZones,
+    sectionMode,
     isBoundary: boundary !== undefined,
     center: DEFAULT_CENTER,
     tileUrl: TILE_URL,
@@ -57,24 +65,39 @@ try {
     Object.assign(settings, geometry);
     if (!boundaryLayer) boundaryLayer = L.layerGroup().addTo(map);
     boundaryLayer.clearLayers();
+    var fixedOuter=settings.contextBoundary || [];
+    var fixedHoles=settings.contextExcludedZones || [];
+    if(fixedOuter.length>=3) {
+      var fixedCoordinates=fixedOuter.map(function(p){return [p.lat,p.lon];});
+      L.polygon([fixedCoordinates].concat(fixedHoles.filter(function(h){return h.length>=3;}).map(function(h){return h.map(function(p){return [p.lat,p.lon];});})), {color:'#46614F',weight:3,fillColor:'#46614F',fillOpacity:0.12,interactive:false}).addTo(boundaryLayer);
+      fixedHoles.forEach(function(hole){
+        if(hole.length>=3) L.polygon(hole.map(function(p){return [p.lat,p.lon];}),{color:'#B34D38',weight:2,fillColor:'#B34D38',fillOpacity:0.18,interactive:false}).addTo(boundaryLayer);
+      });
+    }
     var outer=settings.boundary || [];
     var holes=settings.excludedZones || [];
     var rings=[outer].concat(holes);
     var coordinates=outer.map(function(p){return [p.lat,p.lon];});
-    if(outer.length>=3) L.polygon([coordinates].concat(holes.filter(function(h){return h.length>=3;}).map(function(h){return h.map(function(p){return [p.lat,p.lon];});})), {color:'#46614F',fillOpacity:0.2,interactive:false}).addTo(boundaryLayer);
-    else if(outer.length===2) L.polyline(coordinates,{color:'#46614F',interactive:false}).addTo(boundaryLayer);
+    if(outer.length>=3) L.polygon([coordinates].concat(holes.filter(function(h){return h.length>=3;}).map(function(h){return h.map(function(p){return [p.lat,p.lon];});})), {color:settings.sectionMode?'#2575A5':'#46614F',fillOpacity:0.2,interactive:false}).addTo(boundaryLayer);
+    else if(outer.length===2) L.polyline(coordinates,{color:settings.sectionMode?'#2575A5':'#46614F',interactive:false}).addTo(boundaryLayer);
     rings.forEach(function(ring,index){
       var positions=ring.map(function(p){return [p.lat,p.lon];});
-      var color=index===0?'#46614F':'#B34D38';
+      var color=index===0?(settings.sectionMode?'#2575A5':'#46614F'):'#B34D38';
       if(index>0 && ring.length>=3) L.polygon(positions,{color:color,fillColor:color,fillOpacity:0.15,interactive:false}).addTo(boundaryLayer);
       else if(index>0 && ring.length===2) L.polyline(positions,{color:color,interactive:false}).addTo(boundaryLayer);
       var active=(settings.activeZone == null ? -1 : settings.activeZone)+1===index;
       positions.forEach(function(p){L.circleMarker(p,Object.assign({},settings.pointStyle,{radius:active?8:5,fillColor:color,bubblingMouseEvents:false})).addTo(boundaryLayer);});
     });
+    (settings.sections || []).forEach(function(ring){
+      var positions=ring.map(function(p){return [p.lat,p.lon];});
+      if(positions.length>=3) L.polygon(positions,{color:'#8262A4',fillColor:'#8262A4',fillOpacity:0.12,interactive:false}).addTo(boundaryLayer);
+      else if(positions.length===2) L.polyline(positions,{color:'#8262A4',interactive:false}).addTo(boundaryLayer);
+    });
   };
   if (settings.isBoundary) {
     window.setFieldGeometry(settings);
-    if(settings.boundary.length>=3) map.fitBounds(L.latLngBounds(settings.boundary.map(function(p){return [p.lat,p.lon];})),{padding:[30,30],animate:false});
+    var viewRing=settings.contextBoundary.length>=3?settings.contextBoundary:settings.boundary;
+    if(viewRing.length>=3) map.fitBounds(L.latLngBounds(viewRing.map(function(p){return [p.lat,p.lon];})),{padding:[30,30],animate:false});
   } else if(settings.point) marker.addTo(map);
   L.tileLayer(settings.tileUrl, settings.tileOptions)
     .on('tileload', function() { tileReady = true; clearTimeout(loadTimer); send({type:'ready'}); })

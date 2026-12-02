@@ -14,6 +14,10 @@ export default function MapCanvas({
   boundary,
   onBoundaryChange,
   excludedZones = [],
+  sections = [],
+  contextBoundary = [],
+  contextExcludedZones = [],
+  sectionMode = false,
   activeZone = null,
   readOnly = false,
 }: MapCanvasProps) {
@@ -27,6 +31,10 @@ export default function MapCanvas({
     boundary,
     onBoundaryChange,
     excludedZones,
+    sections,
+    contextBoundary,
+    contextExcludedZones,
+    sectionMode,
     activeZone,
     readOnly,
   });
@@ -40,6 +48,10 @@ export default function MapCanvas({
       boundary,
       onBoundaryChange,
       excludedZones,
+      sections,
+      contextBoundary,
+      contextExcludedZones,
+      sectionMode,
       activeZone,
       readOnly,
     };
@@ -55,6 +67,10 @@ export default function MapCanvas({
     boundary,
     onBoundaryChange,
     excludedZones,
+    sections,
+    contextBoundary,
+    contextExcludedZones,
+    sectionMode,
     activeZone,
     readOnly,
   ]);
@@ -81,6 +97,40 @@ export default function MapCanvas({
           const group = L.layerGroup().addTo(instance);
           renderBorder.current = () => {
             group.clearLayers();
+            const fixedOuter = latest.current.contextBoundary;
+            const fixedHoles = latest.current.contextExcludedZones;
+            if (fixedOuter.length >= 3) {
+              L.polygon(
+                [
+                  fixedOuter.map((p) => [p.lat, p.lon] as Leaflet.LatLngTuple),
+                  ...fixedHoles
+                    .filter((hole) => hole.length >= 3)
+                    .map((hole) =>
+                      hole.map((p) => [p.lat, p.lon] as Leaflet.LatLngTuple),
+                    ),
+                ],
+                {
+                  color: '#46614F',
+                  weight: 3,
+                  fillColor: '#46614F',
+                  fillOpacity: 0.12,
+                  interactive: false,
+                },
+              ).addTo(group);
+              fixedHoles.forEach((hole) => {
+                if (hole.length >= 3)
+                  L.polygon(
+                    hole.map((p) => [p.lat, p.lon] as Leaflet.LatLngTuple),
+                    {
+                      color: '#B34D38',
+                      weight: 2,
+                      fillColor: '#B34D38',
+                      fillOpacity: 0.18,
+                      interactive: false,
+                    },
+                  ).addTo(group);
+              });
+            }
             const corners = latest.current.boundary ?? [];
             const coordinates: Leaflet.LatLngTuple[] = corners.map((p) => [
               p.lat,
@@ -97,11 +147,15 @@ export default function MapCanvas({
                       h.map((p) => [p.lat, p.lon] as Leaflet.LatLngTuple),
                     ),
                 ],
-                { color: '#46614F', fillOpacity: 0.2, interactive: false },
+                {
+                  color: latest.current.sectionMode ? '#2575A5' : '#46614F',
+                  fillOpacity: 0.2,
+                  interactive: false,
+                },
               ).addTo(group);
             else if (corners.length === 2)
               L.polyline(coordinates, {
-                color: '#46614F',
+                color: latest.current.sectionMode ? '#2575A5' : '#46614F',
                 interactive: false,
               }).addTo(group);
             const rings = [corners, ...holes];
@@ -109,7 +163,9 @@ export default function MapCanvas({
               const positions = ring.map(
                 (p) => [p.lat, p.lon] as Leaflet.LatLngTuple,
               );
-              const color = index === 0 ? '#46614F' : '#B34D38';
+              const color = index === 0
+                ? (latest.current.sectionMode ? '#2575A5' : '#46614F')
+                : '#B34D38';
               if (index > 0 && ring.length >= 3)
                 L.polygon(positions, {
                   color,
@@ -131,12 +187,32 @@ export default function MapCanvas({
                 }).addTo(group),
               );
             });
+            latest.current.sections.forEach((section) => {
+              const positions = section.map(
+                (p) => [p.lat, p.lon] as Leaflet.LatLngTuple,
+              );
+              if (positions.length >= 3)
+                L.polygon(positions, {
+                  color: '#8262A4',
+                  fillColor: '#8262A4',
+                  fillOpacity: 0.12,
+                  interactive: false,
+                }).addTo(group);
+              else if (positions.length === 2)
+                L.polyline(positions, {
+                  color: '#8262A4',
+                  interactive: false,
+                }).addTo(group);
+            });
           };
           renderBorder.current();
-          if ((latest.current.boundary?.length ?? 0) >= 3)
+          const viewRing = latest.current.contextBoundary.length >= 3
+            ? latest.current.contextBoundary
+            : (latest.current.boundary ?? []);
+          if (viewRing.length >= 3)
             instance.fitBounds(
               L.latLngBounds(
-                latest.current.boundary!.map(
+                viewRing.map(
                   (p) => [p.lat, p.lon] as Leaflet.LatLngTuple,
                 ),
               ),

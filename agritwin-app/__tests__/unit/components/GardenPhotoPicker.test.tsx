@@ -5,17 +5,17 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { GardenPhotoPicker } from '../../../src/components/GardenPhotoPicker';
 
 describe('GardenPhotoPicker', () => {
-  it('changes the selected photo', () => {
+  it('removes a custom photo and restores the shared default', () => {
     const onChange = jest.fn();
     const { getByLabelText } = render(
       <GardenPhotoPicker
-        photoIndex={0}
+        photoData="data:image/png;base64,aGVsbG8="
         onChange={onChange}
         disabled={false}
         photoStyle={{}}
       />,
     );
-    fireEvent.press(getByLabelText('field'));
-    expect(onChange).toHaveBeenCalledWith(1);
+    fireEvent.press(getByLabelText('settings.fieldExtras.removePhoto'));
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 });

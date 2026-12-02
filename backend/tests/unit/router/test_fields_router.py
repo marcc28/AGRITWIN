@@ -43,6 +43,9 @@ FIELD_JSON = {
     "device_count": 2,
     "boundary": None,
     "excluded_zones": [],
+    "sections": [],
+    "planting_history": [],
+    "photo_data": None,
     "devices_online": 2,
 }
 
