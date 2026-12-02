@@ -2,7 +2,7 @@ import re
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
@@ -167,35 +167,78 @@ async def get_conte_mercat_by_id(
 @router.post(
     "",
     response_model=ConteMercatRead,
-    status_code=201,
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_conte_mercat(
     product: Annotated[str, Form(min_length=1, max_length=255)],
     price: Annotated[float, Form(gt=0)],
-    tecnical_name: Annotated[str | None, Form(max_length=255)] = None,
-    price_per_kg: Annotated[float | None, Form(gt=0)] = None,
-    left_units: Annotated[int, Form(ge=0)] = 0,
+    tecnical_name: Annotated[
+        str | None, Form(max_length=255)
+    ] = None,
+    price_per_kg: Annotated[
+        float | None, Form(gt=0)
+    ] = None,
+    left_units: Annotated[
+        int, Form(ge=0)
+    ] = 0,
+    is_hidden: Annotated[
+        bool, Form()
+    ] = False,
     image: UploadFile | None = File(None),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
+    # 1. Comprovar permisos
     if not await service.is_product_manager(user.id):
         raise HTTPException(
-            status_code=403,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Només els product managers poden crear productes",
         )
 
-    # 1. Crear el producte a la base de dades
+    # 2. Validar el nom del producte
+    product = product.strip()
+
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El nom del producte és obligatori",
+        )
+
+    # 3. Validar el nom tècnic
+    if tecnical_name is not None:
+        tecnical_name = tecnical_name.strip() or None
+
+    # 4. Validar la imatge
+    if image is not None:
+        if not image.content_type or not image.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El fitxer ha de ser una imatge",
+            )
+
+        max_size = 5 * 1024 * 1024
+        image_content = await image.read()
+
+        if len(image_content) > max_size:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="La imatge no pot superar els 5 MB",
+            )
+
+        await image.seek(0)
+
+    # 5. Crear el producte
     conte_mercat = await service.create_conte_mercat(
         product=product,
         tecnical_name=tecnical_name,
         price=price,
         price_per_kg=price_per_kg,
         left_units=left_units,
+        is_hidden=is_hidden,
         created_by=user.id,
     )
 
-    # 2. Si s'ha enviat una imatge, pujar-la a Supabase
+    # 6. Pujar la imatge a Supabase
     if image is not None:
         storage = SupabaseService()
 
@@ -204,9 +247,9 @@ async def create_conte_mercat(
                 file=image,
                 product_id=conte_mercat.id,
             )
-            # 3. Guardar la URL pública del fitxer
+
             conte_mercat.image_url = storage.get_product_image_url(path)
-            # Cal persistir el canvi a la base de dades
+
             await service._db.commit()
             await service._db.refresh(conte_mercat)
 
@@ -214,7 +257,7 @@ async def create_conte_mercat(
             await service._db.rollback()
 
             raise HTTPException(
-                status_code=500,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Error en pujar o guardar la imatge del producte",
             ) from exc
 

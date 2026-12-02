@@ -13,9 +13,7 @@ class ConteMercatService:
 
     async def is_product_manager(self, user_id: UUID) -> bool:
         result = await self._db.execute(
-            select(ProductManager.user_id)
-            .where(ProductManager.user_id == user_id)
-            .limit(1)
+            select(ProductManager.user_id).where(ProductManager.user_id == user_id).limit(1)
         )
         return result.scalar_one_or_none() is not None
 
@@ -45,21 +43,24 @@ class ConteMercatService:
         )
         return list(result.scalars().all())
 
+
     async def create_conte_mercat(
         self,
         product: str,
-        tecnical_name: str | None = None,
-        price=None,
-        price_per_kg=None,
-        left_units: int = 0,
-        created_by: UUID | None = None,
-    ) -> ConteMercat:
+        tecnical_name: str | None,
+        price: float,
+        price_per_kg: float | None,
+        left_units: int,
+        created_by,
+        is_hidden: bool = False,
+    ):
         conte_mercat = ConteMercat(
             product=product,
             tecnical_name=tecnical_name,
             price=price,
             price_per_kg=price_per_kg,
             left_units=left_units,
+            is_hidden=is_hidden,
             created_by=created_by,
         )
 

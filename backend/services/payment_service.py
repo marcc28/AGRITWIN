@@ -113,12 +113,14 @@ class PaymentService:
                 quantity,
             )
 
-            items.append({
-                "product_id": str(product["id"]),
-                "name": str(product["product"]),
-                "quantity": quantity,
-                "amount": line_amount,
-            })
+            items.append(
+                {
+                    "product_id": str(product["id"]),
+                    "name": str(product["product"]),
+                    "quantity": quantity,
+                    "amount": line_amount,
+                }
+            )
 
             total_amount += line_amount
 
@@ -158,11 +160,7 @@ class PaymentService:
         body: BasketItemCreate,
     ) -> dict:
 
-        product = await (
-            self._conte_mercat_service.get_conte_mercat_by_id(
-                body.productId
-            )
-        )
+        product = await self._conte_mercat_service.get_conte_mercat_by_id(body.productId)
 
         if product is None or product.is_hidden:
             raise HTTPException(
@@ -312,12 +310,27 @@ class PaymentService:
             {"user_id": user_id},
         )
 
-        items = [
-            dict(row)
-            for row in result.mappings().all()
-        ]
+        items = [dict(row) for row in result.mappings().all()]
 
         return {"items": items}
+
+    async def get_basket_count(self, user_id: UUID) -> int:
+
+        result = await self._session.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM baskets b
+                JOIN basket_items bi
+                    ON bi.basket_id = b.id
+                JOIN conte_mercat cm
+                    ON cm.id = bi.product_id
+                WHERE b.user_id = :user_id
+                  AND cm.is_hidden = FALSE
+            """),
+            {"user_id": user_id},
+        )
+
+        return int(result.scalar_one())
 
     # ============================================================
     # PRODUCTS FOR PAYMENT
@@ -330,7 +343,7 @@ class PaymentService:
                 SELECT
                     cm.id,
                     cm.product,
-                    cm.price,
+                    COALESCE(cm.price_per_kg, cm.price) AS price,
                     cm.left_units,
                     cm.is_hidden,
                     bi.quantity
@@ -345,10 +358,7 @@ class PaymentService:
             {"user_id": user_id},
         )
 
-        products = [
-            dict(row)
-            for row in result.mappings().all()
-        ]
+        products = [dict(row) for row in result.mappings().all()]
 
         if not products:
             raise HTTPException(
@@ -360,10 +370,7 @@ class PaymentService:
             if product["is_hidden"]:
                 raise HTTPException(
                     status_code=400,
-                    detail=(
-                        f"El producte {product['product']} "
-                        "ja no està disponible"
-                    ),
+                    detail=(f"El producte {product['product']} ja no està disponible"),
                 )
 
         return products
@@ -375,12 +382,16 @@ class PaymentService:
         quantities: dict[UUID, Decimal] = {}
         for item in requested_items:
             quantities[item.productId] = (
-                quantities.get(item.productId, Decimal("0"))
-                + item.quantity
+                quantities.get(item.productId, Decimal("0")) + item.quantity
             )
 
         query = text("""
-            SELECT id, product, price, left_units, is_hidden
+            SELECT
+                id,
+                product,
+                COALESCE(price_per_kg, price) AS price,
+                left_units,
+                is_hidden
             FROM conte_mercat
             WHERE id IN :product_ids
         """).bindparams(bindparam("product_ids", expanding=True))
@@ -389,10 +400,7 @@ class PaymentService:
             query,
             {"product_ids": list(quantities)},
         )
-        catalog = {
-            row["id"]: dict(row)
-            for row in result.mappings().all()
-        }
+        catalog = {row["id"]: dict(row) for row in result.mappings().all()}
 
         products = []
         for product_id, quantity in quantities.items():
@@ -411,19 +419,16 @@ class PaymentService:
     # ============================================================
     # PAYMENT SHEET
     # ============================================================
-
-    async def create_payment_sheet(
-        self,
-        user_id: UUID,
-    ) -> dict:
-
+    async def create_payment_sheet(self, user_id: UUID) -> dict:
         self._require_stripe_key()
 
         products = await self._get_products(user_id)
         items, total_amount = self._prepare_order(products)
 
+        self._validate_minimum_amount(total_amount)
+
         try:
-            customer = stripe.Customer.create()
+            customer = stripe.Customer.create(metadata={"user_id": str(user_id)})
 
             ephemeral_key = stripe.EphemeralKey.create(
                 customer=customer.id,
@@ -435,7 +440,10 @@ class PaymentService:
                 currency="eur",
                 customer=customer.id,
                 automatic_payment_methods={"enabled": True},
-                metadata=self._get_payment_metadata(items),
+                metadata={
+                    "user_id": str(user_id),
+                    **self._get_payment_metadata(items),
+                },
             )
 
             return {
@@ -460,6 +468,7 @@ class PaymentService:
         self,
         user_id: UUID,
         requested_items: list[BasketItemCreate] | None = None,
+        clear_basket_on_success: bool = False,
     ) -> dict:
 
         self._require_stripe_key()
@@ -485,26 +494,27 @@ class PaymentService:
             line_items = []
 
             for item in items:
-                quantity_text = self._format_quantity(
-                    item["quantity"]
-                )
-                line_items.append({
-                    # Stripe Checkout no admet quantitats
-                    # decimals en aquest format.
-                    "quantity": 1,
-                    "price_data": {
-                        "currency": "eur",
-                        "unit_amount": item["amount"],
-                        "product_data": {
-                            "name": item["name"],
-                            "description": (
-                                f"Quantitat: {quantity_text} kg"
-                            ),
+                quantity_text = self._format_quantity(item["quantity"])
+                line_items.append(
+                    {
+                        # Stripe Checkout no admet quantitats
+                        # decimals en aquest format.
+                        "quantity": 1,
+                        "price_data": {
+                            "currency": "eur",
+                            "unit_amount": item["amount"],
+                            "product_data": {
+                                "name": item["name"],
+                                "description": (f"Quantitat: {quantity_text} kg"),
+                            },
                         },
-                    },
-                })
+                    }
+                )
 
             metadata = self._get_payment_metadata(items)
+            metadata["user_id"] = str(user_id)
+            if clear_basket_on_success:
+                metadata["payment_flow"] = "basket_checkout"
 
             checkout = stripe.checkout.Session.create(
                 mode="payment",
@@ -556,6 +566,7 @@ class PaymentService:
         )
 
         return bool(result.scalar())
+
     @staticmethod
     def _validate_minimum_amount(total_amount: int) -> None:
         # Stripe enforces this minimum on the Checkout total, not each item.
@@ -569,3 +580,21 @@ class PaymentService:
                     f"El total actual és {total_amount / 100:.2f} €."
                 ),
             )
+
+    async def clear_basket(self, user_id: UUID) -> None:
+        try:
+            await self._session.execute(
+                text("""
+                    DELETE FROM basket_items bi
+                    USING baskets b
+                    WHERE bi.basket_id = b.id
+                    AND b.user_id = :user_id
+                """),
+                {"user_id": user_id},
+            )
+
+            await self._session.commit()
+
+        except Exception:
+            await self._session.rollback()
+            raise

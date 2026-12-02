@@ -1,6 +1,7 @@
 import { View, useColorScheme } from 'react-native';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useTranslation } from 'react-i18next';
+import { useSegments } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
 import AppHeader from '@/components/AppHeader';
@@ -17,6 +18,10 @@ export default function Layout() {
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const field = useCurrentField();
   const fieldId = field?.id ?? null;
+
+  const segments = useSegments();
+
+  const isMarket = segments[0] === 'app' && segments[1] === 'market';
 
   useEffect(() => {
     loadGardenPickerFields().catch((error) => {
@@ -39,7 +44,7 @@ export default function Layout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       {/* A dalt */}
-      <AppHeader />
+      <AppHeader showMarketBasket={isMarket} />
 
       {/* Contingut + tabs a baix */}
       <View style={{ flex: 1 }}>
@@ -98,7 +103,6 @@ export default function Layout() {
           </NativeTabs.Trigger>
         </NativeTabs>
       </View>
-
       <GardenPickerOverlay />
     </View>
   );

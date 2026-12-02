@@ -1,7 +1,8 @@
 {
   "common": {
     "error": "Error",
-    "success": "Èxit"
+    "success": "Èxit",
+    "cancel": "Cancelar"
   },
   "home": {
     "titleFirst": "El teu hort,",
@@ -559,7 +560,13 @@
     },
     "errors": {
       "loadFailed": "No s'han pogut carregar les dades del mercat",
-      "searchFailed": "No s’ha pogut fer la cerca. Torna-ho a provar."
+      "searchFailed": "No s’ha pogut fer la cerca. Torna-ho a provar.",
+      "nameRequired": "Introdueix el nom del producte.",
+      "invalidPrice": "Introdueix un preu vàlid.",
+      "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
+      "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
+      "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
+      "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
     },
     "detail": {
       "unavailable": "Producte no disponible",
@@ -582,6 +589,12 @@
       "increaseQuantity": "Augmentar quantitat",
       "quantityInKg": "Quantitat en quilograms",
       "total": "TOTAL DE LA COMANDA",
+      "addToBasket": "Afegir a la cistella",
+      "addingToBasket": "Afegint a la cistella…",
+      "checkingBasket": "Comprovant la cistella…",
+      "addedTapToRemove": "Afegit a la cistella · Toca per eliminar",
+      "removeFromBasket": "Eliminar el producte de la cistella",
+      "removingFromBasket": "Eliminant de la cistella…",
       "footer": "AgriTwin · Agricultura intel·ligent",
       "loadError": "No s’han pogut carregar les dades del producte."
     },
@@ -597,7 +610,26 @@
       "buy": "Comprar"
     },
     "units": "unitats",
-    "come_to_merkat": "Tornar al mercat"
+    "come_to_merkat": "Tornar al mercat",
+    "addProduct": {
+      "title": "Afegir producte",
+      "subtitle": "Crea un nou producte per al mercat d’AgriTwin.",
+      "eyebrow": "AGRITWIN · MERCAT",
+      "save": "Afegir producte",
+      "requiredFields": "Els camps marcats amb * són obligatoris.",
+      "successTitle": "Producte creat",
+      "successMessage": "El producte s’ha afegit correctament al mercat.",
+      "fields": {
+        "name": "Nom del producte",
+        "technicalName": "Nom tècnic",
+        "price": "Preu",
+        "pricePerKg": "Preu per kg",
+        "units": "Unitats disponibles",
+        "imageUrl": "URL de la imatge",
+        "hidden": "Producte ocult",
+        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult."
+      }
+    }
   },
   "weather": {
     "subtitle": "Previsió del temps",
@@ -788,5 +820,34 @@
     "createField": "Si ara no connectes cap placa, el camp mostrarà dades simulades perquè puguis provar l'app. Quan connectis una placa, les dades simulades i els consells de la IA basats en elles s'esborraran i se substituiran per les dades reals.",
     "dataNotice": "Aquestes lectures són simulades perquè el camp encara no té cap placa. Quan en connectis una, s'esborraran i veuràs les dades reals.",
     "footnote": "Lectures simulades: el camp encara no té cap placa connectada."
+  },
+  "basket": {
+    "loading": "Carregant el cistell…",
+    "back": "Tornar",
+    "backAccessibility": "Tornar enrere",
+    "eyebrow": "AGRITWIN · MERCAT",
+    "title": "El meu cistell",
+    "itemCount_one": "{{count}} producte",
+    "itemCount_other": "{{count}} productes",
+    "retry": "Torna-ho a provar",
+    "emptyTitle": "El cistell és buit",
+    "emptyDescription": "Encara no hi has afegit cap producte.",
+    "perKg": "/ kg",
+    "removeItem": "Eliminar {{product}}",
+    "quantity": "Quantitat (kg)",
+    "quantityInKg": "Quantitat en quilograms",
+    "reduceQuantity": "Reduir quantitat",
+    "increaseQuantity": "Augmentar quantitat",
+    "buyAll": "Comprar-ho tot",
+    "buyAllWithTotal": "Comprar-ho tot · {{total}}",
+    "preparingCheckout": "Preparant la compra…",
+    "removeTitle": "Eliminar producte",
+    "removeMessage": "Vols eliminar aquest producte del cistell?",
+    "remove": "Eliminar",
+    "cancel": "Cancel·lar",
+    "errors": {
+      "checkoutFailed": "No s’ha pogut iniciar la compra.",
+      "removeFailed": "Error eliminant el producte."
+    }
   }
 }

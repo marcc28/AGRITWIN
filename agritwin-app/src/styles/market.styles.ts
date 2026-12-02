@@ -505,5 +505,43 @@ export function getMarketStyles(
       borderRadius: 8,
       backgroundColor: colors.surfaceSecondary,
     },
+    actionButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: 10,
+    },
+
+    addShoppingButton: {
+      width: 44,
+      height: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: p.line,
+      borderRadius: 12,
+
+      shadowColor: colors.shadow,
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.12,
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    addShoppingButtonAdded: {
+      backgroundColor: colors.successBackground,
+      borderColor: colors.successBorder,
+      borderRadius: 14,
+      shadowOpacity: 0.06,
+      elevation: 1,
+    },
+    addShoppingIcon: {
+      width: 25,
+      height: 25,
+    },
   });
 }

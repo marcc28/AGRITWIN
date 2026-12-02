@@ -1,7 +1,8 @@
 {
   "common": {
     "error": "Error",
-    "success": "Success"
+    "success": "Success",
+    "cancel": "Cancel"
   },
   "home": {
     "titleFirst": "Your garden,",
@@ -559,6 +560,7 @@
     "errors": {
       "loadFailed": "Could not load market data",
       "searchFailed": "Could not search the market. Please try again."
+
     },
     "detail": {
       "unavailable": "Product unavailable",
@@ -581,6 +583,12 @@
       "increaseQuantity": "Increase quantity",
       "quantityInKg": "Quantity in kilograms",
       "total": "ORDER TOTAL",
+      "addToBasket": "Add to basket",
+      "addingToBasket": "Adding to basket…",
+      "checkingBasket": "Checking basket…",
+      "addedTapToRemove": "Added to basket · Tap to remove",
+      "removeFromBasket": "Remove product from basket",
+      "removingFromBasket": "Removing from basket…",
       "footer": "AgriTwin · Smart agriculture",
       "loadError": "Could not load product information."
     },
@@ -596,6 +604,7 @@
       "buy": "Buy"
     },
     "come_to_merkat": "Back to the market"
+
   },
   "weather": {
     "subtitle": "Weather forecast",
@@ -786,5 +795,35 @@
     "createField": "If you do not connect a board now, the field will show simulated data so you can try the app. When you connect a board, the simulated data and the AI advice based on it will be deleted and replaced with real data.",
     "dataNotice": "These readings are simulated because the field has no board yet. When you connect one, they will be deleted and you will see real data.",
     "footnote": "Simulated readings: the field has no board connected yet."
-  }
+  },
+    "basket": {
+      "loading": "Loading basket…",
+      "back": "Back",
+      "backAccessibility": "Go back",
+      "eyebrow": "AGRITWIN · MARKET",
+      "title": "My basket",
+      "itemCount_one": "{{count}} product",
+      "itemCount_other": "{{count}} products",
+      "retry": "Try again",
+      "emptyTitle": "Your basket is empty",
+      "emptyDescription": "You haven’t added any products yet.",
+      "perKg": "/ kg",
+      "removeItem": "Remove {{product}}",
+      "quantity": "Quantity (kg)",
+      "quantityInKg": "Quantity in kilograms",
+      "reduceQuantity": "Decrease quantity",
+      "increaseQuantity": "Increase quantity",
+      "buyAll": "Buy all",
+      "buyAllWithTotal": "Buy all · {{total}}",
+      "preparingCheckout": "Preparing checkout…",
+      "removeTitle": "Remove product",
+      "removeMessage": "Do you want to remove this product from the basket?",
+      "remove": "Remove",
+      "cancel": "Cancel",
+      "errors": {
+        "checkoutFailed": "Could not start checkout.",
+        "removeFailed": "Error removing the product."
+      }
+    }
+
 }

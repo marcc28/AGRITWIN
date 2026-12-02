@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Animated,
+  Alert,
   Image,
   Platform,
   Pressable,
@@ -15,9 +17,16 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { getMarketStyles, getMarketPalette } from '../../styles/market.styles';
 import { searchMarketProducts } from '@/services/api_market';
+import {
+  addBasketItem,
+  beginBasketCountMutation,
+  deleteBasketItem,
+  getBasket,
+} from '@/services/api_basket';
 import { prefetchImages } from '@/services/imagePrefetch';
 import {
   MARKET_PAGE_SIZE,
@@ -90,52 +99,22 @@ type ProductCardProps = {
   availableLabel: (units: number) => string;
   viewProductLabel: (name: string) => string;
   onPress: () => void;
+  onToggleBasket: () => void;
+  addingToBasket: boolean;
+  addedToBasket: boolean;
 };
 
 type ProductPreviewProps = {
-  title: string;
-  imageUrl?: string | null;
   styles: ReturnType<typeof getMarketStyles>;
   children: ReactNode;
-  onPress: () => void;
-  onHover: (pageX: number, pageY: number) => void;
-  onHoverOut: () => void;
   testID: string;
-  accessibilityLabel: string;
 };
 
-function ProductPreview({
-  title,
-  imageUrl,
-  styles,
-  children,
-  onPress,
-  onHover,
-  onHoverOut,
-  testID,
-  accessibilityLabel,
-}: ProductPreviewProps) {
+function ProductPreview({ styles, children, testID }: ProductPreviewProps) {
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onHoverIn={(event) => {
-        if (imageUrl) {
-          onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
-        }
-      }}
-      onPointerMove={(event) => {
-        if (imageUrl && event.nativeEvent.pointerType === 'mouse') {
-          onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
-        }
-      }}
-      onHoverOut={onHoverOut}
-      onPress={onPress}
-      style={({ pressed }) => [styles.priceCard, pressed && { opacity: 0.75 }]}
-    >
+    <View testID={testID} style={styles.priceCard}>
       {children}
-    </Pressable>
+    </View>
   );
 }
 
@@ -227,6 +206,9 @@ function ProductCard({
   availableLabel,
   viewProductLabel,
   onPress,
+  onToggleBasket,
+  addingToBasket,
+  addedToBasket,
   onHover,
   onHoverOut,
 }: ProductCardProps & {
@@ -253,17 +235,24 @@ function ProductCard({
       : availableLabel(units);
 
   return (
-    <ProductPreview
-      title={product.product}
-      imageUrl={imageUrl}
-      styles={styles}
-      testID={`product-item-${product.id}`}
-      accessibilityLabel={viewProductLabel(product.product)}
-      onHover={onHover}
-      onHoverOut={onHoverOut}
-      onPress={onPress}
-    >
-      <View style={styles.priceTop}>
+    <ProductPreview styles={styles} testID={`product-item-${product.id}`}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={viewProductLabel(product.product)}
+        onPress={onPress}
+        onHoverIn={(event) => {
+          if (imageUrl) {
+            onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
+          }
+        }}
+        onPointerMove={(event) => {
+          if (imageUrl && event.nativeEvent.pointerType === 'mouse') {
+            onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
+          }
+        }}
+        onHoverOut={onHoverOut}
+        style={styles.priceTop}
+      >
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
@@ -316,7 +305,7 @@ function ProductCard({
             {euros(product.price, language)} €
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.priceBottom}>
         <Text
@@ -326,12 +315,42 @@ function ProductCard({
           {euros(product.price_per_kg, language)} €/kg
         </Text>
 
-        <HeartbeatBuyButton
-          product={product}
-          label={buyLabel}
-          styles={styles}
-          outOfStockLabel={outOfStockLabel}
-        />
+        <View style={styles.actionButtons}>
+          <Pressable
+            style={[
+              styles.addShoppingButton,
+              addedToBasket && styles.addShoppingButtonAdded,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              addedToBasket
+                ? `Eliminar ${product.product} de la cistella`
+                : `Afegir ${product.product} a la cistella`
+            }
+            accessibilityState={{
+              selected: addedToBasket,
+              disabled: (!addedToBasket && outOfStock) || addingToBasket,
+              busy: addingToBasket,
+            }}
+            disabled={(!addedToBasket && outOfStock) || addingToBasket}
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggleBasket();
+            }}
+          >
+            {addingToBasket ? (
+              <ActivityIndicator size="small" color={palette.ok} />
+            ) : addedToBasket ? (
+              <Ionicons name="checkmark" size={21} color={palette.ok} />
+            ) : (
+              <Image
+                source={require('@assets/images/add_shopping.png')}
+                style={styles.addShoppingIcon}
+                resizeMode="contain"
+              />
+            )}
+          </Pressable>
+        </View>
       </View>
     </ProductPreview>
   );
@@ -364,12 +383,15 @@ type MarketListContentProps = {
   loadMoreLabel: string;
   onLoadMore: () => void;
   onOpenProduct: (productId: string | number) => void;
+  onToggleBasket: (productId: string | number) => void;
+  addingProductId: string | null;
   onHover: (
     title: string,
     imageUrl: string | null | undefined,
     pageX: number,
     pageY: number,
   ) => void;
+  basketProductIds: Set<string>;
   onHoverOut: () => void;
 };
 
@@ -400,6 +422,9 @@ function MarketListContent({
   loadMoreLabel,
   onLoadMore,
   onOpenProduct,
+  onToggleBasket,
+  addingProductId,
+  basketProductIds,
   onHover,
   onHoverOut,
 }: MarketListContentProps) {
@@ -440,6 +465,9 @@ function MarketListContent({
           availableLabel={availableLabel}
           viewProductLabel={viewProductLabel}
           onPress={() => onOpenProduct(product.id)}
+          onToggleBasket={() => onToggleBasket(product.id)}
+          addingToBasket={addingProductId === String(product.id)}
+          addedToBasket={basketProductIds.has(String(product.id))}
           onHover={(pageX, pageY) =>
             onHover(
               product.product,
@@ -492,6 +520,9 @@ export default function MarketScreen() {
   const compactLandscape = width > height && height < 600;
   const styles = getMarketStyles(colors, { width, height });
   const palette = getMarketPalette(colors);
+  const [basketProductIds, setBasketProductIds] = useState<Set<string>>(
+    new Set(),
+  );
   const skeletonCardWidth =
     typeof styles.priceCard.width === 'number'
       ? styles.priceCard.width
@@ -571,6 +602,7 @@ export default function MarketScreen() {
   const [searchQuery, setSearchQuery] = useState(savedView?.searchQuery ?? '');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
 
   const isSearching = Boolean(searchQuery.trim());
   const loadingMoreRef = useRef(false);
@@ -680,7 +712,31 @@ export default function MarketScreen() {
       clearTimeout(timeout);
     };
   }, [searchQuery, loading, allProducts, language, t]);
+  useEffect(() => {
+    let active = true;
 
+    const loadBasketProducts = async () => {
+      try {
+        const basket = await getBasket();
+
+        if (!active) return;
+
+        const ids = new Set(
+          basket.items.map((item) => String(item.product_id)),
+        );
+
+        setBasketProductIds(ids);
+      } catch (error) {
+        console.error('Error carregant els productes del basket:', error);
+      }
+    };
+
+    loadBasketProducts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {}, [searchQuery]);
 
   const loadMoreProducts = async () => {
@@ -760,7 +816,57 @@ export default function MarketScreen() {
       params: { id: String(productId) },
     });
   };
+  const toggleProductInBasket = async (productId: string | number) => {
+    const id = String(productId);
 
+    if (addingProductId) return;
+
+    const removing = basketProductIds.has(id);
+
+    // 1. Guardem l'estat anterior
+    const previousBasket = new Set(basketProductIds);
+    const basketCountMutation = beginBasketCountMutation(removing ? -1 : 1);
+
+    setAddingProductId(id);
+
+    try {
+      // 2. Actualitzem visualment la cistella (optimistic update)
+      setBasketProductIds((previous) => {
+        const updated = new Set(previous);
+
+        if (removing) {
+          updated.delete(id);
+        } else {
+          updated.add(id);
+        }
+
+        return updated;
+      });
+
+      // 3. Fem la petició al backend
+      if (removing) {
+        await deleteBasketItem(id);
+      } else {
+        await addBasketItem(id, 1);
+      }
+      basketCountMutation.commit();
+    } catch (error) {
+      // 4. Si falla, recuperem l'estat anterior
+      setBasketProductIds(previousBasket);
+      basketCountMutation.rollback();
+
+      Alert.alert(
+        'Error',
+        error instanceof Error
+          ? error.message
+          : removing
+            ? 'No s’ha pogut eliminar el producte. Torna-ho a provar.'
+            : 'No s’ha pogut afegir el producte. Torna-ho a provar.',
+      );
+    } finally {
+      setAddingProductId(null);
+    }
+  };
   return (
     <View
       ref={marketRef}
@@ -855,6 +961,9 @@ export default function MarketScreen() {
           loadMoreLabel={t('market.loadMore')}
           onLoadMore={loadMoreProducts}
           onOpenProduct={openProduct}
+          onToggleBasket={toggleProductInBasket}
+          addingProductId={addingProductId}
+          basketProductIds={basketProductIds}
           onHover={showImagePreview}
           onHoverOut={() => setHoverPreview(null)}
         />

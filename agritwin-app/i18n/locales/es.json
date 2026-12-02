@@ -1,7 +1,8 @@
 {
   "common": {
     "error": "Error",
-    "success": "Éxito"
+    "success": "Éxito",
+    "cancel": "Cancelar"
   },
   "home": {
     "titleFirst": "Tu huerto,",
@@ -558,7 +559,13 @@
     "units": "unidades",
     "errors": {
       "loadFailed": "No se han podido cargar los datos del mercado",
-      "searchFailed": "No se pudo buscar. Inténtalo de nuevo."
+      "searchFailed": "No se pudo buscar. Inténtalo de nuevo.",
+      "nameRequired": "Introduce el nombre del producto.",
+      "invalidPrice": "Introduce un precio válido.",
+      "invalidPricePerKg": "Introduce un precio por kg válido.",
+      "invalidUnits": "Introduce un número entero de unidades disponibles.",
+      "invalidImageUrl": "Introduce una URL de imagen válida.",
+      "saveFailed": "No se pudo crear el producto. Inténtalo de nuevo."
     },
     "detail": {
       "unavailable": "Producto no disponible",
@@ -581,6 +588,12 @@
       "increaseQuantity": "Aumentar cantidad",
       "quantityInKg": "Cantidad en kilogramos",
       "total": "TOTAL DEL PEDIDO",
+      "addToBasket": "Añadir a la cesta",
+      "addingToBasket": "Añadiendo a la cesta…",
+      "checkingBasket": "Comprobando la cesta…",
+      "addedTapToRemove": "Añadido a la cesta · Toca para quitarlo",
+      "removeFromBasket": "Eliminar el producto de la cesta",
+      "removingFromBasket": "Eliminando de la cesta…",
       "footer": "AgriTwin · Agricultura inteligente",
       "loadError": "No se pudo cargar la información del producto."
     },
@@ -595,7 +608,26 @@
       "preparing": "Preparando pago…",
       "buy": "Comprar"
     },
-    "come_to_merkat": "Volver al mercado"
+    "come_to_merkat": "Volver al mercado",
+    "addProduct": {
+      "title": "Añadir producto",
+      "subtitle": "Crea un nuevo producto para el mercado de AgriTwin.",
+      "eyebrow": "AGRITWIN · MERCADO",
+      "save": "Añadir producto",
+      "requiredFields": "Los campos marcados con * son obligatorios.",
+      "successTitle": "Producto creado",
+      "successMessage": "El producto se ha añadido correctamente al mercado.",
+      "fields": {
+        "name": "Nombre del producto",
+        "technicalName": "Nombre técnico",
+        "price": "Precio",
+        "pricePerKg": "Precio por kg",
+        "units": "Unidades disponibles",
+        "imageUrl": "URL de la imagen",
+        "hidden": "Producto oculto",
+        "hiddenDescription": "El producto no se mostrará en el mercado mientras esté oculto."
+      }
+    }
   },
   "weather": {
     "subtitle": "Previsión del tiempo",
@@ -786,5 +818,34 @@
     "createField": "Si ahora no conectas ninguna placa, el campo mostrará datos simulados para que puedas probar la app. Cuando conectes una placa, los datos simulados y los consejos de la IA basados en ellos se borrarán y se sustituirán por los datos reales.",
     "dataNotice": "Estas lecturas son simuladas porque el campo todavía no tiene ninguna placa. Cuando conectes una, se borrarán y verás los datos reales.",
     "footnote": "Lecturas simuladas: el campo todavía no tiene ninguna placa conectada."
+  },
+  "basket": {
+    "loading": "Cargando la cesta…",
+    "back": "Volver",
+    "backAccessibility": "Volver atrás",
+    "eyebrow": "AGRITWIN · MERCADO",
+    "title": "Mi cesta",
+    "itemCount_one": "{{count}} producto",
+    "itemCount_other": "{{count}} productos",
+    "retry": "Inténtalo de nuevo",
+    "emptyTitle": "La cesta está vacía",
+    "emptyDescription": "Todavía no has añadido ningún producto.",
+    "perKg": "/ kg",
+    "removeItem": "Eliminar {{product}}",
+    "quantity": "Cantidad (kg)",
+    "quantityInKg": "Cantidad en kilogramos",
+    "reduceQuantity": "Reducir cantidad",
+    "increaseQuantity": "Aumentar cantidad",
+    "buyAll": "Comprar todo",
+    "buyAllWithTotal": "Comprar todo · {{total}}",
+    "preparingCheckout": "Preparando la compra…",
+    "removeTitle": "Eliminar producto",
+    "removeMessage": "¿Quieres eliminar este producto de la cesta?",
+    "remove": "Eliminar",
+    "cancel": "Cancelar",
+    "errors": {
+      "checkoutFailed": "No se pudo iniciar la compra.",
+      "removeFailed": "Error al eliminar el producto."
+    }
   }
 }

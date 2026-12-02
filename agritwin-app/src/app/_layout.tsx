@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import i18next from 'i18next';
@@ -19,6 +19,7 @@ import { preloadAppData } from '../services/queries';
 import { queryClient } from '../services/queryClient';
 import { persistOptions } from '../services/queryPersistence';
 import '../../i18n';
+import { styles } from '@/styles/RootLayout.styles';
 
 export default function RootLayout() {
   const segments = useSegments();
@@ -143,7 +144,6 @@ export default function RootLayout() {
     }
 
     void checkAuth().catch(() => undefined);
-
     return () => {
       active = false;
     };
@@ -162,7 +162,7 @@ export default function RootLayout() {
         }}
       />
       {preparing ? (
-        <View style={StyleSheet.absoluteFill}>
+        <View style={styles.loadingContainer}>
           <AgritwinLoadingScreen
             label={t('startup.loading')}
             progress={loadingProgress}

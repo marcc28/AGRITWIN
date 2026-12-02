@@ -219,3 +219,68 @@ export async function getMarketProductsCount(): Promise<number> {
 
   return data.total;
 }
+
+
+export type CreateMarketProductPayload = {
+  product: string;
+  tecnical_name?: string | null;
+  price: number;
+  price_per_kg?: number | null;
+  left_units: number;
+  is_hidden: boolean;
+  image?: {
+    uri: string;
+    name: string;
+    type: string;
+  } | null;
+};
+
+export async function createMarketProduct(
+  payload: CreateMarketProductPayload,
+) {
+  const formData = new FormData();
+
+  formData.append('product', payload.product);
+  formData.append('price', String(payload.price));
+  formData.append('left_units', String(payload.left_units));
+  formData.append('is_hidden', String(payload.is_hidden));
+
+  if (payload.tecnical_name) {
+    formData.append('tecnical_name', payload.tecnical_name);
+  }
+
+  if (payload.price_per_kg !== null &&
+      payload.price_per_kg !== undefined) {
+    formData.append('price_per_kg', String(payload.price_per_kg));
+  }
+
+  if (payload.image) {
+    formData.append('image', {
+      uri: payload.image.uri,
+      name: payload.image.name,
+      type: payload.image.type,
+    } as unknown as Blob);
+  }
+
+  const response = await fetch(`${API_URL}/api/v1/conte_mercat`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      // No afegir Content-Type manualment:
+      // fetch ha de generar el boundary de multipart/form-data.
+    },
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : 'No s’ha pogut crear el producte',
+    );
+  }
+
+  return data;
+}

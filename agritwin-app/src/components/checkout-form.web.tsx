@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { authenticatedFetch, getAuth } from '@/services/auth';
 import CheckoutButton from './checkout-button';
 
 type CheckoutFormProps = {
@@ -27,18 +28,24 @@ export default function CheckoutForm({
     setLoading(true);
 
     try {
-      const response = await fetch(
+      const auth = await getAuth();
+      if (!auth?.token) {
+        throw new Error('Inicia sessió per poder comprar.');
+      }
+
+      const response = await authenticatedFetch(
         `${apiUrl}/api/v1/payments/checkout-session`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            Authorization: `Bearer ${auth.token}`,
           },
           body: JSON.stringify({
-            productId,
-            quantity,
+            items: [{ productId, quantity }],
           }),
         },
+        auth.token,
       );
 
       const data = await response.json();
