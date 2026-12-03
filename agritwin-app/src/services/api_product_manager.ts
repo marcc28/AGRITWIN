@@ -35,7 +35,9 @@ export async function refreshProductManager(): Promise<{
   );
 
   if (!response.ok) {
-    throw new Error(`Could not check product manager access (${response.status})`);
+    throw new Error(
+      `Could not check product manager access (${response.status})`,
+    );
   }
 
   const data = (await response.json()) as ProductManagerResponse;

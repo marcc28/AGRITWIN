@@ -69,7 +69,6 @@ export type Basket = {
   total?: number;
 };
 
-
 export async function getBasketCount(): Promise<number> {
   const startingRevision = basketCountRevision;
 
@@ -106,7 +105,6 @@ export async function getBasketCount(): Promise<number> {
 
   return count;
 }
-
 
 function errorDetail(data: unknown, fallback: string): string {
   if (
@@ -160,9 +158,7 @@ async function basketRequest(
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(data, 'No s’ha pogut actualitzar el basket'),
-    );
+    throw new Error(errorDetail(data, 'No s’ha pogut actualitzar el basket'));
   }
 
   return data;
@@ -257,13 +253,10 @@ export async function updateBasketItem(
     throw new Error('La quantitat ha de ser superior a zero');
   }
 
-  return basketRequest(
-    `/items/${encodeURIComponent(productId)}`,
-    {
-      method: 'PATCH',
-      body: { quantity },
-    },
-  );
+  return basketRequest(`/items/${encodeURIComponent(productId)}`, {
+    method: 'PATCH',
+    body: { quantity },
+  });
 }
 
 /** DELETE /api/v1/payments/basket/items/{productId} */
@@ -272,10 +265,7 @@ export async function deleteBasketItem(productId: string): Promise<void> {
     throw new Error('L’identificador del producte no és vàlid');
   }
 
-  await basketRequest(
-    `/items/${encodeURIComponent(productId)}`,
-    {
-      method: 'DELETE',
-    },
-  );
+  await basketRequest(`/items/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  });
 }

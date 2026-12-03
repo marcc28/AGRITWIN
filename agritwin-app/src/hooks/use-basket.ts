@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -19,16 +18,19 @@ export function useBasket() {
   );
   const updatingItemIdsRef = useRef(new Set<string>());
 
-  const setItemUpdating = useCallback((productId: string, updating: boolean) => {
-    const next = new Set(updatingItemIdsRef.current);
-    if (updating) {
-      next.add(productId);
-    } else {
-      next.delete(productId);
-    }
-    updatingItemIdsRef.current = next;
-    setUpdatingItemIds(next);
-  }, []);
+  const setItemUpdating = useCallback(
+    (productId: string, updating: boolean) => {
+      const next = new Set(updatingItemIdsRef.current);
+      if (updating) {
+        next.add(productId);
+      } else {
+        next.delete(productId);
+      }
+      updatingItemIdsRef.current = next;
+      setUpdatingItemIds(next);
+    },
+    [],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -37,9 +39,7 @@ export function useBasket() {
       setBasket(data);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No s’ha pogut carregar el basket',
+        err instanceof Error ? err.message : 'No s’ha pogut carregar el basket',
       );
     }
   }, []);

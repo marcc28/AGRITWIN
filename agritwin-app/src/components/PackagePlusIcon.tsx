@@ -1,5 +1,4 @@
-
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from 'react-native-svg';
 
 interface PackagePlusIconProps {
   size?: number;
@@ -8,15 +7,10 @@ interface PackagePlusIconProps {
 
 export default function PackagePlusIcon({
   size = 24,
-  color = "#000000",
+  color = '#000000',
 }: PackagePlusIconProps) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-    >
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M12 22V12"
         stroke={color}

@@ -153,6 +153,7 @@ async def test_create_conte_mercat(service, db):
         price=2.50,
         price_per_kg=2.50,
         left_units=10,
+        created_by=None,
     )
 
     db.add.assert_called_once()
@@ -172,7 +173,7 @@ async def test_create_conte_mercat(service, db):
 
 
 @pytest.mark.asyncio
-async def test_create_conte_mercat_with_default_values(service, db):
+async def test_create_conte_mercat_with_optional_values(service, db):
     async def refresh(obj):
         obj.id = 1
 
@@ -180,13 +181,18 @@ async def test_create_conte_mercat_with_default_values(service, db):
 
     result = await service.create_conte_mercat(
         product="Patata",
+        tecnical_name=None,
+        price=2.50,
+        price_per_kg=None,
+        left_units=0,
+        created_by=None,
     )
 
     created_object = db.add.call_args.args[0]
 
     assert created_object.product == "Patata"
     assert created_object.tecnical_name is None
-    assert created_object.price is None
+    assert created_object.price == 2.50
     assert created_object.price_per_kg is None
     assert created_object.left_units == 0
 

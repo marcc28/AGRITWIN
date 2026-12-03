@@ -211,9 +211,7 @@ export default function BasketScreen() {
       }
     } catch (err) {
       setCheckoutError(
-        err instanceof Error
-          ? err.message
-          : t('basket.errors.checkoutFailed'),
+        err instanceof Error ? err.message : t('basket.errors.checkoutFailed'),
       );
     } finally {
       setBuying(false);
@@ -288,12 +286,8 @@ export default function BasketScreen() {
         {items.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>🛒</Text>
-            <Text style={styles.emptyTitle}>
-              {t('basket.emptyTitle')}
-            </Text>
-            <Text style={styles.muted}>
-              {t('basket.emptyDescription')}
-            </Text>
+            <Text style={styles.emptyTitle}>{t('basket.emptyTitle')}</Text>
+            <Text style={styles.muted}>{t('basket.emptyDescription')}</Text>
           </View>
         ) : (
           visibleItems.map((item) => {
@@ -322,8 +316,7 @@ export default function BasketScreen() {
                     <Text style={styles.productName}>{item.product}</Text>
 
                     <Text style={styles.unitPrice}>
-                      {formatPrice(price, locale)}{' '}
-                      {t('basket.perKg')}
+                      {formatPrice(price, locale)} {t('basket.perKg')}
                     </Text>
 
                     <Text style={styles.subtotal}>
@@ -352,9 +345,7 @@ export default function BasketScreen() {
                   <View style={styles.quantityControls}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t(
-                        'basket.reduceQuantity',
-                      )}
+                      accessibilityLabel={t('basket.reduceQuantity')}
                       disabled={updating || quantity <= 0.01}
                       onPress={() =>
                         void handleQuantity(productId, quantity - 0.25)
@@ -383,16 +374,12 @@ export default function BasketScreen() {
                       returnKeyType="done"
                       selectTextOnFocus
                       editable={!updating}
-                      accessibilityLabel={t(
-                        'basket.quantityInKg',
-                      )}
+                      accessibilityLabel={t('basket.quantityInKg')}
                     />
 
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t(
-                        'basket.increaseQuantity',
-                      )}
+                      accessibilityLabel={t('basket.increaseQuantity')}
                       disabled={updating}
                       onPress={() =>
                         void handleQuantity(productId, quantity + 0.25)
@@ -421,9 +408,7 @@ export default function BasketScreen() {
                 count: items.length,
               })}
             </Text>
-            <Text style={styles.footerTotal}>
-              {formatPrice(total, locale)}
-            </Text>
+            <Text style={styles.footerTotal}>{formatPrice(total, locale)}</Text>
           </View>
 
           <Pressable

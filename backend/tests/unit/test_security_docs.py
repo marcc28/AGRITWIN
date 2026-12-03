@@ -96,6 +96,8 @@ def test_real_application_keeps_headers_authentication_and_cors():
     # Isolate main from other tests' mocked modules and from developer credentials.
     environment = {
         "PATH": os.defpath,
+        # Windows needs this system path to initialize its overlapped I/O provider.
+        "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
         # Keep a deliberately selected framework test environment in the child.
         "PYTHONPATH": str(Path(sys.modules["fastapi"].__file__).resolve().parent.parent),
         "PYTHON_DOTENV_DISABLED": "1",

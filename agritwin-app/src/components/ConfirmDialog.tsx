@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   Modal as RNModal,
@@ -55,9 +54,7 @@ export default function ConfirmDialog({
           <View style={[styles.alert, variantStyles.container]}>
             <Text style={[styles.title, variantStyles.text]}>{title}</Text>
 
-            <Text style={[styles.message, variantStyles.text]}>
-              {message}
-            </Text>
+            <Text style={[styles.message, variantStyles.text]}>{message}</Text>
           </View>
 
           <View style={styles.actions}>

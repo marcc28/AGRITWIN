@@ -301,7 +301,9 @@ export default function EditProductScreen() {
 
     NativeAlert.alert(
       t('market.productManager.deleteConfirmTitle'),
-      t('market.productManager.deleteConfirmMessage', { product: form.product }),
+      t('market.productManager.deleteConfirmMessage', {
+        product: form.product,
+      }),
       [
         {
           text: t('market.productManager.cancel'),

@@ -25,6 +25,7 @@ def market_product(**overrides):
         "price": Decimal("2.50"),
         "price_per_kg": Decimal("2.50"),
         "left_units": 10,
+        "is_hidden": False,
         "created_at": datetime(2026, 11, 20, tzinfo=UTC),
         "image_url": "https://example.test/tomato.png",
     }
@@ -143,16 +144,29 @@ async def test_list_count_search_and_get_products(service):
     service.get_conte_mercat_by_product.return_value = [product]
     service.get_conte_mercat_by_id.return_value = product
 
-    assert await content_market.get_conte_mercat(offset=10, limit=4, service=service) == [product]
-    assert await content_market.count_content_market(service=service) == {"total": 8}
-    assert await content_market.search_conte_mercat(product="patata", service=service) == [product]
+    assert await content_market.get_conte_mercat(
+        offset=10, limit=4, user=None, service=service
+    ) == [product]
+    assert await content_market.count_content_market(
+        user=None, service=service
+    ) == {"total": 8}
+    assert await content_market.search_conte_mercat(
+        product="patata", user=None, service=service
+    ) == [product]
     assert (
-        await content_market.get_conte_mercat_by_id(conte_mercat_id=product.id, service=service)
+        await content_market.get_conte_mercat_by_id(
+            conte_mercat_id=product.id, user=None, service=service
+        )
         is product
     )
 
-    service.list_conte_mercat.assert_awaited_once_with(offset=10, limit=4)
-    service.get_conte_mercat_by_product.assert_awaited_once_with("patata")
+    service.list_conte_mercat.assert_awaited_once_with(
+        offset=10, limit=4, user_id=None
+    )
+    service.count_content_market.assert_awaited_once_with(user_id=None)
+    service.get_conte_mercat_by_product.assert_awaited_once_with(
+        "patata", user_id=None
+    )
 
 
 @pytest.mark.asyncio
@@ -160,7 +174,9 @@ async def test_get_missing_product_returns_404(service):
     service.get_conte_mercat_by_id.return_value = None
 
     with pytest.raises(HTTPException) as exc:
-        await content_market.get_conte_mercat_by_id(conte_mercat_id=uuid4(), service=service)
+        await content_market.get_conte_mercat_by_id(
+            conte_mercat_id=uuid4(), user=None, service=service
+        )
 
     assert exc.value.status_code == 404
     assert exc.value.detail == "Conte mercat not found"
@@ -170,6 +186,8 @@ async def test_get_missing_product_returns_404(service):
 async def test_create_product_without_image(service):
     product = SimpleNamespace(id=uuid4())
     service.create_conte_mercat.return_value = product
+    service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
 
     result = await content_market.create_conte_mercat(
         product="Tomata",
@@ -178,6 +196,7 @@ async def test_create_product_without_image(service):
         price_per_kg=2.5,
         left_units=7,
         image=None,
+        user=user,
         service=service,
     )
 
@@ -188,15 +207,23 @@ async def test_create_product_without_image(service):
         price=2.5,
         price_per_kg=2.5,
         left_units=7,
+        is_hidden=False,
+        created_by=user.id,
     )
 
 
 @pytest.mark.asyncio
 async def test_create_product_uploads_image_and_persists_url(service, monkeypatch):
     product = SimpleNamespace(id=uuid4(), image_url=None)
-    image = object()
+    image = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"image"),
+        seek=AsyncMock(),
+    )
     service.create_conte_mercat.return_value = product
     service._db = AsyncMock()
+    service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
 
     class Storage:
         async def upload_product_image(self, file, product_id):
@@ -217,6 +244,7 @@ async def test_create_product_uploads_image_and_persists_url(service, monkeypatc
         price_per_kg=None,
         left_units=1,
         image=image,
+        user=user,
         service=service,
     )
 
@@ -231,6 +259,13 @@ async def test_create_product_rolls_back_on_image_error(service, monkeypatch):
     product = SimpleNamespace(id=uuid4())
     service.create_conte_mercat.return_value = product
     service._db = AsyncMock()
+    service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
+    image = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"image"),
+        seek=AsyncMock(),
+    )
 
     class Storage:
         async def upload_product_image(self, **kwargs):
@@ -245,7 +280,8 @@ async def test_create_product_rolls_back_on_image_error(service, monkeypatch):
             price=2.5,
             price_per_kg=None,
             left_units=1,
-            image=object(),
+            image=image,
+            user=user,
             service=service,
         )
 

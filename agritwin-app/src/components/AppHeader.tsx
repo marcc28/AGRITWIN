@@ -33,9 +33,7 @@ type AppHeaderProps = Readonly<{
   showProfile?: boolean;
 }>;
 
-export default function AppHeader({
-  showProfile = false,
-}: AppHeaderProps) {
+export default function AppHeader({ showProfile = false }: AppHeaderProps) {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const insets = useSafeAreaInsets();
@@ -52,7 +50,6 @@ export default function AppHeader({
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [username, setUsername] = useState('');
-
 
   useEffect(() => {
     let cancelled = false;

@@ -595,15 +595,11 @@ export default function ProductScreen() {
               accessibilityLabel={t('market.detail.addToBasket')}
               accessibilityState={{
                 disabled:
-                  outOfStock ||
-                  addingToBasket ||
-                  basketStatus === 'checking',
+                  outOfStock || addingToBasket || basketStatus === 'checking',
                 busy: addingToBasket || basketStatus === 'checking',
               }}
               disabled={
-                outOfStock ||
-                addingToBasket ||
-                basketStatus === 'checking'
+                outOfStock || addingToBasket || basketStatus === 'checking'
               }
               onPress={handleAddToBasket}
               style={({ pressed }) => [
