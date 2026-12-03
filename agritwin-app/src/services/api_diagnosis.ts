@@ -14,10 +14,18 @@ export type PlantDiagnosis = {
   name: string;
   confidence: number | null;
   advice: string | null;
+  photo_description?: string | null;
   water: CareLevel;
   light: CareLevel;
   harvest: HarvestStatus;
   provider: string;
+};
+
+/** A diagnosis saved in the history of a garden. */
+export type StoredDiagnosis = PlantDiagnosis & {
+  id: number;
+  field_id: number;
+  created_at: string;
 };
 
 export type DiagnosisPhoto = {
@@ -38,7 +46,8 @@ export class DiagnosisError extends Error {
 export async function diagnosePlant(
   photo: DiagnosisPhoto,
   lang: string,
-): Promise<PlantDiagnosis> {
+  fieldId: number,
+): Promise<StoredDiagnosis> {
   const auth = await getAuth();
 
   if (!auth?.token) {
@@ -59,7 +68,7 @@ export async function diagnosePlant(
   }
 
   const response = await authenticatedFetch(
-    `${API_URL}/api/v1/diagnosis?lang=${encodeURIComponent(lang)}`,
+    `${API_URL}/api/v1/diagnosis?field_id=${fieldId}&lang=${encodeURIComponent(lang)}`,
     {
       method: 'POST',
       headers: {
@@ -82,5 +91,40 @@ export async function diagnosePlant(
     throw new DiagnosisError(detail, response.status);
   }
 
-  return data as PlantDiagnosis;
+  return data as StoredDiagnosis;
+}
+
+/** Diagnoses of a garden, newest first. */
+export async function getDiagnosisHistory(
+  fieldId: number,
+): Promise<StoredDiagnosis[]> {
+  const auth = await getAuth();
+
+  if (!auth?.token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/diagnosis?field_id=${fieldId}`,
+    {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${auth.token}`,
+      },
+    },
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (response.status === 401) {
+    throw new Error('Not authenticated');
+  }
+
+  if (!response.ok) {
+    const detail =
+      typeof data?.detail === 'string' ? data.detail : 'History failed';
+    throw new DiagnosisError(detail, response.status);
+  }
+
+  return data as StoredDiagnosis[];
 }

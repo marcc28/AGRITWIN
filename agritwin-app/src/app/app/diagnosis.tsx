@@ -15,6 +15,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { PlantIllustration } from '@/components/PlantIllustration';
+import { DiagnosisHistory } from '@/components/diagnosis/DiagnosisHistory';
+import { DiagnosisHistoryModal } from '@/components/diagnosis/DiagnosisHistoryModal';
+import { DiagnosisResult } from '@/components/diagnosis/DiagnosisResult';
+import { useCurrentField } from '@/hooks/use-current-field';
+import { useDiagnosisHistory } from '@/hooks/use-diagnosis-history';
 import { Colors } from '@/constants/theme';
 import { isAuthError } from '@/services/api';
 import { clearAuth } from '@/services/auth';
@@ -22,7 +27,7 @@ import {
   diagnosePlant,
   DiagnosisError,
   type DiagnosisPhoto,
-  type PlantDiagnosis,
+  type StoredDiagnosis,
 } from '@/services/api_diagnosis';
 import { choosePhoto, type PickedPhoto } from '@/services/photoPicker';
 import { styles } from '@/styles/diagnosis.styles';
@@ -42,37 +47,19 @@ function errorKey(error: unknown): string {
   return 'diagnosis.errors.connection';
 }
 
-type StatusItemProps = Readonly<{
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-  warning: boolean;
-}>;
-
-function StatusItem({ icon, label, value, warning }: StatusItemProps) {
-  return (
-    <View style={styles.statusItem}>
-      <Ionicons name={icon} size={20} color={Colors.light.primaryDark} />
-      <Text style={styles.statusLabel}>{label}</Text>
-      <Text
-        style={[styles.statusValue, warning ? styles.statusValueWarning : null]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 export default function DiagnosisScreen() {
   const { t, i18n } = useTranslation();
 
   const [photo, setPhoto] = useState<DiagnosisPhoto | null>(null);
-  const [result, setResult] = useState<PlantDiagnosis | null>(null);
+  const [result, setResult] = useState<StoredDiagnosis | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
+  const [opened, setOpened] = useState<StoredDiagnosis | null>(null);
+  const field = useCurrentField();
+  const history = useDiagnosisHistory(field?.id ?? null);
 
   const applyPhoto = useCallback(
     (picked: PickedPhoto, fromCamera: boolean) => {
@@ -113,7 +100,7 @@ export default function DiagnosisScreen() {
   }
 
   async function analyse() {
-    if (!photo) {
+    if (!photo || !field) {
       return;
     }
 
@@ -124,7 +111,9 @@ export default function DiagnosisScreen() {
 
     try {
       const lang = i18n.language.slice(0, 2);
-      setResult(await diagnosePlant(photo, lang));
+      const saved = await diagnosePlant(photo, lang, field.id);
+      setResult(saved);
+      history.add(saved);
     } catch (error) {
       if (isAuthError(error)) {
         await clearAuth();
@@ -310,92 +299,22 @@ export default function DiagnosisScreen() {
             </View>
           )}
 
-          {result ? (
-            <>
-              <View style={styles.card}>
-                <View style={styles.resultHeader}>
-                  <Ionicons
-                    name={result.healthy ? 'leaf' : 'bug-outline'}
-                    size={24}
-                    color={
-                      result.healthy
-                        ? Colors.light.primary
-                        : Colors.light.dangerText
-                    }
-                  />
-                  <Text style={styles.resultName}>{result.name}</Text>
-                </View>
+          {result ? <DiagnosisResult diagnosis={result} /> : null}
 
-                {result.healthy == null ? null : (
-                  <View
-                    style={[
-                      styles.badge,
-                      result.healthy
-                        ? styles.badgeHealthy
-                        : styles.badgeProblem,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        result.healthy
-                          ? styles.badgeTextHealthy
-                          : styles.badgeTextProblem,
-                      ]}
-                    >
-                      {result.healthy
-                        ? t('diagnosis.healthy')
-                        : t('diagnosis.problem')}
-                    </Text>
-                  </View>
-                )}
-
-                {result.confidence == null ? null : (
-                  <Text style={styles.confidence}>
-                    {t('diagnosis.confidence', {
-                      value: Math.round(result.confidence * 100),
-                    })}
-                  </Text>
-                )}
-
-                {result.advice ? (
-                  <Text style={styles.advice}>{result.advice}</Text>
-                ) : null}
-              </View>
-
-              <View style={styles.card}>
-                <Text style={styles.sectionTitle}>
-                  {t('diagnosis.statusTitle')}
-                </Text>
-                <View style={styles.statusRow}>
-                  <StatusItem
-                    icon="water-outline"
-                    label={t('diagnosis.waterLabel')}
-                    value={t(`diagnosis.water.${result.water}`)}
-                    warning={
-                      result.water === 'lack' || result.water === 'excess'
-                    }
-                  />
-                  <StatusItem
-                    icon="sunny-outline"
-                    label={t('diagnosis.lightLabel')}
-                    value={t(`diagnosis.light.${result.light}`)}
-                    warning={
-                      result.light === 'lack' || result.light === 'excess'
-                    }
-                  />
-                  <StatusItem
-                    icon="basket-outline"
-                    label={t('diagnosis.harvestLabel')}
-                    value={t(`diagnosis.harvest.${result.harvest}`)}
-                    warning={false}
-                  />
-                </View>
-              </View>
-            </>
-          ) : null}
+          <DiagnosisHistory
+            fieldName={field?.name ?? null}
+            status={history.status}
+            diagnoses={history.data}
+            onOpen={setOpened}
+            onRetry={() => void history.retry()}
+          />
         </View>
       </ScrollView>
+
+      <DiagnosisHistoryModal
+        diagnosis={opened}
+        onClose={() => setOpened(null)}
+      />
 
       <Modal
         visible={viewerOpen && photo != null}

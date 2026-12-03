@@ -776,3 +776,51 @@ class GardenTask(Base):
         nullable=False,
         server_default=func.current_timestamp(),
     )
+
+
+class PlantDiagnosisRecord(Base):
+    """A photo diagnosis of one garden. The photo is not kept, only its description."""
+
+    __tablename__ = "plant_diagnoses"
+    __table_args__ = (
+        CheckConstraint(
+            "water IN ('lack', 'ok', 'excess', 'unknown')",
+            name="chk_plant_diagnoses_water",
+        ),
+        CheckConstraint(
+            "light IN ('lack', 'ok', 'excess', 'unknown')",
+            name="chk_plant_diagnoses_light",
+        ),
+        CheckConstraint(
+            "harvest IN ('ready', 'not_ready', 'no_fruit', 'unknown')",
+            name="chk_plant_diagnoses_harvest",
+        ),
+        Index("idx_plant_diagnoses_field_created", "field_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    field_id: Mapped[int] = mapped_column(
+        BigIntType,
+        ForeignKey("fields.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    healthy: Mapped[bool | None] = mapped_column(Boolean)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    advice: Mapped[str | None] = mapped_column(Text)
+    photo_description: Mapped[str | None] = mapped_column(Text)
+    water: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    light: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    harvest: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+    )
