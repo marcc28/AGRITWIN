@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import {
   ActivityIndicator,
+  Alert as NativeAlert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -25,7 +26,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { getProductStyles } from '@/styles/add_product.styles';
 
-import { getMarketProduct, updateMarketProduct } from '@/services/api_market';
+import {
+  deleteMarketProduct,
+  getMarketProduct,
+  updateMarketProduct,
+} from '@/services/api_market';
 
 type ProductForm = {
   product: string;
@@ -61,8 +66,10 @@ export default function EditProductScreen() {
 
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
 
   const [currentImage, setCurrentImage] = React.useState<string | null>(null);
+  const [imageHovered, setImageHovered] = React.useState(false);
   const [selectedImage, setSelectedImage] =
     React.useState<ImagePicker.ImagePickerAsset | null>(null);
   const [removeImage, setRemoveImage] = React.useState(false);
@@ -289,13 +296,56 @@ export default function EditProductScreen() {
     }
   };
 
+  const handleDelete = () => {
+    if (!id || saving || deleting) return;
+
+    NativeAlert.alert(
+      t('market.productManager.deleteConfirmTitle'),
+      t('market.productManager.deleteConfirmMessage', { product: form.product }),
+      [
+        {
+          text: t('market.productManager.cancel'),
+          style: 'cancel',
+        },
+        {
+          text: t('market.productManager.delete'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                setDeleting(true);
+                await deleteMarketProduct(String(id));
+                showAlert(
+                  t('market.productManager.deleteSuccessMessage', {
+                    product: form.product,
+                  }),
+                  'success',
+                  t('market.productManager.deleteSuccessTitle'),
+                );
+                setTimeout(() => {
+                  router.replace('/market/product_manager');
+                }, 1200);
+              } catch (error) {
+                showAlert(
+                  error instanceof Error
+                    ? error.message
+                    : t('market.productManager.deleteFailedMessage'),
+                  'danger',
+                  t('market.productManager.deleteFailedTitle'),
+                );
+              } finally {
+                setDeleting(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
+  };
+
   // --------------------------------------------------
   // INPUT REUTILITZABLE
   // --------------------------------------------------
-  const pressedOrHovered = (pressed: boolean, hovered: boolean) => {
-    return pressed || hovered ? 1 : 0;
-  };
-  
   const renderInput = (
     label: string,
     value: string,
@@ -445,84 +495,80 @@ export default function EditProductScreen() {
           )}
 
           {/* IMATGE DEL PRODUCTE */}
-          {selectedImage || (currentImage && !removeImage) ? (
-  <View>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Canviar imatge del producte"
-      disabled={saving}
-      onPress={() => void pickImage()}
-      style={({ pressed, hovered }) => [
-        styles.imagePreviewContainer,
-        {
-          opacity: saving ? 0.6 : 1,
-          transform: [{ scale: pressed ? 0.99 : 1 }],
-        },
-      ]}
-    >
-      <Image
-        source={{
-          uri: selectedImage?.uri ?? currentImage ?? undefined,
-        }}
-        style={styles.imagePreview}
-        resizeMode="cover"
-      />
+          <View style={styles.imageSection}>
+            {selectedImage || (currentImage && !removeImage) ? (
+              <View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Canviar imatge del producte"
+                  disabled={saving}
+                  onHoverIn={() => setImageHovered(true)}
+                  onHoverOut={() => setImageHovered(false)}
+                  onPress={() => void pickImage()}
+                  style={({ pressed }) => [
+                    styles.imagePreviewContainer,
+                    {
+                      opacity: saving ? 0.6 : 1,
+                      transform: [{ scale: pressed ? 0.99 : 1 }],
+                    },
+                  ]}
+                >
+                  <Image
+                    source={{
+                      uri: selectedImage?.uri ?? currentImage ?? undefined,
+                    }}
+                    style={styles.imagePreview}
+                    resizeMode="cover"
+                  />
 
-      <View
-        pointerEvents="none"
-        style={[
-          styles.imageHoverOverlay,
-          {
-            backgroundColor: 'rgba(0, 0, 0, 0.45)',
-            opacity: pressedOrHovered(pressed, hovered),
-          },
-        ]}
-      >
-        <Ionicons
-          name="camera-outline"
-          size={30}
-          color="#FFFFFF"
-        />
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.imageHoverOverlay,
+                      {
+                        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+                        opacity: imageHovered ? 1 : 0,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="camera-outline" size={30} color="#FFFFFF" />
+                    <Text style={styles.imageHoverText}>Canviar imatge</Text>
+                  </View>
+                </Pressable>
 
-        <Text style={styles.imageHoverText}>
-          Canviar imatge
-        </Text>
-      </View>
-    </Pressable>
+                {selectedImage ? (
+                  <Text style={styles.quantityHint}>
+                    Imatge nova seleccionada. Es pujarà quan desis els canvis.
+                  </Text>
+                ) : null}
 
-    {selectedImage ? (
-      <Text style={styles.quantityHint}>
-        Imatge nova seleccionada. Es pujarà quan desis els canvis.
-      </Text>
-    ) : null}
-
-    <View style={styles.imageActions}>
-      <Pressable
-        accessibilityRole="button"
-        disabled={saving}
-        onPress={() => {
-          if (selectedImage) {
-            setSelectedImage(null);
-          } else {
-            setRemoveImage(true);
-          }
-        }}
-        style={({ pressed }) => [
-          styles.imageActionDanger,
-          { opacity: pressed || saving ? 0.65 : 1 },
-        ]}
-      >
-        <Ionicons
-          name="trash-outline"
-          size={17}
-          color={colors.dangerText}
-        />
-        <Text style={styles.imageActionDangerText}>
-          {selectedImage ? 'Desfer canvi' : 'Eliminar imatge'}
-        </Text>
-      </Pressable>
-    </View>
-  </View>
+                <View style={styles.imageActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={saving}
+                    onPress={() => {
+                      if (selectedImage) {
+                        setSelectedImage(null);
+                      } else {
+                        setRemoveImage(true);
+                      }
+                    }}
+                    style={({ pressed }) => [
+                      styles.imageActionDanger,
+                      { opacity: pressed || saving ? 0.65 : 1 },
+                    ]}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={17}
+                      color={colors.dangerText}
+                    />
+                    <Text style={styles.imageActionDangerText}>
+                      {selectedImage ? 'Desfer canvi' : 'Eliminar imatge'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             ) : (
               <View>
                 <Pressable
@@ -592,7 +638,7 @@ export default function EditProductScreen() {
 
           <Pressable
             accessibilityRole="button"
-            disabled={saving}
+            disabled={saving || deleting}
             onPress={() => void handleSave()}
             style={({ pressed }) => [
               styles.basketButton,
@@ -612,7 +658,7 @@ export default function EditProductScreen() {
 
           <Pressable
             accessibilityRole="button"
-            disabled={saving}
+            disabled={saving || deleting}
             onPress={() => router.back()}
             style={({ pressed }) => [
               styles.backButton,
@@ -622,6 +668,29 @@ export default function EditProductScreen() {
             ]}
           >
             <Text style={styles.backButtonText}>{t('common.cancel')}</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={saving || deleting}
+            onPress={handleDelete}
+            style={({ pressed }) => [
+              styles.backButton,
+              {
+                marginTop: 12,
+                borderWidth: 1,
+                borderColor: colors.dangerText,
+                opacity: pressed || saving || deleting ? 0.65 : 1,
+              },
+            ]}
+          >
+            {deleting ? (
+              <ActivityIndicator color={colors.dangerText} />
+            ) : (
+              <Text style={{ color: colors.dangerText, fontWeight: '700' }}>
+                {t('market.productManager.deleteProduct')}
+              </Text>
+            )}
           </Pressable>
 
           <Text style={styles.footerText}>* Camps obligatoris</Text>

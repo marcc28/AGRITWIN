@@ -24,6 +24,7 @@ import type { MarketProduct } from '@/services/api_market';
 import {
   getProductManagerStatus,
   getMyMarketProducts,
+  deleteMarketProduct,
   updateMarketProduct,
 } from '@/services/api_market';
 
@@ -53,6 +54,9 @@ export default function ProductManagerScreen() {
   const [confirmProduct, setConfirmProduct] = useState<MarketProduct | null>(
     null,
   );
+  const [deleteCandidate, setDeleteCandidate] = useState<MarketProduct | null>(
+    null,
+  );
 
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [alertTitle, setAlertTitle] = useState('');
@@ -80,7 +84,9 @@ export default function ProductManagerScreen() {
       setProducts(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : t('market.productManager.unexpectedError'),
+        err instanceof Error
+          ? err.message
+          : t('market.productManager.unexpectedError'),
       );
     } finally {
       setLoading(false);
@@ -148,8 +154,12 @@ export default function ProductManagerScreen() {
       setAlertVariant('success');
       setAlertMessage(
         newHiddenState
-          ? t('market.productManager.hiddenSuccess', { product: product.product })
-          : t('market.productManager.publishedSuccess', { product: product.product }),
+          ? t('market.productManager.hiddenSuccess', {
+              product: product.product,
+            })
+          : t('market.productManager.publishedSuccess', {
+              product: product.product,
+            }),
       );
     } catch (err) {
       setAlertTitle(t('market.productManager.actionFailed'));
@@ -158,6 +168,38 @@ export default function ProductManagerScreen() {
         err instanceof Error
           ? err.message
           : t('market.productManager.updateFailed'),
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const confirmProductDeletion = async () => {
+    if (!deleteCandidate || updatingId !== null) return;
+
+    const product = deleteCandidate;
+    setDeleteCandidate(null);
+    setUpdatingId(product.id);
+
+    try {
+      await deleteMarketProduct(product.id);
+      setProducts((previous) =>
+        previous.filter((item) => item.id !== product.id),
+      );
+      setAlertTitle(t('market.productManager.deleteSuccessTitle'));
+      setAlertVariant('success');
+      setAlertMessage(
+        t('market.productManager.deleteSuccessMessage', {
+          product: product.product,
+        }),
+      );
+    } catch (err) {
+      setAlertTitle(t('market.productManager.deleteFailedTitle'));
+      setAlertVariant('danger');
+      setAlertMessage(
+        err instanceof Error
+          ? err.message
+          : t('market.productManager.deleteFailedMessage'),
       );
     } finally {
       setUpdatingId(null);
@@ -193,9 +235,21 @@ export default function ProductManagerScreen() {
       label: string;
       icon: keyof typeof Ionicons.glyphMap;
     }[] = [
-      { id: 'overview', label: t('market.productManager.navigation.overview'), icon: 'grid-outline' },
-      { id: 'products', label: t('market.productManager.navigation.products'), icon: 'cube-outline' },
-      { id: 'legal', label: t('market.productManager.navigation.legal'), icon: 'document-text-outline' },
+      {
+        id: 'overview',
+        label: t('market.productManager.navigation.overview'),
+        icon: 'grid-outline',
+      },
+      {
+        id: 'products',
+        label: t('market.productManager.navigation.products'),
+        icon: 'cube-outline',
+      },
+      {
+        id: 'legal',
+        label: t('market.productManager.navigation.legal'),
+        icon: 'document-text-outline',
+      },
     ];
 
     return (
@@ -303,7 +357,9 @@ export default function ProductManagerScreen() {
                   item.is_hidden ? styles.hiddenText : styles.publicText,
                 ]}
               >
-                {item.is_hidden ? t('market.productManager.private') : t('market.productManager.public')}
+                {item.is_hidden
+                  ? t('market.productManager.private')
+                  : t('market.productManager.public')}
               </Text>
             </View>
           </View>
@@ -316,7 +372,9 @@ export default function ProductManagerScreen() {
           </Text>
 
           <Text style={styles.stockText}>
-            {t('market.productManager.unitsAvailable', { count: item.left_units })}
+            {t('market.productManager.unitsAvailable', {
+              count: item.left_units,
+            })}
           </Text>
 
           <View style={styles.actions}>
@@ -330,7 +388,9 @@ export default function ProductManagerScreen() {
                   size={16}
                   color={palette.primary}
                 />
-                <Text style={styles.editButtonText}>{t('market.productManager.edit')}</Text>
+                <Text style={styles.editButtonText}>
+                  {t('market.productManager.edit')}
+                </Text>
               </View>
             </TouchableOpacity>
 
@@ -349,7 +409,32 @@ export default function ProductManagerScreen() {
                     color={palette.textSecondary}
                   />
                   <Text style={styles.visibilityButtonText}>
-                    {item.is_hidden ? t('market.productManager.publish') : t('market.productManager.hide')}
+                    {item.is_hidden
+                      ? t('market.productManager.publish')
+                      : t('market.productManager.hide')}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={extraStyles.deleteButton}
+              disabled={isUpdating}
+              accessibilityRole="button"
+              accessibilityLabel={t('market.productManager.deleteProduct')}
+              onPress={() => setDeleteCandidate(item)}
+            >
+              {isUpdating ? (
+                <ActivityIndicator size="small" color={palette.dangerText} />
+              ) : (
+                <View style={styles.actionButtonContent}>
+                  <Ionicons
+                    name="trash-outline"
+                    size={15}
+                    color={palette.dangerText}
+                  />
+                  <Text style={extraStyles.deleteButtonText}>
+                    {t('market.productManager.delete')}
                   </Text>
                 </View>
               )}
@@ -368,9 +453,13 @@ export default function ProductManagerScreen() {
     <View>
       <View style={extraStyles.welcomeCard}>
         <View style={extraStyles.welcomeTextContainer}>
-          <Text style={extraStyles.eyebrow}>{t('market.productManager.eyebrow')}</Text>
+          <Text style={extraStyles.eyebrow}>
+            {t('market.productManager.eyebrow')}
+          </Text>
 
-          <Text style={extraStyles.welcomeTitle}>{t('market.productManager.centerTitle')}</Text>
+          <Text style={extraStyles.welcomeTitle}>
+            {t('market.productManager.centerTitle')}
+          </Text>
 
           <Text style={extraStyles.welcomeDescription}>
             {t('market.productManager.centerDescription')}
@@ -387,9 +476,21 @@ export default function ProductManagerScreen() {
       </Text>
 
       <View style={extraStyles.statsContainer}>
-        {renderStatCard(t('market.productManager.totalProducts'), totalProducts, 'cube-outline')}
-        {renderStatCard(t('market.productManager.public'), publicProducts, 'earth-outline')}
-        {renderStatCard(t('market.productManager.private'), hiddenProducts, 'eye-off-outline')}
+        {renderStatCard(
+          t('market.productManager.totalProducts'),
+          totalProducts,
+          'cube-outline',
+        )}
+        {renderStatCard(
+          t('market.productManager.public'),
+          publicProducts,
+          'earth-outline',
+        )}
+        {renderStatCard(
+          t('market.productManager.private'),
+          hiddenProducts,
+          'eye-off-outline',
+        )}
       </View>
 
       <Text style={[styles.sectionTitle, extraStyles.sectionTitle]}>
@@ -483,14 +584,28 @@ export default function ProductManagerScreen() {
           onPress={openCreateProduct}
         >
           <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={extraStyles.addButtonText}>{t('market.productManager.createProduct')}</Text>
+          <Text style={extraStyles.addButtonText}>
+            {t('market.productManager.createProduct')}
+          </Text>
         </TouchableOpacity>
       </View>
 
       <View style={extraStyles.statsContainer}>
-        {renderStatCard(t('market.productManager.total'), totalProducts, 'cube-outline')}
-        {renderStatCard(t('market.productManager.public'), publicProducts, 'earth-outline')}
-        {renderStatCard(t('market.productManager.private'), hiddenProducts, 'eye-off-outline')}
+        {renderStatCard(
+          t('market.productManager.total'),
+          totalProducts,
+          'cube-outline',
+        )}
+        {renderStatCard(
+          t('market.productManager.public'),
+          publicProducts,
+          'earth-outline',
+        )}
+        {renderStatCard(
+          t('market.productManager.private'),
+          hiddenProducts,
+          'eye-off-outline',
+        )}
       </View>
 
       <View style={extraStyles.productsHeading}>
@@ -510,7 +625,10 @@ export default function ProductManagerScreen() {
 
       {error ? (
         <View style={{ marginBottom: 16 }}>
-          <CustomAlert variant="danger" title={t('market.productManager.updateError')}>
+          <CustomAlert
+            variant="danger"
+            title={t('market.productManager.updateError')}
+          >
             {error}
           </CustomAlert>
         </View>
@@ -542,7 +660,9 @@ export default function ProductManagerScreen() {
             onPress={openCreateProduct}
           >
             <Ionicons name="add" size={19} color="#FFFFFF" />
-            <Text style={extraStyles.addButtonText}>{t('market.productManager.createProduct')}</Text>
+            <Text style={extraStyles.addButtonText}>
+              {t('market.productManager.createProduct')}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -633,7 +753,9 @@ export default function ProductManagerScreen() {
         ]}
       >
         <ActivityIndicator size="large" color={palette.primary} />
-        <Text style={styles.loadingText}>{t('market.productManager.loading')}</Text>
+        <Text style={styles.loadingText}>
+          {t('market.productManager.loading')}
+        </Text>
       </View>
     );
   }
@@ -646,7 +768,10 @@ export default function ProductManagerScreen() {
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
       >
-        <CustomAlert variant="danger" title={t('market.productManager.loadFailed')}>
+        <CustomAlert
+          variant="danger"
+          title={t('market.productManager.loadFailed')}
+        >
           {error}
         </CustomAlert>
 
@@ -657,14 +782,18 @@ export default function ProductManagerScreen() {
             void loadProducts();
           }}
         >
-          <Text style={styles.backButtonText}>{t('market.productManager.retry')}</Text>
+          <Text style={styles.backButtonText}>
+            {t('market.productManager.retry')}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ marginTop: 15 }}
         >
-          <Text style={styles.retryText}>{t('market.productManager.back')}</Text>
+          <Text style={styles.retryText}>
+            {t('market.productManager.back')}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -683,7 +812,9 @@ export default function ProductManagerScreen() {
           size={44}
           color={palette.textMuted}
         />
-        <Text style={styles.noAccessTitle}>{t('market.productManager.restrictedTitle')}</Text>
+        <Text style={styles.noAccessTitle}>
+          {t('market.productManager.restrictedTitle')}
+        </Text>
         <Text style={styles.noAccessText}>
           {t('market.productManager.restrictedDescription')}
         </Text>
@@ -691,7 +822,9 @@ export default function ProductManagerScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <Text style={styles.backButtonText}>{t('market.productManager.back')}</Text>
+          <Text style={styles.backButtonText}>
+            {t('market.productManager.back')}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -715,11 +848,8 @@ export default function ProductManagerScreen() {
         <View style={extraStyles.topBar}>
           <View style={styles.topBarLeft}>
             <TouchableOpacity
-              onPress={() => router.push("/app/market")}
-              style={[
-                styles.backIconButton,
-                { borderColor: palette.border },
-              ]}
+              onPress={() => router.push('/app/market')}
+              style={[styles.backIconButton, { borderColor: palette.border }]}
               activeOpacity={0.7}
             >
               <Ionicons name="arrow-back" size={21} color={palette.text} />
@@ -801,8 +931,12 @@ export default function ProductManagerScreen() {
               }
             >
               {confirmProduct?.is_hidden
-                ? t('market.productManager.confirmPublish', { product: confirmProduct?.product })
-                : t('market.productManager.confirmHide', { product: confirmProduct?.product })}
+                ? t('market.productManager.confirmPublish', {
+                    product: confirmProduct?.product,
+                  })
+                : t('market.productManager.confirmHide', {
+                    product: confirmProduct?.product,
+                  })}
             </CustomAlert>
 
             <View style={extraStyles.modalButtons}>
@@ -810,7 +944,9 @@ export default function ProductManagerScreen() {
                 style={extraStyles.cancelButton}
                 onPress={() => setConfirmProduct(null)}
               >
-                <Text style={extraStyles.cancelText}>{t('market.productManager.cancel')}</Text>
+                <Text style={extraStyles.cancelText}>
+                  {t('market.productManager.cancel')}
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -821,7 +957,60 @@ export default function ProductManagerScreen() {
                 onPress={() => void confirmVisibilityChange()}
               >
                 <Text style={extraStyles.confirmText}>
-                  {confirmProduct?.is_hidden ? t('market.productManager.publish') : t('market.productManager.hide')}
+                  {confirmProduct?.is_hidden
+                    ? t('market.productManager.publish')
+                    : t('market.productManager.hide')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* CONFIRMACIÓ DE SUPRESSIÓ */}
+
+      <Modal
+        visible={deleteCandidate !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteCandidate(null)}
+      >
+        <View style={extraStyles.modalOverlay}>
+          <View
+            style={[
+              extraStyles.modalContainer,
+              { backgroundColor: palette.surface },
+            ]}
+          >
+            <CustomAlert
+              variant="danger"
+              title={t('market.productManager.deleteConfirmTitle')}
+            >
+              {t('market.productManager.deleteConfirmMessage', {
+                product: deleteCandidate?.product,
+              })}
+            </CustomAlert>
+
+            <View style={extraStyles.modalButtons}>
+              <TouchableOpacity
+                style={extraStyles.cancelButton}
+                onPress={() => setDeleteCandidate(null)}
+              >
+                <Text style={extraStyles.cancelText}>
+                  {t('market.productManager.cancel')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  extraStyles.confirmButton,
+                  { backgroundColor: palette.dangerText },
+                ]}
+                disabled={updatingId !== null}
+                onPress={() => void confirmProductDeletion()}
+              >
+                <Text style={extraStyles.confirmText}>
+                  {t('market.productManager.delete')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -857,7 +1046,9 @@ export default function ProductManagerScreen() {
               ]}
               onPress={() => setAlertMessage(null)}
             >
-              <Text style={extraStyles.confirmText}>{t('market.productManager.ok')}</Text>
+              <Text style={extraStyles.confirmText}>
+                {t('market.productManager.ok')}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1107,6 +1298,17 @@ const extraStyles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
     backgroundColor: '#88888814',
+  },
+  deleteButton: {
+    backgroundColor: '#D6454518',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  deleteButtonText: {
+    color: '#B42318',
+    fontSize: 11,
+    fontWeight: '700',
   },
   modalOverlay: {
     flex: 1,

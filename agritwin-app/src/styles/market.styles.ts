@@ -196,12 +196,13 @@ export function getMarketStyles(
       maxWidth: layout.contentWidth,
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       minHeight: search.minHeight,
     },
+
     searchWrap: {
       alignSelf: 'center',
-      width: '100%',
-      maxWidth: layout.contentWidth,
+      width: '75%',
       flexDirection: 'row',
       alignItems: 'center',
       marginTop: search.marginTop,
@@ -254,7 +255,7 @@ export function getMarketStyles(
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 12,
-      backgroundColor: "transparent",
+      backgroundColor: 'transparent',
     },
     searchBasketIcon: {
       width: 34,

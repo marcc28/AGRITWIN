@@ -1043,25 +1043,6 @@ export default function MarketScreen() {
             </Pressable>
           )}
         </View>
-        {productManagerUsername === username && productManager ? (
-          <Pressable
-            testID="header-add-product"
-            accessibilityRole="button"
-            accessibilityLabel={t('market.addProduct')}
-            onPress={() => router.push('/market/product_manager')}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.searchActionButton,
-              { opacity: pressed ? 0.6 : 1 },
-            ]}
-          >
-            <Image
-              source={require('@assets/images/package-plus.png')}
-              style={styles.searchActionIcon}
-              resizeMode="contain"
-            />
-          </Pressable>
-        ) : null}
 
         <Pressable
           testID="header-market-basket"

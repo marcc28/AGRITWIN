@@ -1,10 +1,10 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import ConteMercat, ProductManager
+from db.schema import BasketItem, ConteMercat, ProductManager
 
 
 class ConteMercatService:
@@ -192,3 +192,26 @@ class ConteMercatService:
         await self._db.refresh(conte_mercat)
 
         return conte_mercat
+
+    async def delete_my_conte_mercat(
+        self,
+        conte_mercat_id: UUID,
+        user_id: UUID,
+    ) -> bool:
+        result = await self._db.execute(
+            select(ConteMercat).where(
+                ConteMercat.id == conte_mercat_id,
+                ConteMercat.created_by == user_id,
+            )
+        )
+        conte_mercat = result.scalar_one_or_none()
+
+        if conte_mercat is None:
+            return False
+
+        await self._db.execute(
+            delete(BasketItem).where(BasketItem.product_id == conte_mercat_id)
+        )
+        await self._db.delete(conte_mercat)
+        await self._db.commit()
+        return True

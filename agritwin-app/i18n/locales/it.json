@@ -683,7 +683,15 @@
       "confirmPublish": "Vuoi pubblicare di nuovo \"{{product}}\" nel mercato pubblico?",
       "confirmHide": "Vuoi nascondere \"{{product}}\" dal mercato pubblico?",
       "cancel": "Annulla",
-      "ok": "Va bene"
+      "ok": "Va bene",
+      "delete": "Elimina",
+      "deleteProduct": "Elimina prodotto",
+      "deleteConfirmTitle": "Elimina prodotto",
+      "deleteConfirmMessage": "Vuoi eliminare \"{{product}}\"? Questa azione non può essere annullata.",
+      "deleteSuccessTitle": "Prodotto eliminato",
+      "deleteSuccessMessage": "\"{{product}}\" è stato eliminato.",
+      "deleteFailedTitle": "Impossibile eliminare il prodotto",
+      "deleteFailedMessage": "Riprova."
     }
   },
   "weather": {

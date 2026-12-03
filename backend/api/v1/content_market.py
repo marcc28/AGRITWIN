@@ -431,3 +431,23 @@ async def update_conte_mercat(
         )
 
     return conte_mercat
+
+
+@router.delete("/{conte_mercat_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_conte_mercat(
+    conte_mercat_id: UUID,
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+):
+    if not await service.is_product_manager(user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tens permisos per gestionar productes",
+        )
+
+    deleted = await service.delete_my_conte_mercat(conte_mercat_id, user.id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producte no trobat o no tens permisos per eliminar-lo",
+        )

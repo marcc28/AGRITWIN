@@ -486,3 +486,9 @@ export async function updateMarketProduct(
     body: formData,
   });
 }
+
+export async function deleteMarketProduct(id: string | number): Promise<void> {
+  await managerRequest<void>(`/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}

@@ -685,7 +685,15 @@
       "confirmPublish": "Vols tornar a publicar \"{{product}}\" al mercat públic?",
       "confirmHide": "Vols amagar \"{{product}}\" del mercat públic?",
       "cancel": "Cancel·lar",
-      "ok": "D’acord"
+      "ok": "D’acord",
+      "delete": "Eliminar",
+      "deleteProduct": "Eliminar producte",
+      "deleteConfirmTitle": "Eliminar producte",
+      "deleteConfirmMessage": "Segur que vols eliminar \"{{product}}\"? Aquesta acció no es pot desfer.",
+      "deleteSuccessTitle": "Producte eliminat",
+      "deleteSuccessMessage": "S’ha eliminat \"{{product}}\".",
+      "deleteFailedTitle": "No s’ha pogut eliminar el producte",
+      "deleteFailedMessage": "Torna-ho a provar."
     }
   },
   "weather": {
