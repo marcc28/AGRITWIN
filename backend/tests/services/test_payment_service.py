@@ -334,7 +334,7 @@ async def test_product_manager_and_clear_basket_use_user_scoped_queries(payment_
 
 
 def test_product_manager_model_and_basket_tables_are_registered():
-    from db.schema import Basket, BasketItem, Base, ProductManager
+    from db.schema import Base, Basket, BasketItem, ProductManager
 
     assert ProductManager.__tablename__ == "product_managers"
     assert Basket.__tablename__ == "baskets"

@@ -9,7 +9,7 @@ from api.v1.auth import (
     get_optional_current_user,
 )
 from db import AsyncSessionLocal
-from models.content_market import ConteMercatRead, ConteMercatUpdate
+from models.content_market import ConteMercatRead
 from services.content_market_service import ConteMercatService
 from services.supabase_storage_service import SupabaseService
 

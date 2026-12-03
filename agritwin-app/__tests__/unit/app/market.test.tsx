@@ -16,7 +16,7 @@ import {
   getMarketProductsCount,
   searchMarketProducts,
 } from '@/services/api_market';
-import { getBasket } from '@/services/api_basket';
+import { addBasketItem, getBasket } from '@/services/api_basket';
 
 const mockPush = jest.fn();
 
@@ -1061,6 +1061,29 @@ describe('MarketScreen', () => {
             .accessibilityState.selected,
         ).toBe(true);
       });
+    });
+
+    it('starts adding different products without waiting for the earlier request', async () => {
+      const pendingAdds: Array<() => void> = [];
+      (addBasketItem as jest.Mock).mockImplementation(
+        () => new Promise<void>((resolve) => pendingAdds.push(resolve)),
+      );
+      const screen = await renderScreen();
+
+      fireEvent.press(
+        screen.getByLabelText('Afegir Producte 2 a la cistella'),
+        { stopPropagation: jest.fn() },
+      );
+      fireEvent.press(
+        screen.getByLabelText('Afegir Producte 3 a la cistella'),
+        { stopPropagation: jest.fn() },
+      );
+
+      expect(addBasketItem).toHaveBeenCalledTimes(2);
+      expect(addBasketItem).toHaveBeenNthCalledWith(1, '2', 1);
+      expect(addBasketItem).toHaveBeenNthCalledWith(2, '3', 1);
+
+      await act(async () => pendingAdds.forEach((resolve) => resolve()));
     });
   });
 });
