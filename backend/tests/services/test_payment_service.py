@@ -101,6 +101,22 @@ def test_total_amount_rejects_invalid_values(price, quantity):
     assert error.value.status_code == 400
 
 
+@pytest.mark.parametrize("value", ["NaN", "Infinity", None])
+def test_decimal_conversion_rejects_non_finite_and_non_numeric_values(value):
+    with pytest.raises(HTTPException) as error:
+        PaymentService._to_decimal(value, "invalid decimal")
+    assert error.value.status_code == 400
+    assert error.value.detail == "invalid decimal"
+
+
+def test_minimum_stripe_amount_is_enforced():
+    with pytest.raises(HTTPException) as error:
+        PaymentService._validate_minimum_amount(49)
+    assert error.value.status_code == 400
+    assert "0.49 €" in error.value.detail
+    PaymentService._validate_minimum_amount(50)
+
+
 def test_prepare_order_and_metadata_support_multiple_items():
     items, total = PaymentService._prepare_order(
         [
@@ -255,6 +271,61 @@ async def test_checkout_products_rejects_missing_or_hidden_products(payment_serv
             [BasketItemCreate(productId=hidden["id"], quantity=1)]
         )
     assert error.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_basket_checkout_rejects_empty_and_hidden_products(payment_service, session):
+    result = MagicMock()
+    result.mappings.return_value.all.return_value = []
+    session.execute.return_value = result
+    with pytest.raises(HTTPException) as error:
+        await payment_service._get_products(uuid4())
+    assert error.value.status_code == 400
+    assert error.value.detail == "La cistella està buida"
+
+    result.mappings.return_value.all.return_value = [{"product": "Patata", "is_hidden": True}]
+    with pytest.raises(HTTPException) as error:
+        await payment_service._get_products(uuid4())
+    assert error.value.status_code == 400
+    assert "Patata" in error.value.detail
+
+
+@pytest.mark.asyncio
+async def test_checkout_requires_stripe_key_and_return_urls(
+    payment_service, monkeypatch, stripe_urls
+):
+    payment_service._get_products = AsyncMock(
+        return_value=[{"id": uuid4(), "product": "Tomata", "price": "2.50", "quantity": "1"}]
+    )
+    monkeypatch.setattr(stripe, "api_key", None)
+    with pytest.raises(HTTPException) as error:
+        await payment_service.create_checkout_session(uuid4())
+    assert error.value.status_code == 500
+    assert error.value.detail == "Falta STRIPE_SECRET_KEY"
+
+    monkeypatch.setattr(stripe, "api_key", "sk_test_key")
+    monkeypatch.delenv("STRIPE_CANCEL_URL")
+    with pytest.raises(HTTPException) as error:
+        await payment_service.create_checkout_session(uuid4())
+    assert error.value.status_code == 500
+    assert error.value.detail == "Falten les URLs de retorn de Stripe"
+
+
+@pytest.mark.asyncio
+async def test_checkout_rejects_a_stripe_session_without_url(
+    payment_service, monkeypatch, stripe_urls
+):
+    payment_service._get_products = AsyncMock(
+        return_value=[{"id": uuid4(), "product": "Tomata", "price": "2.50", "quantity": "1"}]
+    )
+    monkeypatch.setattr(
+        stripe.checkout.Session, "create", lambda **kwargs: SimpleNamespace(url=None)
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await payment_service.create_checkout_session(uuid4())
+    assert error.value.status_code == 502
+    assert error.value.detail == "Stripe no ha retornat cap URL"
 
 
 @pytest.mark.asyncio
