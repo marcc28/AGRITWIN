@@ -359,4 +359,3 @@ def test_garden_of_another_user_is_not_touched(flow):
     assert response.status_code == 404
     assert devices_of(sessions, garden["id"]) == [(f"sim-field-{garden['id']}", True)]
     assert devices_of(sessions, 999) == []
-    

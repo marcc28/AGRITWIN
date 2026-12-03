@@ -1,4 +1,3 @@
-
 import os
 from uuid import UUID
 
@@ -28,6 +27,7 @@ async def get_payment_service():
 # ============================================================
 # BASKET
 # ============================================================
+
 
 @router.get("/basket")
 async def get_basket(
@@ -104,6 +104,7 @@ async def create_checkout_session(
         body.items if body else None,
     )
 
+
 # ============================================================
 # PAYMENTS BASKET
 # ============================================================
@@ -117,7 +118,6 @@ async def checkout_basket(
         requested_items=None,
         clear_basket_on_success=True,
     )
-
 
 
 @router.post("/stripe/webhook")
@@ -182,6 +182,4 @@ async def clear_basket(
 ):
     await service.clear_basket(user.id)
 
-    return {
-        "message": "Cistella buidada correctament"
-    }
+    return {"message": "Cistella buidada correctament"}

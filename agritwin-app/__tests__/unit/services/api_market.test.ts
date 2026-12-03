@@ -35,7 +35,6 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/1',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },
@@ -78,7 +77,7 @@ describe('market api', () => {
       'http://localhost:8000/api/v1/anunces?offset=10&limit=5',
       {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json' },
       },
     );
 
@@ -107,7 +106,7 @@ describe('market api', () => {
       json: async () => ({ detail: ['invalid'] }),
     }) as jest.Mock;
     await expect(getNewsById('missing')).rejects.toThrow(
-      'No s’ha pogut carregar la notícia.',
+      'No s’ha pogut carregar la notícia',
     );
   });
 
@@ -194,7 +193,6 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/search?product=tomata',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },
@@ -211,7 +209,7 @@ describe('market api', () => {
     await searchMarketProducts('tomata cherry');
 
     expect(global.fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/conte_mercat/search?product=tomata%20cherry',
+      'http://localhost:8000/api/v1/conte_mercat/search?product=tomata+cherry',
       expect.any(Object),
     );
   });
@@ -245,9 +243,8 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat?offset=0&limit=10',
       {
-        method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
       },
     );
@@ -277,7 +274,6 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/count',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },

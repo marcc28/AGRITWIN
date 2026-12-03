@@ -252,10 +252,11 @@ describe('SocialLoginButtons', () => {
   // Native platform
   // ---------------------------------------------------------------
 
-  it('does not exchange the ticket on native platforms', async () => {
+  it('completes the login on native platforms', async () => {
     setPlatform('ios');
 
     mockWebOAuthSuccess();
+    (exchangeGoogleLoginTicket as jest.Mock).mockResolvedValue(authResult);
 
     const { onLoadingChange } = renderComponent();
 
@@ -266,25 +267,37 @@ describe('SocialLoginButtons', () => {
     });
 
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
-    expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
-    expect(setAuth).not.toHaveBeenCalled();
-    expect(routeAfterAuth).not.toHaveBeenCalled();
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+    expect(setAuth).toHaveBeenCalledWith(
+      'joan',
+      'access-token',
+      'refresh-token',
+    );
+    expect(routeAfterAuth).toHaveBeenCalled();
   });
 
-  it('does not exchange the ticket on Android', async () => {
+  it('completes the login on Android', async () => {
     setPlatform('android');
 
     mockWebOAuthSuccess();
+    (exchangeGoogleLoginTicket as jest.Mock).mockResolvedValue(authResult);
 
-    renderComponent();
+    const { onLoadingChange } = renderComponent();
 
     fireEvent.press(screen.getByTestId('google-button'));
 
     await waitFor(() => {
-      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
+      expect(onLoadingChange).toHaveBeenLastCalledWith(false);
     });
 
-    expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+    expect(setAuth).toHaveBeenCalledWith(
+      'joan',
+      'access-token',
+      'refresh-token',
+    );
+    expect(routeAfterAuth).toHaveBeenCalled();
   });
 
   // ---------------------------------------------------------------

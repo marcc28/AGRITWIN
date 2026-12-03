@@ -94,7 +94,9 @@ def install_documentation(app: FastAPI) -> None:
         )
         # Explicit initialization passes ReDoc's supported nonce option through to
         # styled-components. The custom element would initialize without it.
-        html = re.sub(r"<redoc spec-url=\"[^\"]*\"></redoc>", '<div id="redoc"></div>', response.body.decode())
+        html = re.sub(
+            r"<redoc spec-url=\"[^\"]*\"></redoc>", '<div id="redoc"></div>', response.body.decode()
+        )
         init = (
             "Redoc.init("
             + json.dumps(root_path + app.openapi_url)

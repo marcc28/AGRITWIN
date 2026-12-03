@@ -50,21 +50,15 @@ async def test_checkout_routes_use_basket_or_requested_items():
     user = SimpleNamespace(id=uuid4())
     service = AsyncMock()
     service.create_checkout_session.return_value = {"url": "https://stripe.test"}
-    requested = CheckoutRequest(
-        items=[BasketItemCreate(productId=uuid4(), quantity="1.25")]
-    )
+    requested = CheckoutRequest(items=[BasketItemCreate(productId=uuid4(), quantity="1.25")])
 
     assert await payments.create_checkout_session(requested, user, service) == {
         "url": "https://stripe.test"
     }
-    service.create_checkout_session.assert_awaited_once_with(
-        user.id, requested.items
-    )
+    service.create_checkout_session.assert_awaited_once_with(user.id, requested.items)
 
     service.create_checkout_session.reset_mock()
-    assert await payments.checkout_basket(user, service) == {
-        "url": "https://stripe.test"
-    }
+    assert await payments.checkout_basket(user, service) == {"url": "https://stripe.test"}
     service.create_checkout_session.assert_awaited_once_with(
         user_id=user.id,
         requested_items=None,
@@ -78,9 +72,7 @@ async def test_payment_sheet_route_uses_authenticated_user():
     service = AsyncMock()
     service.create_payment_sheet.return_value = {"paymentIntent": "pi_secret"}
 
-    assert await payments.create_payment_sheet(user, service) == {
-        "paymentIntent": "pi_secret"
-    }
+    assert await payments.create_payment_sheet(user, service) == {"paymentIntent": "pi_secret"}
     service.create_payment_sheet.assert_awaited_once_with(user.id)
 
 

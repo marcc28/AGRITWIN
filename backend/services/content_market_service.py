@@ -10,7 +10,7 @@ from db.schema import BasketItem, ConteMercat, ProductManager
 class ConteMercatService:
     def __init__(self, session: AsyncSession):
         self._db = session
-    
+
     def _visibility_filter(self, user_id: UUID | None):
         # Els productes públics sempre són visibles.
         public_products = ConteMercat.is_hidden.is_(False)
@@ -25,7 +25,7 @@ class ConteMercatService:
         )
 
         return or_(public_products, own_hidden_products)
-    
+
     async def is_product_manager(self, user_id: UUID) -> bool:
         result = await self._db.execute(
             select(ProductManager.user_id).where(ProductManager.user_id == user_id).limit(1)
@@ -44,7 +44,7 @@ class ConteMercatService:
             .order_by(ConteMercat.id)
             .offset(offset)
             .limit(limit)
-    )
+        )
 
         return list(result.scalars().all())
 
@@ -62,7 +62,6 @@ class ConteMercatService:
 
         return result.scalar_one_or_none()
 
-
     async def get_conte_mercat_by_product(
         self,
         product: str,
@@ -77,19 +76,15 @@ class ConteMercatService:
 
         return list(result.scalars().all())
 
-
     async def count_content_market(
         self,
         user_id: UUID | None = None,
     ) -> int:
         result = await self._db.execute(
-            select(func.count())
-            .select_from(ConteMercat)
-            .where(self._visibility_filter(user_id))
+            select(func.count()).select_from(ConteMercat).where(self._visibility_filter(user_id))
         )
 
         return result.scalar_one()
-
 
     async def create_conte_mercat(
         self,
@@ -152,6 +147,7 @@ class ConteMercatService:
 
         await self._db.delete(conte_mercat)
         await self._db.commit()
+
     async def get_my_conte_mercat(
         self,
         user_id: UUID,
@@ -210,9 +206,7 @@ class ConteMercatService:
         if conte_mercat is None:
             return False
 
-        await self._db.execute(
-            delete(BasketItem).where(BasketItem.product_id == conte_mercat_id)
-        )
+        await self._db.execute(delete(BasketItem).where(BasketItem.product_id == conte_mercat_id))
         await self._db.delete(conte_mercat)
         await self._db.commit()
         return True

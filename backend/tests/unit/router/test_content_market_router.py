@@ -147,9 +147,7 @@ async def test_list_count_search_and_get_products(service):
     assert await content_market.get_conte_mercat(
         offset=10, limit=4, user=None, service=service
     ) == [product]
-    assert await content_market.count_content_market(
-        user=None, service=service
-    ) == {"total": 8}
+    assert await content_market.count_content_market(user=None, service=service) == {"total": 8}
     assert await content_market.search_conte_mercat(
         product="patata", user=None, service=service
     ) == [product]
@@ -160,13 +158,9 @@ async def test_list_count_search_and_get_products(service):
         is product
     )
 
-    service.list_conte_mercat.assert_awaited_once_with(
-        offset=10, limit=4, user_id=None
-    )
+    service.list_conte_mercat.assert_awaited_once_with(offset=10, limit=4, user_id=None)
     service.count_content_market.assert_awaited_once_with(user_id=None)
-    service.get_conte_mercat_by_product.assert_awaited_once_with(
-        "patata", user_id=None
-    )
+    service.get_conte_mercat_by_product.assert_awaited_once_with("patata", user_id=None)
 
 
 @pytest.mark.asyncio

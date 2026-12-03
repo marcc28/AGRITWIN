@@ -46,9 +46,7 @@ async def get_conte_mercat_service():
 async def get_conte_mercat(
     offset: int = 0,
     limit: int = 10,
-    language: Annotated[
-        str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
-    ] = "ca",
+    language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
     user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
@@ -59,6 +57,7 @@ async def get_conte_mercat(
     )
 
     return await _translate_products(products, language)
+
 
 async def _translate_products(products, language: str):
     """Translate market-facing names for this response without changing stored rows."""
@@ -119,6 +118,7 @@ async def count_content_market(
 
     return {"total": total}
 
+
 @router.get("/manager/status")
 async def product_manager_status(
     user=Depends(get_current_user),
@@ -132,9 +132,7 @@ async def product_manager_status(
 @router.get("/search", response_model=list[ConteMercatRead])
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
-    language: Annotated[
-        str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
-    ] = "ca",
+    language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
     user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
@@ -146,6 +144,7 @@ async def search_conte_mercat(
     )
 
     return await _translate_products(products, language)
+
 
 @router.get("/mine", response_model=list[ConteMercatRead])
 async def get_my_conte_mercat(
@@ -161,15 +160,14 @@ async def get_my_conte_mercat(
 
     return await service.get_my_conte_mercat(user.id)
 
+
 @router.get(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
 )
 async def get_conte_mercat_by_id(
     conte_mercat_id: UUID,
-    language: Annotated[
-        str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)
-    ] = "ca",
+    language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
     user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
@@ -186,6 +184,7 @@ async def get_conte_mercat_by_id(
     translated = await _translate_products([conte_mercat], language)
     return translated[0]
 
+
 @router.post(
     "",
     response_model=ConteMercatRead,
@@ -194,18 +193,10 @@ async def get_conte_mercat_by_id(
 async def create_conte_mercat(
     product: Annotated[str, Form(min_length=1, max_length=255)],
     price: Annotated[float, Form(gt=0)],
-    tecnical_name: Annotated[
-        str | None, Form(max_length=255)
-    ] = None,
-    price_per_kg: Annotated[
-        float | None, Form(gt=0)
-    ] = None,
-    left_units: Annotated[
-        int, Form(ge=0)
-    ] = 0,
-    is_hidden: Annotated[
-        bool, Form()
-    ] = False,
+    tecnical_name: Annotated[str | None, Form(max_length=255)] = None,
+    price_per_kg: Annotated[float | None, Form(gt=0)] = None,
+    left_units: Annotated[int, Form(ge=0)] = 0,
+    is_hidden: Annotated[bool, Form()] = False,
     image: UploadFile | None = File(None),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
@@ -286,25 +277,20 @@ async def create_conte_mercat(
     return conte_mercat
 
 
-
-
 @router.patch(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
 )
 async def update_conte_mercat(
     conte_mercat_id: UUID,
-
     product: str | None = Form(None),
     tecnical_name: str | None = Form(None),
     price: float | None = Form(None),
     price_per_kg: float | None = Form(None),
     left_units: int | None = Form(None),
     is_hidden: bool | None = Form(None),
-
     image: UploadFile | None = File(None),
     remove_image: bool = Form(False),
-
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
@@ -368,10 +354,7 @@ async def update_conte_mercat(
 
     # 4. Validar i pujar la imatge nova
     if image is not None:
-        if (
-            not image.content_type
-            or not image.content_type.startswith("image/")
-        ):
+        if not image.content_type or not image.content_type.startswith("image/"):
             raise HTTPException(
                 status_code=400,
                 detail="El fitxer ha de ser una imatge",

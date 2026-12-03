@@ -447,4 +447,3 @@ async def test_real_garden_keeps_its_ai_work_when_a_second_board_is_added(sessio
     assert (await session.scalars(select(GardenTask.title))).all() == ["Water the garden"]
     await session.refresh(field)
     assert field.ai_checked_at == NOW
-    

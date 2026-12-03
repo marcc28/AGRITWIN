@@ -1,5 +1,10 @@
 import React from 'react';
-import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  waitFor,
+} from '@testing-library/react-native';
 
 import ProductScreen from '../../../src/app/product/[id]';
 import { getMarketProduct } from '@/services/api_market';
@@ -9,6 +14,20 @@ let mockId: string | string[] = '1';
 
 jest.mock('@/services/api_market', () => ({
   getMarketProduct: jest.fn(),
+}));
+
+jest.mock('@/services/api_basket', () => ({
+  addBasketItem: jest.fn(),
+  beginBasketCountMutation: jest.fn(() => ({
+    commit: jest.fn(),
+    rollback: jest.fn(),
+  })),
+  deleteBasketItem: jest.fn(),
+  getBasket: jest.fn().mockResolvedValue({ items: [] }),
+}));
+
+jest.mock('@expo/vector-icons', () => ({
+  MaterialCommunityIcons: () => null,
 }));
 
 jest.mock('react-i18next', () => {
@@ -37,9 +56,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({
     id: mockId,
   }),
+  useFocusEffect: (callback: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(callback, [callback]),
 }));
 
-jest.mock('@/components/checkout-form', () => {
+jest.mock('@/components/checkout-form.native', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text } =
     jest.requireActual<typeof import('react-native')>('react-native');
@@ -217,7 +238,7 @@ describe('ProductScreen', () => {
     const screen = render(<ProductScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('Sense estoc')).toBeTruthy();
+      expect(screen.getAllByText('Sense estoc').length).toBeGreaterThan(0);
     });
 
     expect(screen.getByText('Actualment no disponible')).toBeTruthy();

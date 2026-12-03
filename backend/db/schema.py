@@ -221,6 +221,7 @@ class Anunce(Base):
         server_default=func.current_timestamp(),
     )
 
+
 class ConteMercat(Base):
     __tablename__ = "conte_mercat"
 
@@ -231,21 +232,13 @@ class ConteMercat(Base):
         server_default=text("gen_random_uuid()"),
     )
 
-    product: Mapped[str] = mapped_column(
-        String(255), nullable=False
-    )
+    product: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    tecnical_name: Mapped[str | None] = mapped_column(
-        String(255), nullable=True
-    )
+    tecnical_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
-    price: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2), nullable=False
-    )
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
-    price_per_kg: Mapped[Decimal | None] = mapped_column(
-        Numeric(10, 2), nullable=True
-    )
+    price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
 
     left_units: Mapped[int] = mapped_column(
         Integer,
@@ -261,9 +254,7 @@ class ConteMercat(Base):
         server_default=text("FALSE"),
     )
 
-    image_url: Mapped[str | None] = mapped_column(
-        String(10000), nullable=True
-    )
+    image_url: Mapped[str | None] = mapped_column(String(10000), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
@@ -283,6 +274,7 @@ class ConteMercat(Base):
         passive_deletes=True,
     )
 
+
 class ProductManager(Base):
     __tablename__ = "product_managers"
 
@@ -298,6 +290,7 @@ class ProductManager(Base):
         default=datetime.utcnow,
         server_default=func.current_timestamp(),
     )
+
 
 class Basket(Base):
     __tablename__ = "baskets"
@@ -328,7 +321,8 @@ class Basket(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    
+
+
 class BasketItem(Base):
     __tablename__ = "basket_items"
 
@@ -375,6 +369,8 @@ class BasketItem(Base):
     product: Mapped["ConteMercat"] = relationship(
         back_populates="basket_items",
     )
+
+
 class Field(Base):
     """A piece of land owned by a user."""
 

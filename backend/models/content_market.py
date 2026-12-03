@@ -26,6 +26,7 @@ class ConteMercatRead(BaseModel):
     created_at: datetime
     image_url: str | None = None
 
+
 class ConteMercatUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

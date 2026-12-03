@@ -169,9 +169,7 @@ async def test_update_basket_item_missing_row_rolls_back(payment_service, sessio
     session.execute.return_value = result
 
     with pytest.raises(HTTPException) as error:
-        await payment_service.update_basket_item(
-            uuid4(), uuid4(), BasketItemUpdate(quantity=1)
-        )
+        await payment_service.update_basket_item(uuid4(), uuid4(), BasketItemUpdate(quantity=1))
 
     assert error.value.status_code == 404
     session.rollback.assert_awaited_once()
@@ -179,9 +177,7 @@ async def test_update_basket_item_missing_row_rolls_back(payment_service, sessio
 
 
 @pytest.mark.asyncio
-async def test_remove_basket_item_commits_and_missing_row_rolls_back(
-    payment_service, session
-):
+async def test_remove_basket_item_commits_and_missing_row_rolls_back(payment_service, session):
     result = MagicMock()
     result.scalar_one_or_none.return_value = uuid4()
     session.execute.return_value = result
@@ -211,9 +207,7 @@ async def test_basket_reads_map_rows_and_count(payment_service, session):
 
 
 @pytest.mark.asyncio
-async def test_checkout_products_combines_duplicate_product_quantities(
-    payment_service, session
-):
+async def test_checkout_products_combines_duplicate_product_quantities(payment_service, session):
     product_id = uuid4()
     row = {
         "id": product_id,
@@ -238,9 +232,7 @@ async def test_checkout_products_combines_duplicate_product_quantities(
 
 
 @pytest.mark.asyncio
-async def test_checkout_products_rejects_missing_or_hidden_products(
-    payment_service, session
-):
+async def test_checkout_products_rejects_missing_or_hidden_products(payment_service, session):
     result = MagicMock()
     result.mappings.return_value.all.return_value = []
     session.execute.return_value = result
@@ -266,16 +258,14 @@ async def test_checkout_products_rejects_missing_or_hidden_products(
 
 
 @pytest.mark.asyncio
-async def test_payment_sheet_uses_basket_total_and_user_metadata(
-    payment_service, monkeypatch
-):
+async def test_payment_sheet_uses_basket_total_and_user_metadata(payment_service, monkeypatch):
     user_id = uuid4()
-    products = [
-        {"id": uuid4(), "product": "Tomata", "price": "2.50", "quantity": "2"}
-    ]
+    products = [{"id": uuid4(), "product": "Tomata", "price": "2.50", "quantity": "2"}]
     payment_service._get_products = AsyncMock(return_value=products)
     monkeypatch.setattr(stripe.Customer, "create", lambda **kwargs: SimpleNamespace(id="cus_1"))
-    monkeypatch.setattr(stripe.EphemeralKey, "create", lambda **kwargs: SimpleNamespace(secret="ek_1"))
+    monkeypatch.setattr(
+        stripe.EphemeralKey, "create", lambda **kwargs: SimpleNamespace(secret="ek_1")
+    )
     intent_calls = {}
 
     def create_intent(**kwargs):
@@ -316,9 +306,7 @@ async def test_checkout_session_passes_multiple_lines_and_basket_metadata(
         return SimpleNamespace(url="https://stripe.test/session")
 
     monkeypatch.setattr(stripe.checkout.Session, "create", create_session)
-    result = await payment_service.create_checkout_session(
-        user_id, clear_basket_on_success=True
-    )
+    result = await payment_service.create_checkout_session(user_id, clear_basket_on_success=True)
 
     assert result == {
         "url": "https://stripe.test/session",
@@ -335,9 +323,7 @@ async def test_checkout_session_passes_multiple_lines_and_basket_metadata(
 
 
 @pytest.mark.asyncio
-async def test_product_manager_and_clear_basket_use_user_scoped_queries(
-    payment_service, session
-):
+async def test_product_manager_and_clear_basket_use_user_scoped_queries(payment_service, session):
     result = MagicMock()
     result.scalar.return_value = True
     session.execute.return_value = result
@@ -353,6 +339,4 @@ def test_product_manager_model_and_basket_tables_are_registered():
     assert ProductManager.__tablename__ == "product_managers"
     assert Basket.__tablename__ == "baskets"
     assert BasketItem.__tablename__ == "basket_items"
-    assert {"product_managers", "baskets", "basket_items"}.issubset(
-        Base.metadata.tables
-    )
+    assert {"product_managers", "baskets", "basket_items"}.issubset(Base.metadata.tables)

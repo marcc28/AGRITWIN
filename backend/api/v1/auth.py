@@ -33,6 +33,7 @@ optional_oauth2_scheme = OAuth2PasswordBearer(
     auto_error=False,
 )
 
+
 @router.get("/")
 async def login_page(request: Request):
     return templates.TemplateResponse(request=request, name="login.html", context={})
@@ -190,6 +191,7 @@ async def get_optional_current_user(
             raise credentials_exception
 
         return user
+
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(

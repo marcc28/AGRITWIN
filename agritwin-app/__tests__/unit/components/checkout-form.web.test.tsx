@@ -3,6 +3,14 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import CheckoutForm from '@/components/checkout-form.web';
 
+jest.mock('@/services/auth', () => ({
+  getAuth: jest.fn().mockResolvedValue({ token: 'test-token' }),
+  authenticatedFetch: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => global.fetch(input, init),
+}));
+
 const mockFetch = jest.fn();
 const mockAlert = jest.fn();
 const mockAssign = jest.fn();
@@ -36,7 +44,10 @@ describe('CheckoutForm web (Stripe Hosted Checkout)', () => {
       'https://api.example.com/api/v1/payments/checkout-session',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ productId: '42', quantity: 2 }),
+        headers: expect.objectContaining({
+          Authorization: 'Bearer test-token',
+        }),
+        body: JSON.stringify({ items: [{ productId: '42', quantity: 2 }] }),
       }),
     );
     expect(mockAlert).not.toHaveBeenCalled();
