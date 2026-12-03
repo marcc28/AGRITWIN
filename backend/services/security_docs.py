@@ -19,9 +19,9 @@ ASSET_URL = "/docs-assets"
 SWAGGER_VERSION = "5.35.1"
 REDOC_VERSION = "2.5.3"
 ASSET_INTEGRITY = {
-    "swagger-ui-5.35.1/swagger-ui-bundle.js": "sha384-uZg/ADIFfJvLkYY4W+3JkXoNMqk33LO8ObCZXB+coESgIQIlpnn5ue28+YUI9qUL",
-    "swagger-ui-5.35.1/swagger-ui.css": "sha384-oo5JO/u6Jo0ebN0JUXo3BDV2KHTvnW1ePsqcf941xL8j0lhNcGlKeMZ49PE7kj3v",
-    "redoc-2.5.3/redoc.standalone.js": "sha384-VVxemkN/HWVpeLdqyV4zFEq6pFePMgQLUtjbzsADhM+iorO9gV7ENbl8PVrTZxIU",
+    "swagger-ui-5.35.1/swagger-ui-bundle.js": "sha384-J5eKRXKO1KzUTPkO0GRmGH2WEYUg6SSZlufilxvTwI6nmhLumjNWFMby3QQnyobZ",
+    "swagger-ui-5.35.1/swagger-ui.css": "sha384-WlYgdmXYOOBWL5apwjDEZwN+U3HmXSSu5R6V5aGxEcf7z+KuRNwBhoxKVN1i3D5I",
+    "redoc-2.5.3/redoc.standalone.js": "sha384-xiEssMQFSpSfLbzRZCGfxxIM5QDb2DTrU6vyoZdp2sV1L6pmOMy6MpTtUoLbpC96",
 }
 
 
