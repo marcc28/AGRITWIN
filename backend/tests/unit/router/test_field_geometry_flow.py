@@ -28,6 +28,49 @@ PAYLOAD = {
 }
 
 
+async def test_sections_planting_and_photo_round_trip(field_flow):
+    client, _, _ = field_flow
+    section = [
+        {"lat": 0.0001, "lon": 0.0001},
+        {"lat": 0.0001, "lon": 0.0002},
+        {"lat": 0.0002, "lon": 0.0002},
+        {"lat": 0.0002, "lon": 0.0001},
+    ]
+    photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLsnAAAAABJRU5ErkJggg=="
+    body = {
+        **PAYLOAD,
+        "excluded_zones": [],
+        "sections": [{"name": "Zone 1", "points": section}],
+        "planting_history": [
+            {"crop": "Tomato", "period": "current", "section": "Zone 1"},
+            {"crop": "Lettuce", "period": "current", "section": "Zone 1"},
+            {"crop": "Wheat", "period": "last-year", "section": "Zone 1"},
+        ],
+        "photo_data": photo,
+    }
+    created = await client.post("/api/v1/fields", json=body)
+    assert created.status_code == 200, created.text
+    field_id = created.json()["id"]
+    saved = (await client.get(f"/api/v1/fields/{field_id}")).json()
+    assert saved["sections"] == body["sections"]
+    assert saved["planting_history"] == body["planting_history"]
+    assert saved["photo_data"] == photo
+    duplicate_names = await client.put(
+        f"/api/v1/fields/{field_id}",
+        json={**body, "sections": [body["sections"][0], body["sections"][0]]},
+    )
+    assert duplicate_names.status_code == 400
+    invalid = await client.put(
+        f"/api/v1/fields/{field_id}", json={**body, "photo_data": "data:image/jpeg;base64,SGVsbG8="}
+    )
+    assert invalid.status_code == 400
+    removed = await client.put(f"/api/v1/fields/{field_id}", json={**body, "photo_data": None})
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["photo_data"] is None
+    assert (await client.delete(f"/api/v1/fields/{field_id}")).status_code == 200
+    assert (await client.get(f"/api/v1/fields/{field_id}")).status_code == 404
+
+
 @pytest_asyncio.fixture
 async def field_flow(monkeypatch):
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)

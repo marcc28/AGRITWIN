@@ -144,6 +144,9 @@ CREATE TABLE fields (
     size_m2 NUMERIC(10, 2),
     boundary JSONB,
     excluded_zones JSONB,
+    sections JSONB NOT NULL DEFAULT '[]'::jsonb,
+    planting_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    photo_data TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_fields_user

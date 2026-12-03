@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Platform, Text, View, Pressable, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { defaultPhotoIndex } from '../constants/gardenPhotos';
@@ -23,6 +23,8 @@ import { FieldOptionChips } from '../components/FieldOptionChips';
 import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
+import { FieldSectionPicker } from '../components/FieldSectionPicker';
+import { PlantingHistoryEditor } from '../components/PlantingHistoryEditor';
 import { FieldDevicesSection } from '../components/FieldDevicesSection';
 import type { MapPoint } from '../components/field-location/types';
 import {
@@ -40,6 +42,10 @@ import { setFieldPhotoIndex } from '../services/fieldPhoto';
 import { loadGardenPickerFields } from '../services/gardenPicker';
 import { styles } from '../styles/create-field.styles';
 import { Colors } from '../constants/theme';
+import {
+  plantingHistoryFromDrafts,
+  type PlantingDraft,
+} from '../utils/plantingHistory';
 
 function createSubmitLabel(
   saving: boolean,
@@ -88,8 +94,17 @@ export default function CreateFieldScreen() {
   const [areaUnit, setAreaUnit] = useState<AreaUnit>('m2');
   const [boundary, setBoundary] = useState<MapPoint[] | null>(null);
   const [excludedZones, setExcludedZones] = useState<MapPoint[][]>([]);
+  const [sections, setSections] = useState<
+    { name: string; points: MapPoint[] }[]
+  >([]);
+  const [sectionOpen, setSectionOpen] = useState(false);
+  const [sectionIndex, setSectionIndex] = useState<number | null>(null);
+  const [plantingDrafts, setPlantingDrafts] = useState<PlantingDraft[]>([
+    { id: 1, crop: '', period: 'current', sections: null },
+  ]);
   const [boundaryOpen, setBoundaryOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(defaultPhotoIndex(0));
+  const [photoData, setPhotoData] = useState<string | null>(null);
   const [lat, setLat] = useState<number | null>(null);
   const [lon, setLon] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -219,21 +234,25 @@ export default function CreateFieldScreen() {
         field_type: fieldType || null,
         soil_type: soilType || null,
         size_m2: parsedSize,
+        photo_data: photoData,
+        sections,
+        planting_history: plantingHistoryFromDrafts(
+          plantingDrafts,
+          sections.map((section) => section.name),
+        ),
         ...(boundary ? { boundary, excluded_zones: excludedZones } : {}),
       });
-      await setFieldPhotoIndex(created.id, photoIndex);
       await setCurrentField({ id: created.id, name: created.name });
       if (fromSelection) {
         await loadGardenPickerFields(true);
       }
       // Where the user ends up when they finish (or skip) adding devices.
-      const destination =
-        fromProfile && !fromSelection ? 'field-detail' : 'home';
+      const destination = 'field-detail';
       if (addDevices) {
         router.replace({
-          pathname: '/add-device',
+          pathname: '/connect-device',
           params: { id: String(created.id), from: destination },
-        });
+        } as unknown as Href);
         return;
       }
       if (destination === 'field-detail') {
@@ -243,7 +262,10 @@ export default function CreateFieldScreen() {
         });
         return;
       }
-      router.replace('/app/home');
+      router.replace({
+        pathname: '/field-detail',
+        params: { id: String(created.id) },
+      });
     } catch (error) {
       if (isAuthError(error)) {
         await clearAuth();
@@ -263,12 +285,16 @@ export default function CreateFieldScreen() {
   return (
     <View style={styles.screen}>
       <FieldFormSteps
-        steps={['details', 'location', 'characteristics', 'devices'].map(
-          (key) => ({
-            title: t(`settings.fieldForm.steps.${key}.title`),
-            hint: t(`settings.fieldForm.steps.${key}.hint`),
-          }),
-        )}
+        steps={[
+          'details',
+          'location',
+          'characteristics',
+          'crops',
+          'devices',
+        ].map((key) => ({
+          title: t(`settings.fieldForm.steps.${key}.title`),
+          hint: t(`settings.fieldForm.steps.${key}.hint`),
+        }))}
         currentStep={step}
         onStepChange={navigateStep}
         disabled={saving || locating}
@@ -332,8 +358,9 @@ export default function CreateFieldScreen() {
         {step === 0 ? (
           <View style={styles.card}>
             <GardenPhotoPicker
-              photoIndex={photoIndex}
-              onChange={setPhotoIndex}
+              photoData={photoData}
+              onChange={setPhotoData}
+              onError={setErrorMessage}
               disabled={saving}
               photoStyle={styles.hero}
             />
@@ -464,6 +491,52 @@ export default function CreateFieldScreen() {
                   </Pressable>
                   {boundary ? (
                     <>
+                      <Text style={styles.boundaryTitle}>
+                        {t('settings.fieldExtras.zones')}
+                      </Text>
+                      {sections.map((section, index) => (
+                        <View key={index} style={styles.chipRow}>
+                          <Pressable
+                            accessibilityRole="button"
+                            style={styles.boundaryButton}
+                            onPress={() => {
+                              setSectionIndex(index);
+                              setSectionOpen(true);
+                            }}
+                          >
+                            <Text>
+                              {t('settings.fieldExtras.editZone', {
+                                name: section.name,
+                              })}
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            style={styles.boundaryButton}
+                            onPress={() =>
+                              setSections(
+                                sections.filter((_, i) => i !== index),
+                              )
+                            }
+                          >
+                            <Text>
+                              {t('settings.fieldExtras.deleteZone', {
+                                name: section.name,
+                              })}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      ))}
+                      <Pressable
+                        accessibilityRole="button"
+                        style={styles.boundaryButton}
+                        onPress={() => {
+                          setSectionIndex(null);
+                          setSectionOpen(true);
+                        }}
+                      >
+                        <Text>{t('settings.fieldExtras.addZone')}</Text>
+                      </Pressable>
                       <Text style={styles.coords}>
                         {t('settings.createField.boundary.corners', {
                           count: boundary.length,
@@ -527,6 +600,16 @@ export default function CreateFieldScreen() {
           </View>
         ) : null}
         {step === 3 ? (
+          <View style={styles.card}>
+            <PlantingHistoryEditor
+              drafts={plantingDrafts}
+              onChange={setPlantingDrafts}
+              sectionNames={sections.map((section) => section.name)}
+              disabled={saving}
+            />
+          </View>
+        ) : null}
+        {step === 4 ? (
           <>
             <View style={styles.card}>
               <FieldDevicesSection
@@ -583,6 +666,7 @@ export default function CreateFieldScreen() {
           initialPoint={lat != null && lon != null ? { lat, lon } : null}
           initialBoundary={boundary ?? []}
           initialExcludedZones={excludedZones}
+          sections={sections.map((section) => section.points)}
           unit={areaUnit}
           onCancel={() => setBoundaryOpen(false)}
           onConfirm={(points, zones) => {
@@ -592,6 +676,18 @@ export default function CreateFieldScreen() {
             setSizeValue(displayArea(geometry.areaM2, areaUnit));
             void applyMapLocation(geometry.center);
           }}
+        />
+      ) : null}
+      {sectionOpen ? (
+        <FieldSectionPicker
+          point={lat != null && lon != null ? { lat, lon } : null}
+          sectionIndex={sectionIndex}
+          sections={sections}
+          boundary={boundary ?? []}
+          excludedZones={excludedZones}
+          unit={areaUnit}
+          onCancel={() => setSectionOpen(false)}
+          onChange={setSections}
         />
       ) : null}
     </View>

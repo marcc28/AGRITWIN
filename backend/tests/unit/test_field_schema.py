@@ -31,5 +31,8 @@ def test_field_to_dict_serializes_optional_values_and_size():
         "size_m2": 12.5,
         "boundary": None,
         "excluded_zones": [],
+        "sections": [],
+        "planting_history": [],
+        "photo_data": None,
         "created_at": None,
     }

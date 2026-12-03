@@ -37,6 +37,8 @@ import { FieldOptionChips } from '../components/FieldOptionChips';
 import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
+import { FieldSectionPicker } from '../components/FieldSectionPicker';
+import MapCanvas from '../components/field-location/MapCanvas';
 import type { MapPoint } from '../components/field-location/types';
 import {
   AREA_UNITS,
@@ -47,28 +49,9 @@ import {
   type AreaUnit,
 } from '../utils/fieldGeometry';
 import { styles as areaStyles } from '../styles/create-field.styles';
-import { FieldCropForm } from '../components/FieldCropForm';
-
-import {
-  createFieldCrop,
-  deleteFieldCrop,
-  type FieldCrop,
-} from '../services/api_fieldCrops';
-import {
-  createFieldCropDraft,
-  validateFieldCropDates,
-} from '../utils/fieldCropDraft';
-
-import type { Crop } from '../services/api_crops';
-import {
-  cropCatalogPageQuery,
-  fieldCropsQuery,
-  fieldDetailQuery,
-} from '../services/queries';
+import { fieldDetailQuery } from '../services/queries';
 import { useCachedQuery } from '../hooks/use-cached-query';
-import { queryClient } from '../services/queryClient';
 
-const CROP_PAGE_SIZE = 50;
 /** The form reuses garden data loaded less than this long ago. */
 const FORM_DATA_MAX_AGE_MS = 15 * 1000;
 
@@ -76,15 +59,10 @@ export default function EditFieldScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{
     id: string | string[];
-    addCrop?: string | string[];
     from?: string | string[];
   }>();
   const fieldId = parseId(params.id);
-  const addCropParam = Array.isArray(params.addCrop)
-    ? params.addCrop[0]
-    : params.addCrop;
-
-  const [step, setStep] = useState(addCropParam === 'true' ? 3 : 0);
+  const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [fieldType, setFieldType] = useState<string>('');
@@ -93,6 +71,14 @@ export default function EditFieldScreen() {
   const [areaUnit, setAreaUnit] = useState<AreaUnit>('m2');
   const [boundary, setBoundary] = useState<MapPoint[] | null>(null);
   const [excludedZones, setExcludedZones] = useState<MapPoint[][]>([]);
+  const [sections, setSections] = useState<
+    { name: string; points: MapPoint[] }[]
+  >([]);
+  const [plantingHistory, setPlantingHistory] = useState<
+    { crop: string; period: string; section: string | null }[]
+  >([]);
+  const [sectionOpen, setSectionOpen] = useState(false);
+  const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [boundaryChanged, setBoundaryChanged] = useState(false);
   const [point, setPoint] = useState<MapPoint | null>(null);
   const [geometryPicker, setGeometryPicker] = useState<
@@ -100,6 +86,8 @@ export default function EditFieldScreen() {
   >(null);
   const [locating, setLocating] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(defaultPhotoIndex(fieldId));
+  const [photoData, setPhotoData] = useState<string | null>(null);
+  const [photoChanged, setPhotoChanged] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -143,24 +131,6 @@ export default function EditFieldScreen() {
   }
 
   const [existingDevices, setExistingDevices] = useState<FieldDevice[]>([]);
-  const [existingCrops, setExistingCrops] = useState<FieldCrop[]>([]);
-  const [selectedCropId, setSelectedCropId] = useState('');
-  const [availableCrops, setAvailableCrops] = useState<Crop[]>([]);
-  const [cropOffset, setCropOffset] = useState(0);
-  const [cropPage, setCropPage] = useState(0);
-  const [hasMoreCrops, setHasMoreCrops] = useState(true);
-  const [loadingCrops, setLoadingCrops] = useState(true);
-  const [cropSelectorOpen, setCropSelectorOpen] = useState(false);
-  const [selectedCropName, setSelectedCropName] = useState('');
-  const cropPageLoading = useRef(false);
-  const [addingCrop, setAddingCrop] = useState(false);
-  const [removingCropIds, setRemovingCropIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [showCropForm, setShowCropForm] = useState(addCropParam === 'true');
-  const [plantedAt, setPlantedAt] = useState('');
-  const [expectedHarvestAt, setExpectedHarvestAt] = useState('');
-  const [cropNotes, setCropNotes] = useState('');
 
   function goBack() {
     if (params.from === 'field-selection') {
@@ -173,7 +143,6 @@ export default function EditFieldScreen() {
     });
   }
   const validFieldId = Number.isFinite(fieldId);
-  const [relatedFieldId, setRelatedFieldId] = useState<number | null>(null);
   const initializedFieldId = useRef<number | null>(null);
   const activeFieldId = useRef(fieldId);
   activeFieldId.current = fieldId;
@@ -183,18 +152,11 @@ export default function EditFieldScreen() {
     staleTime: FORM_DATA_MAX_AGE_MS,
     enabled: validFieldId,
   });
-  const cropsRequest = useCachedQuery({
-    ...fieldCropsQuery(fieldId),
-    staleTime: FORM_DATA_MAX_AGE_MS,
-    enabled: validFieldId && relatedFieldId === fieldId,
-  });
-  const catalogRequest = useCachedQuery({
-    ...cropCatalogPageQuery(0, CROP_PAGE_SIZE),
-    enabled: validFieldId && relatedFieldId === fieldId,
-  });
-  const loadError = [fieldRequest, cropsRequest, catalogRequest].find(
-    (request) => request.error && (!request.data || isAuthError(request.error)),
-  )?.error;
+  const loadError =
+    fieldRequest.error &&
+    (!fieldRequest.data || isAuthError(fieldRequest.error))
+      ? fieldRequest.error
+      : null;
   const { refetch: refetchField } = fieldRequest;
 
   useEffect(() => {
@@ -223,6 +185,10 @@ export default function EditFieldScreen() {
     setSizeValue(field.size_m2 != null ? String(field.size_m2) : '');
     setBoundary(field.boundary ?? null);
     setExcludedZones(field.excluded_zones ?? []);
+    setSections(field.sections ?? []);
+    setPlantingHistory(field.planting_history ?? []);
+    setPhotoData(field.photo_data ?? null);
+    setPhotoChanged(false);
     setAreaUnit('m2');
     setBoundaryChanged(false);
     setPoint(
@@ -239,7 +205,7 @@ export default function EditFieldScreen() {
         if (!auth?.token)
           throw new Error('No s’ha trobat el token d’autenticació');
         setPhotoIndex(photo);
-        setRelatedFieldId(fieldId);
+        setLoading(false);
       } catch (error) {
         if (!mounted.current || activeFieldId.current !== fieldId) return;
         if (isAuthError(error)) {
@@ -252,7 +218,6 @@ export default function EditFieldScreen() {
             ? error.message
             : t('settings.errors.loadGarden'),
         );
-        setLoadingCrops(false);
         setLoading(false);
       }
     }
@@ -264,17 +229,6 @@ export default function EditFieldScreen() {
   }, [fieldRequest.data]);
 
   useEffect(() => {
-    if (cropsRequest.data) setExistingCrops(cropsRequest.data);
-  }, [cropsRequest.data]);
-
-  useEffect(() => {
-    if (!catalogRequest.data || cropPage !== 0) return;
-    setAvailableCrops(catalogRequest.data);
-    setCropOffset(catalogRequest.data.length);
-    setHasMoreCrops(catalogRequest.data.length === CROP_PAGE_SIZE);
-  }, [catalogRequest.data, cropPage]);
-
-  useEffect(() => {
     const error = loadError;
     if (error) {
       setErrorMessage(
@@ -282,7 +236,6 @@ export default function EditFieldScreen() {
           ? error.message
           : t('settings.errors.loadGarden'),
       );
-      setLoadingCrops(false);
       setLoading(false);
       if (isAuthError(error)) {
         async function returnToLogin() {
@@ -293,49 +246,7 @@ export default function EditFieldScreen() {
       }
       return;
     }
-    if (
-      relatedFieldId === fieldId &&
-      cropsRequest.isSuccess &&
-      catalogRequest.isSuccess
-    ) {
-      setLoadingCrops(false);
-      setLoading(false);
-    }
-  }, [
-    loadError,
-    relatedFieldId,
-    fieldId,
-    cropsRequest.isSuccess,
-    catalogRequest.isSuccess,
-    t,
-  ]);
-
-  async function loadNextCropPage() {
-    if (cropPageLoading.current || loadingCrops || !hasMoreCrops) return;
-
-    cropPageLoading.current = true;
-    setLoadingCrops(true);
-    try {
-      const auth = await getAuth();
-      if (!auth?.token) throw new Error('No s’ha trobat el token');
-
-      const nextPage = await queryClient.query(
-        cropCatalogPageQuery(cropOffset, CROP_PAGE_SIZE),
-      );
-      setAvailableCrops(nextPage);
-      setCropOffset((offset) => offset + nextPage.length);
-      setCropPage((page) => page + 1);
-      setHasMoreCrops(nextPage.length === CROP_PAGE_SIZE);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : t('settings.errors.loadCrops'),
-      );
-      setHasMoreCrops(false);
-    } finally {
-      cropPageLoading.current = false;
-      setLoadingCrops(false);
-    }
-  }
+  }, [loadError, t]);
 
   // Coming back from "Add device" the list shows the new boards. The first
   // time the screen opens, the load above already has them.
@@ -388,6 +299,7 @@ export default function EditFieldScreen() {
   function removeBoundary() {
     setBoundary(null);
     setExcludedZones([]);
+    setSections([]);
     setBoundaryChanged(true);
     setSizeValue('');
   }
@@ -442,13 +354,15 @@ export default function EditFieldScreen() {
         field_type: fieldType || null,
         soil_type: soilType || null,
         size_m2: parsedSize,
+        sections,
+        planting_history: plantingHistory,
+        ...(photoChanged ? { photo_data: photoData } : {}),
         ...(boundary
           ? { boundary, excluded_zones: excludedZones }
           : boundaryChanged
             ? { boundary: null, excluded_zones: [] }
             : {}),
       });
-      await setFieldPhotoIndex(fieldId, photoIndex);
       const current = await getCurrentField();
       if (current?.id === fieldId) {
         await setCurrentField({ id: fieldId, name: trimmedName });
@@ -465,109 +379,6 @@ export default function EditFieldScreen() {
     }
   }
 
-  async function handleAddCrop() {
-    const dateError = validateFieldCropDates(plantedAt, expectedHarvestAt);
-    if (dateError) {
-      setErrorMessage(t(`settings.manageCrops.errors.${dateError}`));
-      return;
-    }
-
-    const tempId = `temp-${Date.now()}`;
-    const cropData = createFieldCropDraft(fieldId, {
-      cropId: selectedCropId,
-      plantedAt,
-      expectedHarvestAt,
-      notes: cropNotes,
-    });
-
-    try {
-      setAddingCrop(true);
-      setErrorMessage('');
-
-      setExistingCrops((current) => [
-        ...current,
-        {
-          id: tempId,
-          ...cropData,
-          crop_name: selectedCropName,
-          field_name: name,
-        },
-      ]);
-
-      const auth = await getAuth();
-
-      if (!auth?.token) {
-        throw new Error('No s’ha trobat el token');
-      }
-
-      const newCrop = await createFieldCrop(cropData, auth.token);
-
-      setExistingCrops((current) =>
-        current.map((crop) => (String(crop.id) === tempId ? newCrop : crop)),
-      );
-      setSelectedCropId('');
-      setSelectedCropName('');
-      setPlantedAt('');
-      setExpectedHarvestAt('');
-      setCropNotes('');
-      setShowCropForm(false);
-    } catch (error) {
-      setExistingCrops((current) =>
-        current.filter((crop) => String(crop.id) !== tempId),
-      );
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : t('settings.manageCrops.errors.addFailed'),
-      );
-    } finally {
-      setAddingCrop(false);
-    }
-  }
-  async function handleRemoveCrop(cropId: string | number) {
-    const cropKey = String(cropId);
-    const cropIndex = existingCrops.findIndex(
-      (crop) => String(crop.id) === cropKey,
-    );
-    const removedCrop = existingCrops[cropIndex];
-    if (!removedCrop) return;
-
-    setRemovingCropIds((current) => new Set(current).add(cropKey));
-    setErrorMessage('');
-    setExistingCrops((current) =>
-      current.filter((crop) => String(crop.id) !== cropKey),
-    );
-
-    try {
-      const auth = await getAuth();
-
-      if (!auth?.token) {
-        throw new Error('No s’ha trobat el token');
-      }
-
-      await deleteFieldCrop(cropId, auth.token);
-    } catch (error) {
-      setExistingCrops((current) => {
-        if (current.some((crop) => String(crop.id) === cropKey)) {
-          return current;
-        }
-        const restored = [...current];
-        restored.splice(Math.min(cropIndex, restored.length), 0, removedCrop);
-        return restored;
-      });
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : t('settings.manageCrops.errors.removeFailed'),
-      );
-    } finally {
-      setRemovingCropIds((current) => {
-        const next = new Set(current);
-        next.delete(cropKey);
-        return next;
-      });
-    }
-  }
   return (
     <View style={styles.screen}>
       <FieldFormSteps
@@ -575,15 +386,21 @@ export default function EditFieldScreen() {
           'details',
           'location',
           'characteristics',
-          'crops',
+          'zones',
           'devices',
         ].map((key) => ({
-          title: t(`settings.fieldForm.steps.${key}.title`),
-          hint: t(`settings.fieldForm.steps.${key}.hint`),
+          title:
+            key === 'zones'
+              ? t('settings.fieldExtras.zones')
+              : t(`settings.fieldForm.steps.${key}.title`),
+          hint:
+            key === 'zones'
+              ? t('settings.fieldExtras.zoneEditorHint')
+              : t(`settings.fieldForm.steps.${key}.hint`),
         }))}
         currentStep={step}
         onStepChange={navigateStep}
-        disabled={saving || loading || locating || addingCrop}
+        disabled={saving || loading || locating}
         header={
           <>
             <Pressable
@@ -633,8 +450,12 @@ export default function EditFieldScreen() {
               <View style={styles.card}>
                 <Text style={styles.label}>{t('settings.photo')}</Text>
                 <GardenPhotoPicker
-                  photoIndex={photoIndex}
-                  onChange={setPhotoIndex}
+                  photoData={photoData}
+                  onChange={(data) => {
+                    setPhotoData(data);
+                    setPhotoChanged(true);
+                  }}
+                  onError={setErrorMessage}
                   disabled={saving}
                   photoStyle={styles.photo}
                 />
@@ -827,83 +648,104 @@ export default function EditFieldScreen() {
             ) : null}
             {step === 3 ? (
               <View style={styles.card}>
-                <View style={styles.cropSection}>
-                  <Text style={styles.cropSectionTitle}>
-                    {t('settings.manageCrops.title')}
-                  </Text>
-                  <Text style={styles.cropSectionHint}>
-                    {t('settings.manageCrops.hint')}
-                  </Text>
-
-                  {existingCrops.map((fieldCrop) => {
-                    const crop = availableCrops.find(
-                      (item) => String(item.id) === String(fieldCrop.crop_id),
-                    );
-
-                    return (
-                      <View key={String(fieldCrop.id)} style={styles.cropRow}>
-                        <Text style={styles.cropName}>
-                          {fieldCrop.crop_name ??
-                            crop?.name ??
-                            t('fieldCrops.crop', { id: fieldCrop.crop_id })}
-                        </Text>
-
+                <Text style={styles.label}>
+                  {t('settings.fieldExtras.zones')}
+                </Text>
+                <Text style={areaStyles.coordsHint}>
+                  {t('settings.fieldExtras.zoneEditorHint')}
+                </Text>
+                {boundary ? (
+                  <>
+                    <View
+                      style={{ height: 320, width: '100%', marginVertical: 12 }}
+                    >
+                      <MapCanvas
+                        point={point}
+                        onSelect={() => undefined}
+                        boundary={boundary}
+                        excludedZones={excludedZones}
+                        sections={sections.map((section) => section.points)}
+                        onBoundaryChange={() => undefined}
+                        readOnly
+                      />
+                    </View>
+                    <Text style={areaStyles.coordsHint}>
+                      {t('settings.fieldZonePreview.legend')}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      style={areaStyles.boundaryButton}
+                      onPress={() => setGeometryPicker('view')}
+                      disabled={saving || locating}
+                    >
+                      <Text style={areaStyles.boundaryTitle}>
+                        {t('settings.createField.boundary.view')}
+                      </Text>
+                    </Pressable>
+                    {sections.map((section, index) => (
+                      <View key={section.name} style={areaStyles.chipRow}>
                         <Pressable
-                          onPress={() => void handleRemoveCrop(fieldCrop.id)}
-                          disabled={
-                            saving ||
-                            addingCrop ||
-                            removingCropIds.has(String(fieldCrop.id))
-                          }
-                          accessibilityLabel={t(
-                            'settings.manageCrops.removeCrop',
-                            {
-                              crop:
-                                crop?.name ?? t('settings.fieldDetail.crops'),
-                            },
-                          )}
-                          hitSlop={8}
+                          accessibilityRole="button"
+                          style={areaStyles.boundaryButton}
+                          onPress={() => {
+                            setSectionIndex(index);
+                            setSectionOpen(true);
+                          }}
+                          disabled={saving || locating}
                         >
-                          <Ionicons
-                            name="trash-outline"
-                            size={20}
-                            color="#D9534F"
-                          />
+                          <Text style={areaStyles.boundaryTitle}>
+                            {t('settings.fieldExtras.editZone', {
+                              name: section.name,
+                            })}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          style={areaStyles.boundaryButton}
+                          onPress={() =>
+                            setSections(sections.filter((_, i) => i !== index))
+                          }
+                          disabled={saving || locating}
+                        >
+                          <Text style={areaStyles.boundaryTitle}>
+                            {t('settings.fieldExtras.deleteZone', {
+                              name: section.name,
+                            })}
+                          </Text>
                         </Pressable>
                       </View>
-                    );
-                  })}
-
-                  <FieldCropForm
-                    styles={styles}
-                    availableCrops={availableCrops}
-                    existingCrops={existingCrops}
-                    loadingCrops={loadingCrops}
-                    saving={saving}
-                    addingCrop={addingCrop}
-                    showCropForm={showCropForm}
-                    setShowCropForm={setShowCropForm}
-                    cropSelectorOpen={cropSelectorOpen}
-                    setCropSelectorOpen={setCropSelectorOpen}
-                    selectedCropId={selectedCropId}
-                    setSelectedCropId={setSelectedCropId}
-                    selectedCropName={selectedCropName}
-                    setSelectedCropName={setSelectedCropName}
-                    plantedAt={plantedAt}
-                    setPlantedAt={setPlantedAt}
-                    expectedHarvestAt={expectedHarvestAt}
-                    setExpectedHarvestAt={setExpectedHarvestAt}
-                    cropNotes={cropNotes}
-                    setCropNotes={setCropNotes}
-                    onLoadMore={() => void loadNextCropPage()}
-                    onAdd={() => void handleAddCrop()}
-                    onShowCropForm={() => {
-                      setErrorMessage('');
-                      setShowCropForm(true);
-                    }}
-                    cropPageKey={cropPage}
-                  />
-                </View>
+                    ))}
+                    <Pressable
+                      accessibilityRole="button"
+                      style={areaStyles.boundaryButton}
+                      onPress={() => {
+                        setSectionIndex(null);
+                        setSectionOpen(true);
+                      }}
+                      disabled={saving || locating}
+                    >
+                      <Text style={areaStyles.boundaryTitle}>
+                        {t('settings.fieldExtras.addZone')}
+                      </Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <>
+                    <Text style={areaStyles.coordsHint}>
+                      {t('settings.createField.boundary.noBoundary')}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      style={areaStyles.boundaryButton}
+                      onPress={() => setGeometryPicker('redraw')}
+                      disabled={saving || locating}
+                    >
+                      <Text style={areaStyles.boundaryTitle}>
+                        {t('settings.createField.boundary.draw')}
+                      </Text>
+                    </Pressable>
+                  </>
+                )}
               </View>
             ) : null}
             {step === 4 ? (
@@ -938,12 +780,25 @@ export default function EditFieldScreen() {
           initialExcludedZones={
             geometryPicker === 'redraw' ? [] : excludedZones
           }
+          sections={sections.map((section) => section.points)}
           unit={areaUnit}
           readOnly={geometryPicker === 'view'}
           onCancel={() => setGeometryPicker(null)}
           onConfirm={(points, zones) => {
             void applyGeometry(points, zones);
           }}
+        />
+      ) : null}
+      {sectionOpen ? (
+        <FieldSectionPicker
+          point={point}
+          sectionIndex={sectionIndex}
+          sections={sections}
+          boundary={boundary ?? []}
+          excludedZones={excludedZones}
+          unit={areaUnit}
+          onCancel={() => setSectionOpen(false)}
+          onChange={setSections}
         />
       ) : null}
     </View>

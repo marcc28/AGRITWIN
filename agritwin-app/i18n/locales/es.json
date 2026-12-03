@@ -394,6 +394,44 @@
         "removeFailed": "Error al eliminar el cultivo"
       }
     },
+    "fieldExtras": {
+      "camera": "Tomar foto",
+      "gallery": "Elegir de la galería",
+      "removePhoto": "Eliminar foto",
+      "photoPermission": "Se necesita permiso para acceder a las fotos.",
+      "invalidPhoto": "Selecciona una imagen JPEG, PNG o WebP válida.",
+      "largePhoto": "La imagen debe ocupar menos de 5 MB.",
+      "zones": "Zonas del campo",
+      "addZone": "Añadir zona en el mapa",
+      "editZone": "Editar {{name}}",
+      "deleteZone": "Eliminar {{name}}",
+      "zoneName": "Zona {{number}}",
+      "plantingQuestion": "¿Qué tienes plantado ahora o durante el último año? (opcional)",
+      "current": "Actualmente",
+      "currentCrop": "Cultivo actual",
+      "currentZone": "Zona del cultivo actual",
+      "lastYear": "Durante el último año",
+      "lastCrop": "Cultivo anterior",
+      "lastZone": "Zona del cultivo anterior",
+      "wholeField": "Todo el campo",
+      "zoneEditorHint": "El contorno verde y las zonas excluidas rojas permanecen fijos. Marca los puntos de la zona en azul.",
+      "zoneArea": "Superficie de la zona: {{area}} {{unit}}"
+    },
+    "fieldZonePreview": {
+      "legend": "Verde: límite del campo · Rojo: zona excluida · Morado: zona dibujada"
+    },
+    "fieldPlanting": {
+      "cropNumber": "Cultivo {{number}}",
+      "removeCrop": "Eliminar el cultivo {{number}}",
+      "remove": "Eliminar",
+      "cropPlaceholder": "Escribe el cultivo",
+      "period": "¿Cuándo estaba plantado?",
+      "cropZones": "¿En qué zonas?",
+      "allZones": "Todas las zonas",
+      "addCrop": "Añadir otro cultivo",
+      "sectionOutside": "La zona debe quedar completamente dentro del campo.",
+      "sectionOverlap": "La zona no puede solaparse con áreas excluidas ni con otras zonas."
+    },
     "fieldForm": {
       "next": "Siguiente",
       "previous": "Anterior",
@@ -413,7 +451,7 @@
         },
         "crops": {
           "title": "¿Qué estás cultivando?",
-          "hint": "Consulta y gestiona los cultivos vinculados a tu campo."
+          "hint": "Añade tantos cultivos como quieras e indica las zonas donde los tienes o los tenías."
         },
         "devices": {
           "title": "Conecta con tu campo",

@@ -394,6 +394,44 @@
         "removeFailed": "Error removing the crop"
       }
     },
+    "fieldExtras": {
+      "camera": "Take photo",
+      "gallery": "Choose from gallery",
+      "removePhoto": "Remove photo",
+      "photoPermission": "Photo access permission is required.",
+      "invalidPhoto": "Choose a valid JPEG, PNG or WebP image.",
+      "largePhoto": "The image must be smaller than 5 MB.",
+      "zones": "Field zones",
+      "addZone": "Add zone on map",
+      "editZone": "Edit {{name}}",
+      "deleteZone": "Delete {{name}}",
+      "zoneName": "Zone {{number}}",
+      "plantingQuestion": "What is planted now or was planted in the past year? (optional)",
+      "current": "Currently",
+      "currentCrop": "Current crop",
+      "currentZone": "Current crop zone",
+      "lastYear": "In the past year",
+      "lastCrop": "Previous crop",
+      "lastZone": "Previous crop zone",
+      "wholeField": "Whole field",
+      "zoneEditorHint": "The green field boundary and red excluded areas stay fixed. Mark the zone points in blue.",
+      "zoneArea": "Zone area: {{area}} {{unit}}"
+    },
+    "fieldZonePreview": {
+      "legend": "Green: field boundary · Red: excluded area · Purple: drawn zone"
+    },
+    "fieldPlanting": {
+      "cropNumber": "Crop {{number}}",
+      "removeCrop": "Remove crop {{number}}",
+      "remove": "Remove",
+      "cropPlaceholder": "Enter the crop",
+      "period": "When was it planted?",
+      "cropZones": "Which zones?",
+      "allZones": "All zones",
+      "addCrop": "Add another crop",
+      "sectionOutside": "The zone must stay entirely inside the field.",
+      "sectionOverlap": "The zone cannot overlap excluded areas or other zones."
+    },
     "fieldForm": {
       "next": "Next",
       "previous": "Previous",
@@ -413,7 +451,7 @@
         },
         "crops": {
           "title": "What are you growing?",
-          "hint": "View and manage the crops already linked to your field."
+          "hint": "Add as many crops as you need and select where each one is or was planted."
         },
         "devices": {
           "title": "Connected to your field",

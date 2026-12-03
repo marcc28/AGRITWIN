@@ -285,6 +285,13 @@ class Field(Base):
     size_m2: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     boundary: Mapped[list[dict] | None] = mapped_column(JSONType)
     excluded_zones: Mapped[list[list[dict]] | None] = mapped_column(JSONType)
+    sections: Mapped[list[dict]] = mapped_column(
+        JSONType, default=list, server_default=text("'[]'"), nullable=False
+    )
+    planting_history: Mapped[list[dict]] = mapped_column(
+        JSONType, default=list, server_default=text("'[]'"), nullable=False
+    )
+    photo_data: Mapped[str | None] = mapped_column(Text)
     # When Gemini last reviewed this garden's tasks (see TaskService).
     ai_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(
@@ -324,6 +331,9 @@ class Field(Base):
             "size_m2": float(self.size_m2) if self.size_m2 is not None else None,
             "boundary": self.boundary,
             "excluded_zones": self.excluded_zones or [],
+            "sections": self.sections or [],
+            "planting_history": self.planting_history or [],
+            "photo_data": self.photo_data,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

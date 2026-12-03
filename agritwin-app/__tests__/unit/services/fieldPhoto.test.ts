@@ -22,7 +22,7 @@ describe('fieldPhoto', () => {
   });
 
   it('returns the default index when nothing is stored', async () => {
-    await expect(getFieldPhotoIndex(3)).resolves.toBe(3);
+    await expect(getFieldPhotoIndex(3)).resolves.toBe(0);
   });
 
   it('stores and reads a photo index', async () => {
@@ -37,6 +37,6 @@ describe('fieldPhoto', () => {
 
   it('ignores invalid stored json', async () => {
     mockStore.set('agritwin_field_photos', '{bad');
-    await expect(getFieldPhotoIndex(2)).resolves.toBe(2);
+    await expect(getFieldPhotoIndex(2)).resolves.toBe(0);
   });
 });

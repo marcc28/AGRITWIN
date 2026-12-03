@@ -5,6 +5,10 @@ export type MapCanvasProps = {
   onSelect: (point: MapPoint) => void;
   boundary?: MapPoint[];
   excludedZones?: MapPoint[][];
+  sections?: MapPoint[][];
+  contextBoundary?: MapPoint[];
+  contextExcludedZones?: MapPoint[][];
+  sectionMode?: boolean;
   activeZone?: number | null;
   readOnly?: boolean;
   onBoundaryChange?: (points: MapPoint[]) => void;

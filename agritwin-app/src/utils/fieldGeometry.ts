@@ -1,7 +1,12 @@
 import { isMapPoint, type MapPoint } from '../components/field-location/types';
 
 export const MAX_FIELD_AREA = 99999999.99;
-export const BORDER_FIELD_TYPES = ['open_field', 'greenhouse', 'orchard'];
+export const BORDER_FIELD_TYPES = [
+  'open_field',
+  'greenhouse',
+  'orchard',
+  'home_garden',
+];
 const RADIUS = 6371008.8;
 const RAD = Math.PI / 180;
 const EPS = 1e-14;
@@ -144,6 +149,29 @@ export function fieldGeometry(
     excludedAreaM2,
     center: { lat: latWeight / areaM2, lon: lonWeight / areaM2 },
   };
+}
+
+export function validateFieldSection(
+  section: MapPoint[],
+  boundary: MapPoint[],
+  excludedZones: MapPoint[][],
+  otherSections: MapPoint[][],
+): void {
+  ringGeometry(section);
+  if (
+    boundary.length < 3 ||
+    section.some((point) => !contains(point, boundary)) ||
+    ringsIntersect(section, boundary)
+  )
+    throw new Error('sectionOutside');
+  for (const other of [...excludedZones, ...otherSections]) {
+    if (
+      ringsIntersect(section, other) ||
+      contains(section[0], other) ||
+      contains(other[0], section)
+    )
+      throw new Error('sectionOverlap');
+  }
 }
 
 export const AREA_UNITS = {

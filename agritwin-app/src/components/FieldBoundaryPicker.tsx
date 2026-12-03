@@ -8,6 +8,7 @@ import { pickerStyles as styles } from './FieldLocationPicker';
 import {
   displayArea,
   fieldGeometry,
+  validateFieldSection,
   type AreaUnit,
 } from '../utils/fieldGeometry';
 
@@ -15,6 +16,10 @@ type Props = {
   initialPoint: MapPoint | null;
   initialBoundary: MapPoint[];
   initialExcludedZones?: MapPoint[][];
+  sections?: MapPoint[][];
+  contextBoundary?: MapPoint[];
+  contextExcludedZones?: MapPoint[][];
+  sectionMode?: boolean;
   unit: AreaUnit;
   readOnly?: boolean;
   onConfirm: (points: MapPoint[], excludedZones: MapPoint[][]) => void;
@@ -24,6 +29,10 @@ export function FieldBoundaryPicker({
   initialPoint,
   initialBoundary,
   initialExcludedZones = [],
+  sections = [],
+  contextBoundary = [],
+  contextExcludedZones = [],
+  sectionMode = false,
   unit,
   readOnly = false,
   onConfirm,
@@ -37,7 +46,16 @@ export function FieldBoundaryPicker({
   let error = '';
   try {
     geometry = fieldGeometry(points, zones);
+    if (sectionMode) {
+      validateFieldSection(
+        points,
+        contextBoundary,
+        contextExcludedZones,
+        sections,
+      );
+    }
   } catch (e) {
+    geometry = null;
     if (points.length >= 3) error = e instanceof Error ? e.message : 'invalid';
   }
   const ring = active === null ? points : zones[active];
@@ -53,12 +71,16 @@ export function FieldBoundaryPicker({
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
-            {label(readOnly ? 'viewTitle' : 'title')}
+            {sectionMode
+              ? t('settings.fieldExtras.zones')
+              : label(readOnly ? 'viewTitle' : 'title')}
           </Text>
           <Text style={styles.hint}>
-            {label(readOnly ? 'viewHint' : 'hint')}
+            {sectionMode
+              ? t('settings.fieldExtras.zoneEditorHint')
+              : label(readOnly ? 'viewHint' : 'hint')}
           </Text>
-          {!readOnly ? (
+          {!readOnly && !sectionMode ? (
             <ScrollView
               horizontal
               style={{ flexGrow: 0 }}
@@ -95,6 +117,10 @@ export function FieldBoundaryPicker({
           onSelect={() => undefined}
           boundary={points}
           excludedZones={zones}
+          sections={sections}
+          contextBoundary={contextBoundary}
+          contextExcludedZones={contextExcludedZones}
+          sectionMode={sectionMode}
           activeZone={active}
           readOnly={readOnly}
           onBoundaryChange={change}
@@ -112,19 +138,28 @@ export function FieldBoundaryPicker({
           </Text>
           {geometry ? (
             <Text style={styles.hint}>
-              {t('settings.createField.boundary.areaSummary', {
-                gross: displayArea(geometry.grossAreaM2, unit),
-                excluded: displayArea(geometry.excludedAreaM2, unit),
-                net: displayArea(geometry.areaM2, unit),
-                unit: unitLabel,
-              })}
+              {sectionMode
+                ? t('settings.fieldExtras.zoneArea', {
+                    area: displayArea(geometry.areaM2, unit),
+                    unit: unitLabel,
+                  })
+                : t('settings.createField.boundary.areaSummary', {
+                    gross: displayArea(geometry.grossAreaM2, unit),
+                    excluded: displayArea(geometry.excludedAreaM2, unit),
+                    net: displayArea(geometry.areaM2, unit),
+                    unit: unitLabel,
+                  })}
             </Text>
           ) : (
             <Text style={styles.hint}>{label('minimum')}</Text>
           )}
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
-              {t(`settings.createField.boundary.errors.${error}`)}
+              {t(
+                error.startsWith('section')
+                  ? `settings.fieldPlanting.${error}`
+                  : `settings.createField.boundary.errors.${error}`,
+              )}
             </Text>
           ) : null}
           {!readOnly ? (
@@ -156,20 +191,22 @@ export function FieldBoundaryPicker({
                   </Text>
                 </Pressable>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!geometry || zones.length >= 20}
-                onPress={() => {
-                  setZones([...zones, []]);
-                  setActive(zones.length);
-                }}
-                style={[
-                  styles.cancel,
-                  (!geometry || zones.length >= 20) && styles.disabled,
-                ]}
-              >
-                <Text style={styles.cancelText}>{label('addExclusion')}</Text>
-              </Pressable>
+              {!sectionMode ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!geometry || zones.length >= 20}
+                  onPress={() => {
+                    setZones([...zones, []]);
+                    setActive(zones.length);
+                  }}
+                  style={[
+                    styles.cancel,
+                    (!geometry || zones.length >= 20) && styles.disabled,
+                  ]}
+                >
+                  <Text style={styles.cancelText}>{label('addExclusion')}</Text>
+                </Pressable>
+              ) : null}
             </>
           ) : null}
           <View style={styles.actions}>
