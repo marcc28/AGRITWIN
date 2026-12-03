@@ -23,6 +23,7 @@ import { FieldOptionChips } from '../components/FieldOptionChips';
 import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
+import { FieldSectionPicker } from '../components/FieldSectionPicker';
 import { PlantingHistoryEditor } from '../components/PlantingHistoryEditor';
 import { FieldDevicesSection } from '../components/FieldDevicesSection';
 import type { MapPoint } from '../components/field-location/types';
@@ -45,7 +46,6 @@ import {
   plantingHistoryFromDrafts,
   type PlantingDraft,
 } from '../utils/plantingHistory';
-import { nextFieldSectionName } from '../utils/fieldSections';
 
 function createSubmitLabel(
   saving: boolean,
@@ -679,38 +679,15 @@ export default function CreateFieldScreen() {
         />
       ) : null}
       {sectionOpen ? (
-        <FieldBoundaryPicker
-          initialPoint={lat != null && lon != null ? { lat, lon } : null}
-          initialBoundary={
-            sectionIndex === null ? [] : sections[sectionIndex].points
-          }
-          initialExcludedZones={[]}
-          sections={sections
-            .filter((_, i) => i !== sectionIndex)
-            .map((section) => section.points)}
-          contextBoundary={boundary ?? []}
-          contextExcludedZones={excludedZones}
-          sectionMode
+        <FieldSectionPicker
+          point={lat != null && lon != null ? { lat, lon } : null}
+          sectionIndex={sectionIndex}
+          sections={sections}
+          boundary={boundary ?? []}
+          excludedZones={excludedZones}
           unit={areaUnit}
           onCancel={() => setSectionOpen(false)}
-          onConfirm={(points) => {
-            setSections(
-              sectionIndex === null
-                ? [
-                    ...sections,
-                    {
-                      name: nextFieldSectionName(sections, (number) =>
-                        t('settings.fieldExtras.zoneName', { number }),
-                      ),
-                      points,
-                    },
-                  ]
-                : sections.map((section, i) =>
-                    i === sectionIndex ? { ...section, points } : section,
-                  ),
-            );
-            setSectionOpen(false);
-          }}
+          onChange={setSections}
         />
       ) : null}
     </View>
