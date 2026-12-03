@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   beginBasketCountMutation,
@@ -14,7 +14,21 @@ export function useBasket() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [updatingItemIds, setUpdatingItemIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const updatingItemIdsRef = useRef(new Set<string>());
+
+  const setItemUpdating = useCallback((productId: string, updating: boolean) => {
+    const next = new Set(updatingItemIdsRef.current);
+    if (updating) {
+      next.add(productId);
+    } else {
+      next.delete(productId);
+    }
+    updatingItemIdsRef.current = next;
+    setUpdatingItemIds(next);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -70,12 +84,18 @@ export function useBasket() {
 
   const changeQuantity = useCallback(
     async (productId: string, quantity: number) => {
-      try {
-        setUpdatingItemId(productId);
-        setError(null);
+      if (updatingItemIdsRef.current.has(productId)) return;
 
+      setItemUpdating(productId, true);
+      try {
+        setError(null);
         await updateBasketItem(productId, quantity);
-        await refresh();
+        setBasket((current) => ({
+          ...current,
+          items: current.items.map((item) =>
+            item.product_id === productId ? { ...item, quantity } : item,
+          ),
+        }));
       } catch (err) {
         setError(
           err instanceof Error
@@ -84,23 +104,28 @@ export function useBasket() {
         );
         throw err;
       } finally {
-        setUpdatingItemId(null);
+        setItemUpdating(productId, false);
       }
     },
-    [refresh],
+    [setItemUpdating],
   );
 
   const removeItem = useCallback(
     async (productId: string) => {
+      if (updatingItemIdsRef.current.has(productId)) return;
+
+      setItemUpdating(productId, true);
       const basketCountMutation = beginBasketCountMutation(-1);
 
       try {
-        setUpdatingItemId(productId);
         setError(null);
 
         await deleteBasketItem(productId);
         basketCountMutation.commit();
-        await refresh();
+        setBasket((current) => ({
+          ...current,
+          items: current.items.filter((item) => item.product_id !== productId),
+        }));
       } catch (err) {
         basketCountMutation.rollback();
         setError(
@@ -110,10 +135,10 @@ export function useBasket() {
         );
         throw err;
       } finally {
-        setUpdatingItemId(null);
+        setItemUpdating(productId, false);
       }
     },
-    [refresh],
+    [setItemUpdating],
   );
 
   const total = basket.items.reduce(
@@ -128,7 +153,7 @@ export function useBasket() {
     loading,
     refreshing,
     error,
-    updatingItemId,
+    updatingItemIds,
     refresh,
     reload,
     changeQuantity,

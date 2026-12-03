@@ -434,7 +434,7 @@ type MarketListContentProps = {
   onLoadMore: () => void;
   onOpenProduct: (productId: string | number) => void;
   onToggleBasket: (productId: string | number) => void;
-  addingProductId: string | null;
+  addingProductIds: Set<string>;
   onHover: (
     title: string,
     imageUrl: string | null | undefined,
@@ -474,7 +474,7 @@ function MarketListContent({
   onLoadMore,
   onOpenProduct,
   onToggleBasket,
-  addingProductId,
+  addingProductIds,
   basketProductIds,
   onHover,
   onHoverOut,
@@ -518,7 +518,7 @@ function MarketListContent({
           viewProductLabel={viewProductLabel}
           onPress={() => onOpenProduct(product.id)}
           onToggleBasket={() => onToggleBasket(product.id)}
-          addingToBasket={addingProductId === String(product.id)}
+          addingToBasket={addingProductIds.has(String(product.id))}
           addedToBasket={basketProductIds.has(String(product.id))}
           onHover={(pageX, pageY) =>
             onHover(
@@ -575,6 +575,7 @@ export default function MarketScreen() {
   const [basketProductIds, setBasketProductIds] = useState<Set<string>>(
     new Set(),
   );
+  const basketProductIdsRef = useRef(basketProductIds);
   const skeletonCardWidth =
     typeof styles.priceCard.width === 'number'
       ? styles.priceCard.width
@@ -661,7 +662,10 @@ export default function MarketScreen() {
   const [searchQuery, setSearchQuery] = useState(savedView?.searchQuery ?? '');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [addingProductId, setAddingProductId] = useState<string | null>(null);
+  const [addingProductIds, setAddingProductIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const addingProductIdsRef = useRef(new Set<string>());
 
   const isSearching = Boolean(searchQuery.trim());
   const loadingMoreRef = useRef(false);
@@ -772,31 +776,33 @@ export default function MarketScreen() {
     };
   }, [searchQuery, loading, allProducts, language, t]);
 
-  useEffect(() => {
-    let active = true;
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-    const loadBasketProducts = async () => {
-      try {
-        const basket = await getBasket();
+      const loadBasketProducts = async () => {
+        try {
+          const basket = await getBasket();
 
-        if (!active) return;
+          if (!active) return;
 
-        const ids = new Set(
-          basket.items.map((item) => String(item.product_id)),
-        );
+          const ids = new Set(
+            basket.items.map((item) => String(item.product_id)),
+          );
+          basketProductIdsRef.current = ids;
+          setBasketProductIds(ids);
+        } catch (error) {
+          console.error('Error carregant els productes del basket:', error);
+        }
+      };
 
-        setBasketProductIds(ids);
-      } catch (error) {
-        console.error('Error carregant els productes del basket:', error);
-      }
-    };
+      void loadBasketProducts();
 
-    loadBasketProducts();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
   useEffect(() => {}, [searchQuery]);
   useFocusEffect(
     useCallback(() => {
@@ -950,31 +956,26 @@ export default function MarketScreen() {
   const toggleProductInBasket = async (productId: string | number) => {
     const id = String(productId);
 
-    if (addingProductId) return;
+    if (addingProductIdsRef.current.has(id)) return;
 
-    const removing = basketProductIds.has(id);
-
-    // 1. Guardem l'estat anterior
-    const previousBasket = new Set(basketProductIds);
+    const removing = basketProductIdsRef.current.has(id);
     const basketCountMutation = beginBasketCountMutation(removing ? -1 : 1);
 
-    setAddingProductId(id);
+    const nextAddingIds = new Set(addingProductIdsRef.current);
+    nextAddingIds.add(id);
+    addingProductIdsRef.current = nextAddingIds;
+    setAddingProductIds(nextAddingIds);
+
+    const nextBasketIds = new Set(basketProductIdsRef.current);
+    if (removing) {
+      nextBasketIds.delete(id);
+    } else {
+      nextBasketIds.add(id);
+    }
+    basketProductIdsRef.current = nextBasketIds;
+    setBasketProductIds(nextBasketIds);
 
     try {
-      // 2. Actualitzem visualment la cistella (optimistic update)
-      setBasketProductIds((previous) => {
-        const updated = new Set(previous);
-
-        if (removing) {
-          updated.delete(id);
-        } else {
-          updated.add(id);
-        }
-
-        return updated;
-      });
-
-      // 3. Fem la petició al backend
       if (removing) {
         await deleteBasketItem(id);
       } else {
@@ -982,8 +983,14 @@ export default function MarketScreen() {
       }
       basketCountMutation.commit();
     } catch (error) {
-      // 4. Si falla, recuperem l'estat anterior
-      setBasketProductIds(previousBasket);
+      const restoredBasketIds = new Set(basketProductIdsRef.current);
+      if (removing) {
+        restoredBasketIds.add(id);
+      } else {
+        restoredBasketIds.delete(id);
+      }
+      basketProductIdsRef.current = restoredBasketIds;
+      setBasketProductIds(restoredBasketIds);
       basketCountMutation.rollback();
 
       Alert.alert(
@@ -995,7 +1002,10 @@ export default function MarketScreen() {
             : 'No s’ha pogut afegir el producte. Torna-ho a provar.',
       );
     } finally {
-      setAddingProductId(null);
+      const remainingAddingIds = new Set(addingProductIdsRef.current);
+      remainingAddingIds.delete(id);
+      addingProductIdsRef.current = remainingAddingIds;
+      setAddingProductIds(remainingAddingIds);
     }
   };
   return (
@@ -1116,7 +1126,7 @@ export default function MarketScreen() {
           onLoadMore={loadMoreProducts}
           onOpenProduct={openProduct}
           onToggleBasket={toggleProductInBasket}
-          addingProductId={addingProductId}
+          addingProductIds={addingProductIds}
           basketProductIds={basketProductIds}
           onHover={showImagePreview}
           onHoverOut={() => setHoverPreview(null)}

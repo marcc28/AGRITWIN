@@ -60,7 +60,7 @@ export default function BasketScreen() {
     loading,
     refreshing,
     error,
-    updatingItemId,
+    updatingItemIds,
     reload,
     changeQuantity,
     removeItem,
@@ -73,6 +73,7 @@ export default function BasketScreen() {
   const [selectedProductId, setSelectedProductId] = React.useState<
     string | null
   >(null);
+  const removingIdsRef = React.useRef(new Set<string>());
   const router = useRouter();
 
   const locale = i18n.language || 'ca';
@@ -88,20 +89,31 @@ export default function BasketScreen() {
   };
 
   const handleRemove = (productId: string) => {
+    if (removingIdsRef.current.has(productId)) return;
+
     setSelectedProductId(productId);
     setShowDeleteDialog(true);
   };
 
   const confirmRemove = async () => {
-    if (!selectedProductId) return;
+    if (!selectedProductId || removingIdsRef.current.has(selectedProductId))
+      return;
+
+    const productId = selectedProductId;
+    const removingIds = new Set(removingIdsRef.current);
+    removingIds.add(productId);
+    removingIdsRef.current = removingIds;
+    setShowDeleteDialog(false);
+    setSelectedProductId(null);
 
     try {
-      await removeItem(selectedProductId);
+      await removeItem(productId);
     } catch (err) {
       console.error(t('basket.errors.removeFailed'), err);
     } finally {
-      setShowDeleteDialog(false);
-      setSelectedProductId(null);
+      const remainingIds = new Set(removingIdsRef.current);
+      remainingIds.delete(productId);
+      removingIdsRef.current = remainingIds;
     }
   };
 
@@ -289,7 +301,7 @@ export default function BasketScreen() {
             const price = Number(item.price_per_kg) || 0;
             const subtotal = quantity * price;
             const productId = item.product_id;
-            const updating = updatingItemId === productId;
+            const updating = updatingItemIds.has(productId);
 
             return (
               <View key={item.id} style={styles.itemCard}>
@@ -418,7 +430,10 @@ export default function BasketScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('basket.buyAll')}
             disabled={
-              items.length === 0 || refreshing || !!updatingItemId || buying
+              items.length === 0 ||
+              refreshing ||
+              updatingItemIds.size > 0 ||
+              buying
             }
             onPress={() => void handleBuyAll()}
             style={({ pressed }) => [
@@ -426,7 +441,7 @@ export default function BasketScreen() {
               pressed && styles.buyButtonPressed,
               (items.length === 0 ||
                 refreshing ||
-                !!updatingItemId ||
+                updatingItemIds.size > 0 ||
                 buying) &&
                 styles.disabled,
             ]}
