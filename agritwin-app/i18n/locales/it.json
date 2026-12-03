@@ -394,7 +394,29 @@
         "removeFailed": "Errore durante la rimozione della coltura"
       }
     },
-    "fieldExtras": {"camera": "Scatta una foto", "gallery": "Scegli dalla galleria", "removePhoto": "Rimuovi la foto", "photoPermission": "È necessario il permesso per accedere alle foto.", "invalidPhoto": "Scegli un’immagine JPEG, PNG o WebP valida.", "largePhoto": "L’immagine deve essere inferiore a 5 MB.", "zones": "Zone del campo", "addZone": "Aggiungi zona sulla mappa", "editZone": "Modifica {{name}}", "deleteZone": "Elimina {{name}}", "zoneName": "Zona {{number}}", "plantingQuestion": "Cosa è coltivato ora o è stato coltivato nell’ultimo anno? (facoltativo)", "current": "Attualmente", "currentCrop": "Coltura attuale", "currentZone": "Zona della coltura attuale", "lastYear": "Nell’ultimo anno", "lastCrop": "Coltura precedente", "lastZone": "Zona della coltura precedente", "wholeField": "Campo intero", "zoneEditorHint": "Il confine verde e le aree escluse rosse restano fissi. Segna i punti della zona in blu.", "zoneArea": "Superficie della zona: {{area}} {{unit}}"},
+    "fieldExtras": {
+      "camera": "Scatta una foto",
+      "gallery": "Scegli dalla galleria",
+      "removePhoto": "Rimuovi la foto",
+      "photoPermission": "È necessario il permesso per accedere alle foto.",
+      "invalidPhoto": "Scegli un’immagine JPEG, PNG o WebP valida.",
+      "largePhoto": "L’immagine deve essere inferiore a 5 MB.",
+      "zones": "Zone del campo",
+      "addZone": "Aggiungi zona sulla mappa",
+      "editZone": "Modifica {{name}}",
+      "deleteZone": "Elimina {{name}}",
+      "zoneName": "Zona {{number}}",
+      "plantingQuestion": "Cosa è coltivato ora o è stato coltivato nell’ultimo anno? (facoltativo)",
+      "current": "Attualmente",
+      "currentCrop": "Coltura attuale",
+      "currentZone": "Zona della coltura attuale",
+      "lastYear": "Nell’ultimo anno",
+      "lastCrop": "Coltura precedente",
+      "lastZone": "Zona della coltura precedente",
+      "wholeField": "Campo intero",
+      "zoneEditorHint": "Il confine verde e le aree escluse rosse restano fissi. Segna i punti della zona in blu.",
+      "zoneArea": "Superficie della zona: {{area}} {{unit}}"
+    },
     "fieldZonePreview": {
       "legend": "Verde: confine del campo · Rosso: area esclusa · Viola: zona disegnata"
     },

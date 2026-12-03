@@ -329,7 +329,10 @@ describe('CreateFieldScreen', () => {
     );
 
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith({ pathname: '/field-detail', params: { id: '8' } });
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/field-detail',
+        params: { id: '8' },
+      });
     });
   });
 
@@ -810,7 +813,10 @@ describe('CreateFieldScreen', () => {
     );
 
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith({ pathname: '/field-detail', params: { id: '8' } });
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/field-detail',
+        params: { id: '8' },
+      });
     });
     expect(loadGardenPickerFields).toHaveBeenCalledWith(true);
   });

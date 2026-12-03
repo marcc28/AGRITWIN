@@ -47,7 +47,12 @@ export function FieldBoundaryPicker({
   try {
     geometry = fieldGeometry(points, zones);
     if (sectionMode) {
-      validateFieldSection(points, contextBoundary, contextExcludedZones, sections);
+      validateFieldSection(
+        points,
+        contextBoundary,
+        contextExcludedZones,
+        sections,
+      );
     }
   } catch (e) {
     geometry = null;
@@ -66,10 +71,14 @@ export function FieldBoundaryPicker({
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
-            {sectionMode ? t('settings.fieldExtras.zones') : label(readOnly ? 'viewTitle' : 'title')}
+            {sectionMode
+              ? t('settings.fieldExtras.zones')
+              : label(readOnly ? 'viewTitle' : 'title')}
           </Text>
           <Text style={styles.hint}>
-            {sectionMode ? t('settings.fieldExtras.zoneEditorHint') : label(readOnly ? 'viewHint' : 'hint')}
+            {sectionMode
+              ? t('settings.fieldExtras.zoneEditorHint')
+              : label(readOnly ? 'viewHint' : 'hint')}
           </Text>
           {!readOnly && !sectionMode ? (
             <ScrollView
@@ -146,9 +155,11 @@ export function FieldBoundaryPicker({
           )}
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
-              {t(error.startsWith('section')
-                ? `settings.fieldPlanting.${error}`
-                : `settings.createField.boundary.errors.${error}`)}
+              {t(
+                error.startsWith('section')
+                  ? `settings.fieldPlanting.${error}`
+                  : `settings.createField.boundary.errors.${error}`,
+              )}
             </Text>
           ) : null}
           {!readOnly ? (
@@ -180,20 +191,22 @@ export function FieldBoundaryPicker({
                   </Text>
                 </Pressable>
               </View>
-              {!sectionMode ? <Pressable
-                accessibilityRole="button"
-                disabled={!geometry || zones.length >= 20}
-                onPress={() => {
-                  setZones([...zones, []]);
-                  setActive(zones.length);
-                }}
-                style={[
-                  styles.cancel,
-                  (!geometry || zones.length >= 20) && styles.disabled,
-                ]}
-              >
-                <Text style={styles.cancelText}>{label('addExclusion')}</Text>
-              </Pressable> : null}
+              {!sectionMode ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!geometry || zones.length >= 20}
+                  onPress={() => {
+                    setZones([...zones, []]);
+                    setActive(zones.length);
+                  }}
+                  style={[
+                    styles.cancel,
+                    (!geometry || zones.length >= 20) && styles.disabled,
+                  ]}
+                >
+                  <Text style={styles.cancelText}>{label('addExclusion')}</Text>
+                </Pressable>
+              ) : null}
             </>
           ) : null}
           <View style={styles.actions}>

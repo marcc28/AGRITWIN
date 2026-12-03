@@ -23,14 +23,22 @@ export function FieldPhoto({ fieldId, style }: Props) {
       try {
         const field = await getField(fieldId);
         if (live) setPhotoData(field.photo_data ?? null);
-      } catch { /* Keep the shared default while offline. */ }
+      } catch {
+        /* Keep the shared default while offline. */
+      }
     }
 
     void load();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [fieldId]);
 
   return (
-    <Image source={photoData ? { uri: photoData } : gardenPhotoAt(0)} style={style} resizeMode="cover" />
+    <Image
+      source={photoData ? { uri: photoData } : gardenPhotoAt(0)}
+      style={style}
+      resizeMode="cover"
+    />
   );
 }

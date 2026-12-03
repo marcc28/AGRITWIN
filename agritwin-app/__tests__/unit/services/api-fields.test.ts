@@ -691,14 +691,18 @@ describe('boundary-capable field API', () => {
       ok: true,
       json: async () => ({
         components: {
-          schemas: { FieldCreate: { properties: { boundary: {}, excluded_zones: {} } } },
+          schemas: {
+            FieldCreate: { properties: { boundary: {}, excluded_zones: {} } },
+          },
         },
       }),
     });
-    await expect(createField({
-      ...payload,
-      sections: [{ name: 'Zone 1', points: payload.boundary }],
-    })).rejects.toThrow('backend must be updated');
+    await expect(
+      createField({
+        ...payload,
+        sections: [{ name: 'Zone 1', points: payload.boundary }],
+      }),
+    ).rejects.toThrow('backend must be updated');
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
   it('reverse geocodes the selected coordinates through the authenticated API', async () => {

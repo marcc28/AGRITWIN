@@ -71,8 +71,12 @@ export default function EditFieldScreen() {
   const [areaUnit, setAreaUnit] = useState<AreaUnit>('m2');
   const [boundary, setBoundary] = useState<MapPoint[] | null>(null);
   const [excludedZones, setExcludedZones] = useState<MapPoint[][]>([]);
-  const [sections, setSections] = useState<{ name: string; points: MapPoint[] }[]>([]);
-  const [plantingHistory, setPlantingHistory] = useState<{ crop: string; period: string; section: string | null }[]>([]);
+  const [sections, setSections] = useState<
+    { name: string; points: MapPoint[] }[]
+  >([]);
+  const [plantingHistory, setPlantingHistory] = useState<
+    { crop: string; period: string; section: string | null }[]
+  >([]);
   const [sectionOpen, setSectionOpen] = useState(false);
   const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [boundaryChanged, setBoundaryChanged] = useState(false);
@@ -148,9 +152,11 @@ export default function EditFieldScreen() {
     staleTime: FORM_DATA_MAX_AGE_MS,
     enabled: validFieldId,
   });
-  const loadError = fieldRequest.error && (!fieldRequest.data || isAuthError(fieldRequest.error))
-    ? fieldRequest.error
-    : null;
+  const loadError =
+    fieldRequest.error &&
+    (!fieldRequest.data || isAuthError(fieldRequest.error))
+      ? fieldRequest.error
+      : null;
   const { refetch: refetchField } = fieldRequest;
 
   useEffect(() => {
@@ -383,12 +389,14 @@ export default function EditFieldScreen() {
           'zones',
           'devices',
         ].map((key) => ({
-          title: key === 'zones'
-            ? t('settings.fieldExtras.zones')
-            : t(`settings.fieldForm.steps.${key}.title`),
-          hint: key === 'zones'
-            ? t('settings.fieldExtras.zoneEditorHint')
-            : t(`settings.fieldForm.steps.${key}.hint`),
+          title:
+            key === 'zones'
+              ? t('settings.fieldExtras.zones')
+              : t(`settings.fieldForm.steps.${key}.title`),
+          hint:
+            key === 'zones'
+              ? t('settings.fieldExtras.zoneEditorHint')
+              : t(`settings.fieldForm.steps.${key}.hint`),
         }))}
         currentStep={step}
         onStepChange={navigateStep}
@@ -443,7 +451,10 @@ export default function EditFieldScreen() {
                 <Text style={styles.label}>{t('settings.photo')}</Text>
                 <GardenPhotoPicker
                   photoData={photoData}
-                  onChange={(data) => { setPhotoData(data); setPhotoChanged(true); }}
+                  onChange={(data) => {
+                    setPhotoData(data);
+                    setPhotoChanged(true);
+                  }}
                   onError={setErrorMessage}
                   disabled={saving}
                   photoStyle={styles.photo}
@@ -637,13 +648,17 @@ export default function EditFieldScreen() {
             ) : null}
             {step === 3 ? (
               <View style={styles.card}>
-                <Text style={styles.label}>{t('settings.fieldExtras.zones')}</Text>
+                <Text style={styles.label}>
+                  {t('settings.fieldExtras.zones')}
+                </Text>
                 <Text style={areaStyles.coordsHint}>
                   {t('settings.fieldExtras.zoneEditorHint')}
                 </Text>
                 {boundary ? (
                   <>
-                    <View style={{ height: 320, width: '100%', marginVertical: 12 }}>
+                    <View
+                      style={{ height: 320, width: '100%', marginVertical: 12 }}
+                    >
                       <MapCanvas
                         point={point}
                         onSelect={() => undefined}
@@ -672,21 +687,30 @@ export default function EditFieldScreen() {
                         <Pressable
                           accessibilityRole="button"
                           style={areaStyles.boundaryButton}
-                          onPress={() => { setSectionIndex(index); setSectionOpen(true); }}
+                          onPress={() => {
+                            setSectionIndex(index);
+                            setSectionOpen(true);
+                          }}
                           disabled={saving || locating}
                         >
                           <Text style={areaStyles.boundaryTitle}>
-                            {t('settings.fieldExtras.editZone', { name: section.name })}
+                            {t('settings.fieldExtras.editZone', {
+                              name: section.name,
+                            })}
                           </Text>
                         </Pressable>
                         <Pressable
                           accessibilityRole="button"
                           style={areaStyles.boundaryButton}
-                          onPress={() => setSections(sections.filter((_, i) => i !== index))}
+                          onPress={() =>
+                            setSections(sections.filter((_, i) => i !== index))
+                          }
                           disabled={saving || locating}
                         >
                           <Text style={areaStyles.boundaryTitle}>
-                            {t('settings.fieldExtras.deleteZone', { name: section.name })}
+                            {t('settings.fieldExtras.deleteZone', {
+                              name: section.name,
+                            })}
                           </Text>
                         </Pressable>
                       </View>
@@ -694,7 +718,10 @@ export default function EditFieldScreen() {
                     <Pressable
                       accessibilityRole="button"
                       style={areaStyles.boundaryButton}
-                      onPress={() => { setSectionIndex(null); setSectionOpen(true); }}
+                      onPress={() => {
+                        setSectionIndex(null);
+                        setSectionOpen(true);
+                      }}
                       disabled={saving || locating}
                     >
                       <Text style={areaStyles.boundaryTitle}>
@@ -762,7 +789,41 @@ export default function EditFieldScreen() {
           }}
         />
       ) : null}
-      {sectionOpen ? <FieldBoundaryPicker initialPoint={point} initialBoundary={sectionIndex === null ? [] : sections[sectionIndex].points} initialExcludedZones={[]} sections={sections.filter((_, i) => i !== sectionIndex).map((section) => section.points)} contextBoundary={boundary ?? []} contextExcludedZones={excludedZones} sectionMode unit={areaUnit} onCancel={() => setSectionOpen(false)} onConfirm={(points) => { setSections(sectionIndex === null ? [...sections, { name: nextFieldSectionName(sections, (number) => t('settings.fieldExtras.zoneName', { number })), points }] : sections.map((section, i) => i === sectionIndex ? { ...section, points } : section)); setSectionOpen(false); }} /> : null}
+      {sectionOpen ? (
+        <FieldBoundaryPicker
+          initialPoint={point}
+          initialBoundary={
+            sectionIndex === null ? [] : sections[sectionIndex].points
+          }
+          initialExcludedZones={[]}
+          sections={sections
+            .filter((_, i) => i !== sectionIndex)
+            .map((section) => section.points)}
+          contextBoundary={boundary ?? []}
+          contextExcludedZones={excludedZones}
+          sectionMode
+          unit={areaUnit}
+          onCancel={() => setSectionOpen(false)}
+          onConfirm={(points) => {
+            setSections(
+              sectionIndex === null
+                ? [
+                    ...sections,
+                    {
+                      name: nextFieldSectionName(sections, (number) =>
+                        t('settings.fieldExtras.zoneName', { number }),
+                      ),
+                      points,
+                    },
+                  ]
+                : sections.map((section, i) =>
+                    i === sectionIndex ? { ...section, points } : section,
+                  ),
+            );
+            setSectionOpen(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

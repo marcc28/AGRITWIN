@@ -61,16 +61,28 @@ function withSceneAppDelegate(config) {
     let contents = result.modResults.contents;
     if (contents.includes(marker)) return result;
 
-    const windowLine = /^\s*window = UIWindow\(frame: UIScreen\.main\.bounds\)\r?\n/m;
-    const startReactNative = /^\s*factory\.startReactNative\(\r?\n\s*withModuleName: "main",\r?\n\s*in: window,\r?\n\s*launchOptions: launchOptions\)\r?\n/m;
+    const windowLine =
+      /^\s*window = UIWindow\(frame: UIScreen\.main\.bounds\)\r?\n/m;
+    const startReactNative =
+      /^\s*factory\.startReactNative\(\r?\n\s*withModuleName: "main",\r?\n\s*in: window,\r?\n\s*launchOptions: launchOptions\)\r?\n/m;
     const windowProperty = '  var window: UIWindow?\n';
-    if (!windowLine.test(contents) || !startReactNative.test(contents) || !contents.includes(windowProperty)) {
-      throw new Error('Expo changed the generated AppDelegate; update the scene lifecycle plugin');
+    if (
+      !windowLine.test(contents) ||
+      !startReactNative.test(contents) ||
+      !contents.includes(windowProperty)
+    ) {
+      throw new Error(
+        'Expo changed the generated AppDelegate; update the scene lifecycle plugin',
+      );
     }
     contents = contents
       .replace(windowLine, '    sceneLaunchOptions = launchOptions\n')
       .replace(startReactNative, '')
-      .replace(windowProperty, windowProperty + '  var sceneLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?\n');
+      .replace(
+        windowProperty,
+        windowProperty +
+          '  var sceneLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?\n',
+      );
     result.modResults.contents = contents + sceneDelegate;
     return result;
   });
@@ -81,10 +93,12 @@ function withSceneManifest(config) {
     result.modResults.UIApplicationSceneManifest = {
       UIApplicationSupportsMultipleScenes: false,
       UISceneConfigurations: {
-        UIWindowSceneSessionRoleApplication: [{
-          UISceneConfigurationName: 'Default Configuration',
-          UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).SceneDelegate',
-        }],
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: 'Default Configuration',
+            UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).SceneDelegate',
+          },
+        ],
       },
     };
     return result;

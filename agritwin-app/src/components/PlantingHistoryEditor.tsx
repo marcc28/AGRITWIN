@@ -12,7 +12,12 @@ type Props = {
   disabled?: boolean;
 };
 
-export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled = false }: Props) {
+export function PlantingHistoryEditor({
+  drafts,
+  onChange,
+  sectionNames,
+  disabled = false,
+}: Props) {
   const { t } = useTranslation();
   const chipStyles = {
     style: styles.chip,
@@ -21,29 +26,43 @@ export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled
     selectedTextStyle: styles.chipTextSelected,
   };
   const update = (id: number, patch: Partial<PlantingDraft>) => {
-    onChange(drafts.map((draft) => draft.id === id ? { ...draft, ...patch } : draft));
+    onChange(
+      drafts.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft)),
+    );
   };
   return (
     <View style={editorStyles.list}>
-      <Text style={styles.label}>{t('settings.fieldExtras.plantingQuestion')}</Text>
+      <Text style={styles.label}>
+        {t('settings.fieldExtras.plantingQuestion')}
+      </Text>
       {drafts.map((draft, index) => (
         <View key={draft.id} style={editorStyles.record}>
           <View style={editorStyles.heading}>
-            <Text style={styles.label}>{t('settings.fieldPlanting.cropNumber', { number: index + 1 })}</Text>
+            <Text style={styles.label}>
+              {t('settings.fieldPlanting.cropNumber', { number: index + 1 })}
+            </Text>
             {drafts.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('settings.fieldPlanting.removeCrop', { number: index + 1 })}
-                onPress={() => onChange(drafts.filter((item) => item.id !== draft.id))}
+                accessibilityLabel={t('settings.fieldPlanting.removeCrop', {
+                  number: index + 1,
+                })}
+                onPress={() =>
+                  onChange(drafts.filter((item) => item.id !== draft.id))
+                }
                 disabled={disabled}
               >
-                <Text style={editorStyles.remove}>{t('settings.fieldPlanting.remove')}</Text>
+                <Text style={editorStyles.remove}>
+                  {t('settings.fieldPlanting.remove')}
+                </Text>
               </Pressable>
             ) : null}
           </View>
           <TextInput
             style={styles.input}
-            accessibilityLabel={t('settings.fieldPlanting.cropNumber', { number: index + 1 })}
+            accessibilityLabel={t('settings.fieldPlanting.cropNumber', {
+              number: index + 1,
+            })}
             value={draft.crop}
             onChangeText={(crop) => update(draft.id, { crop })}
             placeholder={t('settings.fieldPlanting.cropPlaceholder')}
@@ -53,20 +72,39 @@ export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled
           />
           <Text style={styles.label}>{t('settings.fieldPlanting.period')}</Text>
           <View style={styles.chipRow}>
-            <OptionChip {...chipStyles} label={t('settings.fieldExtras.current')} selected={draft.period === 'current'} onPress={() => update(draft.id, { period: 'current' })} disabled={disabled} />
-            <OptionChip {...chipStyles} label={t('settings.fieldExtras.lastYear')} selected={draft.period === 'last-year'} onPress={() => update(draft.id, { period: 'last-year' })} disabled={disabled} />
+            <OptionChip
+              {...chipStyles}
+              label={t('settings.fieldExtras.current')}
+              selected={draft.period === 'current'}
+              onPress={() => update(draft.id, { period: 'current' })}
+              disabled={disabled}
+            />
+            <OptionChip
+              {...chipStyles}
+              label={t('settings.fieldExtras.lastYear')}
+              selected={draft.period === 'last-year'}
+              onPress={() => update(draft.id, { period: 'last-year' })}
+              disabled={disabled}
+            />
           </View>
-          <Text style={styles.label}>{t('settings.fieldPlanting.cropZones')}</Text>
+          <Text style={styles.label}>
+            {t('settings.fieldPlanting.cropZones')}
+          </Text>
           <View style={styles.chipRow}>
             <OptionChip
               {...chipStyles}
-              label={t(sectionNames.length ? 'settings.fieldPlanting.allZones' : 'settings.fieldExtras.wholeField')}
+              label={t(
+                sectionNames.length
+                  ? 'settings.fieldPlanting.allZones'
+                  : 'settings.fieldExtras.wholeField',
+              )}
               selected={draft.sections === null}
               onPress={() => update(draft.id, { sections: null })}
               disabled={disabled}
             />
             {sectionNames.map((name) => {
-              const selected = draft.sections === null || draft.sections.includes(name);
+              const selected =
+                draft.sections === null || draft.sections.includes(name);
               return (
                 <OptionChip
                   {...chipStyles}
@@ -74,14 +112,18 @@ export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled
                   label={name}
                   selected={selected}
                   onPress={() => {
-                    const next = draft.sections === null
-                      ? [name]
-                      : selected
-                        ? draft.sections.length > 1
-                          ? draft.sections.filter((item) => item !== name)
-                          : draft.sections
-                        : [...draft.sections, name];
-                    update(draft.id, { sections: next.length === sectionNames.length ? null : next });
+                    const next =
+                      draft.sections === null
+                        ? [name]
+                        : selected
+                          ? draft.sections.length > 1
+                            ? draft.sections.filter((item) => item !== name)
+                            : draft.sections
+                          : [...draft.sections, name];
+                    update(draft.id, {
+                      sections:
+                        next.length === sectionNames.length ? null : next,
+                    });
                   }}
                   disabled={disabled}
                 />
@@ -93,15 +135,22 @@ export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled
       <Pressable
         accessibilityRole="button"
         style={styles.boundaryButton}
-        onPress={() => onChange([...drafts, {
-          id: Math.max(...drafts.map((draft) => draft.id), 0) + 1,
-          crop: '',
-          period: 'current',
-          sections: null,
-        }])}
+        onPress={() =>
+          onChange([
+            ...drafts,
+            {
+              id: Math.max(...drafts.map((draft) => draft.id), 0) + 1,
+              crop: '',
+              period: 'current',
+              sections: null,
+            },
+          ])
+        }
         disabled={disabled}
       >
-        <Text style={styles.boundaryTitle}>{t('settings.fieldPlanting.addCrop')}</Text>
+        <Text style={styles.boundaryTitle}>
+          {t('settings.fieldPlanting.addCrop')}
+        </Text>
       </Pressable>
     </View>
   );
@@ -109,7 +158,17 @@ export function PlantingHistoryEditor({ drafts, onChange, sectionNames, disabled
 
 const editorStyles = StyleSheet.create({
   list: { gap: 16 },
-  record: { gap: 10, padding: 14, borderRadius: 12, backgroundColor: Colors.light.surfaceSecondary },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  record: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: Colors.light.surfaceSecondary,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   remove: { color: Colors.light.primaryDark, textDecorationLine: 'underline' },
 });

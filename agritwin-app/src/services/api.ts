@@ -788,7 +788,11 @@ export async function reverseGeocodeLocation(
   return data as GeoLocation;
 }
 
-async function requireGeometrySupport(model: string, exclusions: boolean, sections: boolean) {
+async function requireGeometrySupport(
+  model: string,
+  exclusions: boolean,
+  sections: boolean,
+) {
   const specification = await fetch(`${API_URL}/openapi.json`);
   const schema = await specification.json();
   const properties = schema?.components?.schemas?.[model]?.properties;

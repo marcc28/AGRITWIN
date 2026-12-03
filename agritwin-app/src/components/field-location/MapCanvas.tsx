@@ -61,7 +61,18 @@ export default function MapCanvas({
         ? `window.setFieldGeometry && window.setFieldGeometry(${JSON.stringify({ boundary: boundary ?? [], excludedZones, sections, contextBoundary, contextExcludedZones, sectionMode, activeZone, readOnly })}); true;`
         : `window.setFieldPoint && window.setFieldPoint(${JSON.stringify(point)}); true;`,
     );
-  }, [point, boundary, onBoundaryChange, excludedZones, sections, contextBoundary, contextExcludedZones, sectionMode, activeZone, readOnly]);
+  }, [
+    point,
+    boundary,
+    onBoundaryChange,
+    excludedZones,
+    sections,
+    contextBoundary,
+    contextExcludedZones,
+    sectionMode,
+    activeZone,
+    readOnly,
+  ]);
 
   function handleMessage(event: WebViewMessageEvent) {
     try {

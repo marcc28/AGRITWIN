@@ -163,9 +163,12 @@ export default function MapCanvas({
               const positions = ring.map(
                 (p) => [p.lat, p.lon] as Leaflet.LatLngTuple,
               );
-              const color = index === 0
-                ? (latest.current.sectionMode ? '#2575A5' : '#46614F')
-                : '#B34D38';
+              const color =
+                index === 0
+                  ? latest.current.sectionMode
+                    ? '#2575A5'
+                    : '#46614F'
+                  : '#B34D38';
               if (index > 0 && ring.length >= 3)
                 L.polygon(positions, {
                   color,
@@ -206,15 +209,14 @@ export default function MapCanvas({
             });
           };
           renderBorder.current();
-          const viewRing = latest.current.contextBoundary.length >= 3
-            ? latest.current.contextBoundary
-            : (latest.current.boundary ?? []);
+          const viewRing =
+            latest.current.contextBoundary.length >= 3
+              ? latest.current.contextBoundary
+              : (latest.current.boundary ?? []);
           if (viewRing.length >= 3)
             instance.fitBounds(
               L.latLngBounds(
-                viewRing.map(
-                  (p) => [p.lat, p.lon] as Leaflet.LatLngTuple,
-                ),
+                viewRing.map((p) => [p.lat, p.lon] as Leaflet.LatLngTuple),
               ),
               { padding: [30, 30], animate: false },
             );

@@ -87,8 +87,12 @@ describe('Boundary picker exclusions', () => {
         onCancel={jest.fn()}
       />,
     );
-    expect(screen.getByText('Fixed boundary: 4; fixed exclusions: 1')).toBeTruthy();
-    expect(screen.queryByText('settings.createField.boundary.addExclusion')).toBeNull();
+    expect(
+      screen.getByText('Fixed boundary: 4; fixed exclusions: 1'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText('settings.createField.boundary.addExclusion'),
+    ).toBeNull();
     fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
     expect(confirm).toHaveBeenCalledWith(section, []);
   });
@@ -106,7 +110,9 @@ describe('Boundary picker exclusions', () => {
         onCancel={jest.fn()}
       />,
     );
-    expect(screen.getByText('settings.fieldPlanting.sectionOverlap')).toBeTruthy();
+    expect(
+      screen.getByText('settings.fieldPlanting.sectionOverlap'),
+    ).toBeTruthy();
     fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
     expect(confirm).not.toHaveBeenCalled();
   });

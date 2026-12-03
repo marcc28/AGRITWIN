@@ -18,9 +18,7 @@ import {
   reverseGeocodeLocation,
 } from '../../../src/services/api';
 import { clearAuth, getAuth } from '../../../src/services/auth';
-import {
-  getFieldCrops,
-} from '../../../src/services/api_fieldCrops';
+import { getFieldCrops } from '../../../src/services/api_fieldCrops';
 import { getCrops } from '../../../src/services/api_crops';
 import { router } from 'expo-router';
 import { queryClient } from '../../../src/services/queryClient';
@@ -31,9 +29,9 @@ jest.mock('react-i18next', () => {
   return { useTranslation: () => ({ t }) };
 });
 
-const mockUseLocalSearchParams = jest.fn(
-  (): { id: string; from?: string } => ({ id: '3' }),
-);
+const mockUseLocalSearchParams = jest.fn((): { id: string; from?: string } => ({
+  id: '3',
+}));
 const mockIsAuthError = jest.fn((_error?: unknown) => false);
 
 jest.mock('../../../src/components/field-location/MapCanvas', () => {
@@ -744,11 +742,17 @@ describe('Editing field geometry', () => {
       device_count: 0,
     });
     render(<EditFieldScreen />);
-    await waitFor(() => expect(screen.queryByText('settings.loading')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText('settings.loading')).toBeNull(),
+    );
     goToStep(3);
-    expect(screen.getAllByText('settings.fieldExtras.zones').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('settings.fieldExtras.zones').length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText('settings.manageCrops.title')).toBeNull();
-    expect(screen.getAllByText('settings.fieldExtras.editZone')).toHaveLength(2);
+    expect(screen.getAllByText('settings.fieldExtras.editZone')).toHaveLength(
+      2,
+    );
     expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
     expect(screen.getByText('Other zones: 2')).toBeTruthy();
     fireEvent.press(screen.getByText('settings.createField.boundary.view'));

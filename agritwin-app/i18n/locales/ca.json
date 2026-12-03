@@ -396,7 +396,29 @@
         "removeFailed": "Error eliminant el cultiu"
       }
     },
-    "fieldExtras": {"camera": "Fes una foto", "gallery": "Tria de la galeria", "removePhoto": "Elimina la foto", "photoPermission": "Cal donar permís per accedir a les fotos.", "invalidPhoto": "Tria una imatge JPEG, PNG o WebP vàlida.", "largePhoto": "La imatge ha de pesar menys de 5 MB.", "zones": "Zones del camp", "addZone": "Afegeix una zona al mapa", "editZone": "Edita {{name}}", "deleteZone": "Elimina {{name}}", "zoneName": "Zona {{number}}", "plantingQuestion": "Què tens plantat ara o has tingut durant l’últim any? (opcional)", "current": "Actualment", "currentCrop": "Cultiu actual", "currentZone": "Zona del cultiu actual", "lastYear": "Durant l’últim any", "lastCrop": "Cultiu anterior", "lastZone": "Zona del cultiu anterior", "wholeField": "Tot el camp", "zoneEditorHint": "El contorn verd i les zones excloses vermelles són fixos. Marca els punts de la zona en blau.", "zoneArea": "Superfície de la zona: {{area}} {{unit}}"},
+    "fieldExtras": {
+      "camera": "Fes una foto",
+      "gallery": "Tria de la galeria",
+      "removePhoto": "Elimina la foto",
+      "photoPermission": "Cal donar permís per accedir a les fotos.",
+      "invalidPhoto": "Tria una imatge JPEG, PNG o WebP vàlida.",
+      "largePhoto": "La imatge ha de pesar menys de 5 MB.",
+      "zones": "Zones del camp",
+      "addZone": "Afegeix una zona al mapa",
+      "editZone": "Edita {{name}}",
+      "deleteZone": "Elimina {{name}}",
+      "zoneName": "Zona {{number}}",
+      "plantingQuestion": "Què tens plantat ara o has tingut durant l’últim any? (opcional)",
+      "current": "Actualment",
+      "currentCrop": "Cultiu actual",
+      "currentZone": "Zona del cultiu actual",
+      "lastYear": "Durant l’últim any",
+      "lastCrop": "Cultiu anterior",
+      "lastZone": "Zona del cultiu anterior",
+      "wholeField": "Tot el camp",
+      "zoneEditorHint": "El contorn verd i les zones excloses vermelles són fixos. Marca els punts de la zona en blau.",
+      "zoneArea": "Superfície de la zona: {{area}} {{unit}}"
+    },
     "fieldZonePreview": {
       "legend": "Verd: límit del camp · Vermell: zona exclosa · Lila: zona dibuixada"
     },

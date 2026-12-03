@@ -41,7 +41,10 @@ import { setFieldPhotoIndex } from '../services/fieldPhoto';
 import { loadGardenPickerFields } from '../services/gardenPicker';
 import { styles } from '../styles/create-field.styles';
 import { Colors } from '../constants/theme';
-import { plantingHistoryFromDrafts, type PlantingDraft } from '../utils/plantingHistory';
+import {
+  plantingHistoryFromDrafts,
+  type PlantingDraft,
+} from '../utils/plantingHistory';
 import { nextFieldSectionName } from '../utils/fieldSections';
 
 function createSubmitLabel(
@@ -91,7 +94,9 @@ export default function CreateFieldScreen() {
   const [areaUnit, setAreaUnit] = useState<AreaUnit>('m2');
   const [boundary, setBoundary] = useState<MapPoint[] | null>(null);
   const [excludedZones, setExcludedZones] = useState<MapPoint[][]>([]);
-  const [sections, setSections] = useState<{ name: string; points: MapPoint[] }[]>([]);
+  const [sections, setSections] = useState<
+    { name: string; points: MapPoint[] }[]
+  >([]);
   const [sectionOpen, setSectionOpen] = useState(false);
   const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [plantingDrafts, setPlantingDrafts] = useState<PlantingDraft[]>([
@@ -257,7 +262,10 @@ export default function CreateFieldScreen() {
         });
         return;
       }
-      router.replace({ pathname: '/field-detail', params: { id: String(created.id) } });
+      router.replace({
+        pathname: '/field-detail',
+        params: { id: String(created.id) },
+      });
     } catch (error) {
       if (isAuthError(error)) {
         await clearAuth();
@@ -277,12 +285,16 @@ export default function CreateFieldScreen() {
   return (
     <View style={styles.screen}>
       <FieldFormSteps
-        steps={['details', 'location', 'characteristics', 'crops', 'devices'].map(
-          (key) => ({
-            title: t(`settings.fieldForm.steps.${key}.title`),
-            hint: t(`settings.fieldForm.steps.${key}.hint`),
-          }),
-        )}
+        steps={[
+          'details',
+          'location',
+          'characteristics',
+          'crops',
+          'devices',
+        ].map((key) => ({
+          title: t(`settings.fieldForm.steps.${key}.title`),
+          hint: t(`settings.fieldForm.steps.${key}.hint`),
+        }))}
         currentStep={step}
         onStepChange={navigateStep}
         disabled={saving || locating}
@@ -479,9 +491,52 @@ export default function CreateFieldScreen() {
                   </Pressable>
                   {boundary ? (
                     <>
-                      <Text style={styles.boundaryTitle}>{t('settings.fieldExtras.zones')}</Text>
-                      {sections.map((section, index) => <View key={index} style={styles.chipRow}><Pressable accessibilityRole="button" style={styles.boundaryButton} onPress={() => { setSectionIndex(index); setSectionOpen(true); }}><Text>{t('settings.fieldExtras.editZone', { name: section.name })}</Text></Pressable><Pressable accessibilityRole="button" style={styles.boundaryButton} onPress={() => setSections(sections.filter((_, i) => i !== index))}><Text>{t('settings.fieldExtras.deleteZone', { name: section.name })}</Text></Pressable></View>)}
-                      <Pressable accessibilityRole="button" style={styles.boundaryButton} onPress={() => { setSectionIndex(null); setSectionOpen(true); }}><Text>{t('settings.fieldExtras.addZone')}</Text></Pressable>
+                      <Text style={styles.boundaryTitle}>
+                        {t('settings.fieldExtras.zones')}
+                      </Text>
+                      {sections.map((section, index) => (
+                        <View key={index} style={styles.chipRow}>
+                          <Pressable
+                            accessibilityRole="button"
+                            style={styles.boundaryButton}
+                            onPress={() => {
+                              setSectionIndex(index);
+                              setSectionOpen(true);
+                            }}
+                          >
+                            <Text>
+                              {t('settings.fieldExtras.editZone', {
+                                name: section.name,
+                              })}
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            style={styles.boundaryButton}
+                            onPress={() =>
+                              setSections(
+                                sections.filter((_, i) => i !== index),
+                              )
+                            }
+                          >
+                            <Text>
+                              {t('settings.fieldExtras.deleteZone', {
+                                name: section.name,
+                              })}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      ))}
+                      <Pressable
+                        accessibilityRole="button"
+                        style={styles.boundaryButton}
+                        onPress={() => {
+                          setSectionIndex(null);
+                          setSectionOpen(true);
+                        }}
+                      >
+                        <Text>{t('settings.fieldExtras.addZone')}</Text>
+                      </Pressable>
                       <Text style={styles.coords}>
                         {t('settings.createField.boundary.corners', {
                           count: boundary.length,
@@ -623,7 +678,41 @@ export default function CreateFieldScreen() {
           }}
         />
       ) : null}
-      {sectionOpen ? <FieldBoundaryPicker initialPoint={lat != null && lon != null ? { lat, lon } : null} initialBoundary={sectionIndex === null ? [] : sections[sectionIndex].points} initialExcludedZones={[]} sections={sections.filter((_, i) => i !== sectionIndex).map((section) => section.points)} contextBoundary={boundary ?? []} contextExcludedZones={excludedZones} sectionMode unit={areaUnit} onCancel={() => setSectionOpen(false)} onConfirm={(points) => { setSections(sectionIndex === null ? [...sections, { name: nextFieldSectionName(sections, (number) => t('settings.fieldExtras.zoneName', { number })), points }] : sections.map((section, i) => i === sectionIndex ? { ...section, points } : section)); setSectionOpen(false); }} /> : null}
+      {sectionOpen ? (
+        <FieldBoundaryPicker
+          initialPoint={lat != null && lon != null ? { lat, lon } : null}
+          initialBoundary={
+            sectionIndex === null ? [] : sections[sectionIndex].points
+          }
+          initialExcludedZones={[]}
+          sections={sections
+            .filter((_, i) => i !== sectionIndex)
+            .map((section) => section.points)}
+          contextBoundary={boundary ?? []}
+          contextExcludedZones={excludedZones}
+          sectionMode
+          unit={areaUnit}
+          onCancel={() => setSectionOpen(false)}
+          onConfirm={(points) => {
+            setSections(
+              sectionIndex === null
+                ? [
+                    ...sections,
+                    {
+                      name: nextFieldSectionName(sections, (number) =>
+                        t('settings.fieldExtras.zoneName', { number }),
+                      ),
+                      points,
+                    },
+                  ]
+                : sections.map((section, i) =>
+                    i === sectionIndex ? { ...section, points } : section,
+                  ),
+            );
+            setSectionOpen(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

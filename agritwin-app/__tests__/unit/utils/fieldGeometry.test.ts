@@ -54,11 +54,20 @@ describe('Field sections', () => {
   ];
   it('only accepts zones inside the fixed field, without excluded or existing areas', () => {
     expect(() => validateFieldSection(section, square, [], [])).not.toThrow();
-    expect(() => validateFieldSection(
-      [{ lat: -0.0001, lon: 0.0006 }, ...section.slice(1)], square, [], [],
-    )).toThrow('sectionOutside');
-    expect(() => validateFieldSection(section, square, [section], [])).toThrow('sectionOverlap');
-    expect(() => validateFieldSection(section, square, [], [section])).toThrow('sectionOverlap');
+    expect(() =>
+      validateFieldSection(
+        [{ lat: -0.0001, lon: 0.0006 }, ...section.slice(1)],
+        square,
+        [],
+        [],
+      ),
+    ).toThrow('sectionOutside');
+    expect(() => validateFieldSection(section, square, [section], [])).toThrow(
+      'sectionOverlap',
+    );
+    expect(() => validateFieldSection(section, square, [], [section])).toThrow(
+      'sectionOverlap',
+    );
   });
 });
 
