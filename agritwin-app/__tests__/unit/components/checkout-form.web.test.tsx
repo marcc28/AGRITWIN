@@ -5,10 +5,8 @@ import CheckoutForm from '@/components/checkout-form.web';
 
 jest.mock('@/services/auth', () => ({
   getAuth: jest.fn().mockResolvedValue({ token: 'test-token' }),
-  authenticatedFetch: (
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ) => global.fetch(input, init),
+  authenticatedFetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    global.fetch(input, init),
 }));
 
 const mockFetch = jest.fn();
