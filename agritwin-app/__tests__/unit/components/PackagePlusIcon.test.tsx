@@ -11,9 +11,9 @@ describe('PackagePlusIcon', () => {
     expect(svg.props.width).toBe(24);
     expect(svg.props.height).toBe(24);
     expect(svg.props.viewBox).toBe('0 0 24 24');
-    expect(svg.findAllByType(require('react-native-svg').Path)[0].props.stroke).toBe(
-      '#000000',
-    );
+    expect(
+      svg.findAllByType(require('react-native-svg').Path)[0].props.stroke,
+    ).toBe('#000000');
   });
 
   it('passes custom size and color to every path', () => {
@@ -26,8 +26,11 @@ describe('PackagePlusIcon', () => {
     expect(svg.props.width).toBe(36);
     expect(svg.props.height).toBe(36);
     expect(paths.length).toBeGreaterThan(0);
-    expect(paths.every((path: { props: { stroke: string } }) =>
-      path.props.stroke === '#123456',
-    )).toBe(true);
+    expect(
+      paths.every(
+        (path: { props: { stroke: string } }) =>
+          path.props.stroke === '#123456',
+      ),
+    ).toBe(true);
   });
 });

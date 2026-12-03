@@ -284,9 +284,7 @@ async def test_optional_current_user_reuses_authenticated_lookup(monkeypatch):
     monkeypatch.setattr(auth, "UserService", MagicMock(return_value=service))
     make_db_mock(monkeypatch)
 
-    result = await auth.get_optional_current_user(
-        auth.create_access_token({"sub": "joan"})
-    )
+    result = await auth.get_optional_current_user(auth.create_access_token({"sub": "joan"}))
 
     assert result is user
     service.get_user_by_username.assert_awaited_once_with("joan")

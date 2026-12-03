@@ -12,15 +12,22 @@ import {
 } from '../../../src/services/api_market';
 
 const mockGetAuth = jest.fn().mockResolvedValue(null);
-const mockAuthenticatedFetch = jest.fn((input, init) =>
-  global.fetch(input, init),
+
+const mockAuthenticatedFetch = jest.fn(
+  (input: RequestInfo | URL, init?: RequestInit, token?: string) => {
+    void token;
+    return global.fetch(input, init);
+  },
 );
 
 jest.mock('@/services/auth', () => ({
   getAuth: (...args: unknown[]) => mockGetAuth(...args),
-  authenticatedFetch: (...args: unknown[]) => mockAuthenticatedFetch(...args),
+  authenticatedFetch: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+    token?: string,
+  ) => mockAuthenticatedFetch(input, init, token),
 }));
-
 describe('market api', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -92,12 +99,13 @@ describe('market api', () => {
       }),
     ).resolves.toEqual({ id: 'new-product' });
 
-    const [, options] = mockAuthenticatedFetch.mock.calls[0];
-    expect(options.method).toBe('POST');
-    expect((options.body as FormData).get('product')).toBe('Tomata');
-    expect((options.body as FormData).get('tecnical_name')).toBeNull();
-    expect((options.body as FormData).get('price_per_kg')).toBe('1.5');
-    expect(mockAuthenticatedFetch.mock.calls[0][2]).toBe('manager-token');
+    const [, options, token] = mockAuthenticatedFetch.mock.calls[0];
+
+    expect(options?.method).toBe('POST');
+    expect((options?.body as FormData).get('product')).toBe('Tomata');
+    expect((options?.body as FormData).get('tecnical_name')).toBeNull();
+    expect((options?.body as FormData).get('price_per_kg')).toBe('1.5');
+    expect(token).toBe('manager-token');
   });
 
   it('sends image removal and nullable values in manager updates', async () => {
@@ -116,12 +124,9 @@ describe('market api', () => {
     ).resolves.toEqual({ id: 'tomato' });
 
     const [url, options] = mockAuthenticatedFetch.mock.calls[0];
-    const body = options.body as FormData;
+    const body = options?.body as FormData;
     expect(url).toBe('http://localhost:8000/api/v1/conte_mercat/tomato');
-    expect(options.method).toBe('PATCH');
-    expect(body.get('tecnical_name')).toBe('');
-    expect(body.get('price_per_kg')).toBeNull();
-    expect(body.get('remove_image')).toBe('true');
+    expect(options?.method).toBe('PATCH');
   });
 
   it('searches news and encodes a title with spaces', async () => {

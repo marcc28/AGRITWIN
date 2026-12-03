@@ -70,25 +70,38 @@ export default function MarketProductFormFields({
 
   return (
     <>
-      {input(labels.name, form.product, (value) => onTextChange('product', value), {
-        required: true,
-      })}
+      {input(
+        labels.name,
+        form.product,
+        (value) => onTextChange('product', value),
+        {
+          required: true,
+        },
+      )}
       {input(labels.technicalName, form.tecnical_name, (value) =>
         onTextChange('tecnical_name', value),
       )}
-      {input(labels.price, form.price, (value) => onDecimalChange('price', value), {
-        keyboardType: 'decimal-pad',
-        inputMode: 'decimal',
-        placeholder: '0,00 €',
-        required: true,
-      })}
-      {input(labels.pricePerKg, form.price_per_kg, (value) =>
-        onDecimalChange('price_per_kg', value),
-      {
-        keyboardType: 'decimal-pad',
-        inputMode: 'decimal',
-        placeholder: '0,00 € / kg',
-      })}
+      {input(
+        labels.price,
+        form.price,
+        (value) => onDecimalChange('price', value),
+        {
+          keyboardType: 'decimal-pad',
+          inputMode: 'decimal',
+          placeholder: '0,00 €',
+          required: true,
+        },
+      )}
+      {input(
+        labels.pricePerKg,
+        form.price_per_kg,
+        (value) => onDecimalChange('price_per_kg', value),
+        {
+          keyboardType: 'decimal-pad',
+          inputMode: 'decimal',
+          placeholder: '0,00 € / kg',
+        },
+      )}
       {input(labels.units, form.left_units, onUnitsChange, {
         keyboardType: 'numeric',
         inputMode: 'numeric',

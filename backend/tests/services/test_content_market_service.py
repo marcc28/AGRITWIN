@@ -373,9 +373,12 @@ async def test_update_market_product_returns_none_when_not_owned(service, db):
     result.scalar_one_or_none.return_value = None
     db.execute.return_value = result
 
-    assert await service.update_conte_mercat(
-        conte_mercat_id=uuid4(), user_id=uuid4(), changes={"product": "New"}
-    ) is None
+    assert (
+        await service.update_conte_mercat(
+            conte_mercat_id=uuid4(), user_id=uuid4(), changes={"product": "New"}
+        )
+        is None
+    )
     db.commit.assert_not_awaited()
     db.refresh.assert_not_awaited()
 

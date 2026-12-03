@@ -352,9 +352,7 @@ async def test_create_product_rejects_non_managers_and_blank_names(service):
 
     service.is_product_manager.return_value = True
     with pytest.raises(HTTPException) as error:
-        await content_market.create_conte_mercat(
-            product="  ", price=2, user=user, service=service
-        )
+        await content_market.create_conte_mercat(product="  ", price=2, user=user, service=service)
     assert error.value.status_code == 422
     service.create_conte_mercat.assert_not_awaited()
 
@@ -363,9 +361,7 @@ async def test_create_product_rejects_non_managers_and_blank_names(service):
 async def test_create_product_validates_image_type_and_size(service):
     service.is_product_manager.return_value = True
     user = SimpleNamespace(id=uuid4())
-    invalid_type = SimpleNamespace(
-        content_type="text/plain", read=AsyncMock(), seek=AsyncMock()
-    )
+    invalid_type = SimpleNamespace(content_type="text/plain", read=AsyncMock(), seek=AsyncMock())
 
     with pytest.raises(HTTPException) as error:
         await content_market.create_conte_mercat(
@@ -422,9 +418,7 @@ async def test_update_product_validates_manager_and_patch_fields(service):
         ({}, 400),
     ]:
         with pytest.raises(HTTPException) as error:
-            await content_market.update_conte_mercat(
-                **update_args(user, service, **fields)
-            )
+            await content_market.update_conte_mercat(**update_args(user, service, **fields))
         assert error.value.status_code == expected_status
 
     service.update_conte_mercat.return_value = None
@@ -434,9 +428,7 @@ async def test_update_product_validates_manager_and_patch_fields(service):
         )
     assert error.value.status_code == 404
     service.update_conte_mercat.assert_awaited_with(
-        conte_mercat_id=service.update_conte_mercat.await_args.kwargs[
-            "conte_mercat_id"
-        ],
+        conte_mercat_id=service.update_conte_mercat.await_args.kwargs["conte_mercat_id"],
         user_id=user.id,
         changes={"product": "Tomata nova", "tecnical_name": None},
     )
@@ -453,9 +445,7 @@ async def test_update_product_removes_or_replaces_image(service, monkeypatch):
         **update_args(user, service, remove_image=True)
     )
     assert removed is product
-    assert service.update_conte_mercat.await_args.kwargs["changes"] == {
-        "image_url": None
-    }
+    assert service.update_conte_mercat.await_args.kwargs["changes"] == {"image_url": None}
 
     image = SimpleNamespace(
         content_type="image/png",
@@ -491,9 +481,7 @@ async def test_update_product_rejects_bad_image_and_storage_failures(service, mo
     bad_type = SimpleNamespace(content_type="text/plain", read=AsyncMock())
 
     with pytest.raises(HTTPException) as error:
-        await content_market.update_conte_mercat(
-            **update_args(user, service, image=bad_type)
-        )
+        await content_market.update_conte_mercat(**update_args(user, service, image=bad_type))
     assert error.value.status_code == 400
 
     too_large = SimpleNamespace(
@@ -502,9 +490,7 @@ async def test_update_product_rejects_bad_image_and_storage_failures(service, mo
         seek=AsyncMock(),
     )
     with pytest.raises(HTTPException) as error:
-        await content_market.update_conte_mercat(
-            **update_args(user, service, image=too_large)
-        )
+        await content_market.update_conte_mercat(**update_args(user, service, image=too_large))
     assert error.value.status_code == 413
 
     image = SimpleNamespace(
@@ -519,9 +505,7 @@ async def test_update_product_rejects_bad_image_and_storage_failures(service, mo
 
     monkeypatch.setattr(content_market, "SupabaseService", BrokenStorage)
     with pytest.raises(HTTPException) as error:
-        await content_market.update_conte_mercat(
-            **update_args(user, service, image=image)
-        )
+        await content_market.update_conte_mercat(**update_args(user, service, image=image))
     assert error.value.status_code == 500
 
 

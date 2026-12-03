@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Alert } from 'react-native';
 import {
@@ -76,6 +75,10 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
+jest.mock('@expo/vector-icons', () => ({
+  MaterialCommunityIcons: () => null,
+}));
+
 const savedProduct = {
   id: 'tomato',
   product: 'Tomata',
@@ -84,7 +87,7 @@ const savedProduct = {
   price_per_kg: 2.25,
   left_units: 8,
   is_hidden: false,
-  image_url: null,
+  image_url: null as string | null,
 };
 
 const mockMutation = {
@@ -102,9 +105,14 @@ const setProduct = (product = savedProduct) => {
 };
 
 const waitForBasketCheck = async () => {
-  await waitFor(() =>
-    expect(getBasket).toHaveBeenCalled(),
-  );
+  await waitFor(() => {
+    expect(getBasket).toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }).props.accessibilityState.disabled,
+    ).toBe(false);
+  });
 };
 
 describe('Market product detail screen', () => {
@@ -122,9 +130,7 @@ describe('Market product detail screen', () => {
     (addBasketItem as jest.Mock).mockResolvedValue(undefined);
     (deleteBasketItem as jest.Mock).mockResolvedValue(undefined);
 
-    (beginBasketCountMutation as jest.Mock).mockReturnValue(
-      mockMutation,
-    );
+    (beginBasketCountMutation as jest.Mock).mockReturnValue(mockMutation);
   });
 
   // --------------------------------------------------
@@ -141,13 +147,9 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getByText('market.detail.loading'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.loading')).toBeTruthy();
 
-    expect(
-      screen.getByText('market.detail.loadingDescription'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.loadingDescription')).toBeTruthy();
 
     expect(getBasket).not.toHaveBeenCalled();
   });
@@ -164,13 +166,9 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getByText('market.detail.missingProductId'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.missingProductId')).toBeTruthy();
 
-    expect(
-      screen.getByText('market.detail.unavailable'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.unavailable')).toBeTruthy();
 
     expect(getBasket).not.toHaveBeenCalled();
   });
@@ -198,9 +196,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getByText('market.detail.loadError'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.loadError')).toBeTruthy();
   });
 
   it('displays the unavailable screen when no product is returned', () => {
@@ -213,9 +209,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getByText('market.detail.unavailable'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.unavailable')).toBeTruthy();
   });
 
   it('navigates back to the market from the unavailable screen', () => {
@@ -236,9 +230,7 @@ describe('Market product detail screen', () => {
       }),
     );
 
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith(
-      '/app/market',
-    );
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/app/market');
   });
 
   // --------------------------------------------------
@@ -250,13 +242,9 @@ describe('Market product detail screen', () => {
 
     expect(screen.getByText('Tomata')).toBeTruthy();
 
-    expect(
-      screen.getByText('Solanum lycopersicum'),
-    ).toBeTruthy();
+    expect(screen.getByText('Solanum lycopersicum')).toBeTruthy();
 
-    expect(
-      screen.getByText('market.detail.price'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.price')).toBeTruthy();
 
     await waitForBasketCheck();
   });
@@ -264,14 +252,13 @@ describe('Market product detail screen', () => {
   it('renders the product image when an image URL exists', () => {
     setProduct({
       ...savedProduct,
-      image_url: 'https://example.com/tomato.jpg',
+      image_url:
+        'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/tomaquet.jpg',
     });
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getByLabelText('Imatge de Tomata'),
-    ).toBeTruthy();
+    expect(screen.getByLabelText('Imatge de Tomata')).toBeTruthy();
   });
 
   it('does not render a technical name when it is missing', () => {
@@ -282,9 +269,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.queryByText('Solanum lycopersicum'),
-    ).toBeNull();
+    expect(screen.queryByText('Solanum lycopersicum')).toBeNull();
   });
 
   it('supports an array product ID from the route', () => {
@@ -339,7 +324,7 @@ describe('Market product detail screen', () => {
     await waitFor(() =>
       expect(
         screen.getByLabelText('market.detail.quantityInKg').props.value,
-      ).toBe('1'),
+      ).toBe('0,01'),
     );
   });
 
@@ -378,9 +363,7 @@ describe('Market product detail screen', () => {
   it('does not allow decreasing below 0.01 kg', async () => {
     render(<ProductScreen />);
 
-    const input = screen.getByLabelText(
-      'market.detail.quantityInKg',
-    );
+    const input = screen.getByLabelText('market.detail.quantityInKg');
 
     fireEvent.changeText(input, '0,01');
 
@@ -388,7 +371,7 @@ describe('Market product detail screen', () => {
       name: 'market.detail.reduceQuantity',
     });
 
-    expect(decreaseButton.props.disabled).toBe(true);
+    expect(decreaseButton.props.accessibilityState.disabled).toBe(true);
   });
 
   it('accepts a valid decimal quantity using a comma', async () => {
@@ -407,9 +390,7 @@ describe('Market product detail screen', () => {
   it('rejects invalid quantity characters', async () => {
     render(<ProductScreen />);
 
-    const input = screen.getByLabelText(
-      'market.detail.quantityInKg',
-    );
+    const input = screen.getByLabelText('market.detail.quantityInKg');
 
     fireEvent.changeText(input, 'invalid');
 
@@ -419,9 +400,7 @@ describe('Market product detail screen', () => {
   it('limits the quantity to available stock when the input loses focus', async () => {
     render(<ProductScreen />);
 
-    const input = screen.getByLabelText(
-      'market.detail.quantityInKg',
-    );
+    const input = screen.getByLabelText('market.detail.quantityInKg');
 
     fireEvent.changeText(input, '30');
     fireEvent(input, 'blur');
@@ -437,9 +416,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    const input = screen.getByLabelText(
-      'market.detail.quantityInKg',
-    );
+    const input = screen.getByLabelText('market.detail.quantityInKg');
 
     fireEvent.changeText(input, '25');
     fireEvent(input, 'blur');
@@ -450,9 +427,7 @@ describe('Market product detail screen', () => {
   it('restores the current quantity after invalid input is committed', async () => {
     render(<ProductScreen />);
 
-    const input = screen.getByLabelText(
-      'market.detail.quantityInKg',
-    );
+    const input = screen.getByLabelText('market.detail.quantityInKg');
 
     fireEvent.changeText(input, '0');
     fireEvent(input, 'blur');
@@ -472,13 +447,11 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(
-      screen.getAllByText('market.detail.noStock').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('market.detail.noStock').length).toBeGreaterThan(
+      0,
+    );
 
-    expect(
-      screen.getByText('market.detail.unavailableNow'),
-    ).toBeTruthy();
+    expect(screen.getByText('market.detail.unavailableNow')).toBeTruthy();
   });
 
   it('disables quantity editing when there is no stock', () => {
@@ -505,7 +478,7 @@ describe('Market product detail screen', () => {
     expect(
       screen.getByRole('button', {
         name: 'market.detail.addToBasket',
-      }).props.disabled,
+      }).props.accessibilityState.disabled,
     ).toBe(true);
   });
 
@@ -561,9 +534,7 @@ describe('Market product detail screen', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => {});
 
-    (getBasket as jest.Mock).mockRejectedValue(
-      new Error('Basket unavailable'),
-    );
+    (getBasket as jest.Mock).mockRejectedValue(new Error('Basket unavailable'));
 
     render(<ProductScreen />);
 
@@ -633,9 +604,7 @@ describe('Market product detail screen', () => {
   });
 
   it('shows an error and rolls back the basket count when adding fails', async () => {
-    const alertSpy = jest
-      .spyOn(Alert, 'alert')
-      .mockImplementation(() => {});
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
     (addBasketItem as jest.Mock).mockRejectedValue(
       new Error('Could not add product'),
@@ -651,14 +620,9 @@ describe('Market product detail screen', () => {
       }),
     );
 
-    await waitFor(() =>
-      expect(mockMutation.rollback).toHaveBeenCalled(),
-    );
+    await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
 
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Error',
-      'Could not add product',
-    );
+    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not add product');
 
     alertSpy.mockRestore();
   });
@@ -705,9 +669,7 @@ describe('Market product detail screen', () => {
   });
 
   it('rolls back the basket count when removing a product fails', async () => {
-    const alertSpy = jest
-      .spyOn(Alert, 'alert')
-      .mockImplementation(() => {});
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
     (getBasket as jest.Mock).mockResolvedValue({
       items: [{ product_id: 'tomato' }],
@@ -733,14 +695,9 @@ describe('Market product detail screen', () => {
       }),
     );
 
-    await waitFor(() =>
-      expect(mockMutation.rollback).toHaveBeenCalled(),
-    );
+    await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
 
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Error',
-      'Could not remove product',
-    );
+    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not remove product');
 
     alertSpy.mockRestore();
   });

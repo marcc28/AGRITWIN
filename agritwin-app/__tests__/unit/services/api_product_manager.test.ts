@@ -25,7 +25,9 @@ describe('product manager API', () => {
     jest.clearAllMocks();
     process.env.EXPO_PUBLIC_API_URL = 'https://api.example.test/';
     mockGetAuth.mockResolvedValue({ token: 'token', username: 'joan' });
-    mockAuthenticatedFetch.mockResolvedValue(okResponse({ is_product_manager: true }));
+    mockAuthenticatedFetch.mockResolvedValue(
+      okResponse({ is_product_manager: true }),
+    );
   });
 
   it('returns a cached status for a known username', async () => {
