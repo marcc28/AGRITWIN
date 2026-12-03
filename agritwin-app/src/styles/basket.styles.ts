@@ -54,7 +54,7 @@ export function getBasketStyles(
       alignItems: 'center',
       alignSelf: 'flex-start',
       marginHorizontal: horizontalInset,
-      marginTop: compactLandscape ? 4 : 12,
+      marginTop: 45,
       paddingVertical: 8,
       paddingHorizontal: 12,
       borderRadius: 10,

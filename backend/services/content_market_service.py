@@ -41,6 +41,7 @@ class ConteMercatService:
         result = await self._db.execute(
             select(ConteMercat)
             .where(self._visibility_filter(user_id))
+            .order_by(ConteMercat.id)
             .offset(offset)
             .limit(limit)
     )

@@ -81,6 +81,16 @@ function productImage(product: Product) {
   return product.image_url ?? product.url_image;
 }
 
+function uniqueProducts(products: Product[]) {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    const id = String(product.id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 /** Market data already in the cache (from this session or the last one). */
 function readCachedMarket(language: string) {
   const total = queryClient.getQueryData<number>(queryKeys.marketCount);
@@ -479,6 +489,8 @@ function MarketListContent({
   onHover,
   onHoverOut,
 }: MarketListContentProps) {
+  const uniqueProductList = uniqueProducts(products);
+
   if (loading || searching) {
     return (
       <MarketSkeleton
@@ -494,7 +506,7 @@ function MarketListContent({
     return <Text style={styles.statusText}>{searchError}</Text>;
   }
 
-  if (products.length === 0) {
+  if (uniqueProductList.length === 0) {
     const emptyMessage = isSearching
       ? noMatchLabel(searchQuery.trim())
       : noProductsLabel;
@@ -503,7 +515,7 @@ function MarketListContent({
 
   return (
     <>
-      {products.map((product) => (
+      {uniqueProductList.map((product) => (
         <ProductCard
           key={product.id}
           product={product}
@@ -648,10 +660,10 @@ export default function MarketScreen() {
   const [cached] = useState(() => readCachedMarket(language));
 
   const [products, setProducts] = useState<Product[]>(
-    savedView?.products ?? cached.products,
+    uniqueProducts(savedView?.products ?? cached.products),
   );
   const [allProducts, setAllProducts] = useState<Product[]>(
-    savedView?.allProducts ?? cached.products,
+    uniqueProducts(savedView?.allProducts ?? cached.products),
   );
   const [currentItems, setCurrentItems] = useState<Product[]>([]);
   const [productsTotal, setProductsTotal] = useState(cached.total);
@@ -677,9 +689,9 @@ export default function MarketScreen() {
     const view = queryClient.getQueryData<MarketViewState>(
       marketViewKey(language),
     );
-    setProducts(view?.products ?? localeCache.products);
-    setAllProducts(view?.allProducts ?? localeCache.products);
-    setCurrentItems(view?.products ?? localeCache.products);
+    setProducts(uniqueProducts(view?.products ?? localeCache.products));
+    setAllProducts(uniqueProducts(view?.allProducts ?? localeCache.products));
+    setCurrentItems(uniqueProducts(view?.products ?? localeCache.products));
     setProductsTotal(localeCache.total);
     setHasMore(localeCache.hasMore);
     setLoading(!localeCache.ready);
@@ -702,10 +714,10 @@ export default function MarketScreen() {
           const firstIds = new Set(
             firstPage.map((product) => String(product.id)),
           );
-          const merge = [
+          const merge = uniqueProducts([
             ...firstPage,
             ...tail.filter((product) => !firstIds.has(String(product.id))),
-          ];
+          ]);
 
           setProductsTotal(productsCount);
           setAllProducts(merge);
@@ -903,11 +915,12 @@ export default function MarketScreen() {
         return;
       }
 
-      setAllProducts((previous) => [...previous, ...batch]);
-      setProducts((previous) => [...previous, ...batch]);
+      const mergedProducts = uniqueProducts([...allProducts, ...batch]);
+      setAllProducts(mergedProducts);
+      setProducts((previous) => uniqueProducts([...previous, ...batch]));
 
       // Comprovem si encara queden productes per carregar
-      setHasMore(offset + batch.length < productsTotal);
+      setHasMore(mergedProducts.length < productsTotal);
     } catch (error) {
       console.error('Error carregant més productes:', error);
     } finally {
