@@ -186,4 +186,138 @@ describe('market product management routes', () => {
       screen.getByText('Mòdul pendent de connectar amb el backend'),
     ).toBeTruthy();
   });
+
+  it('lets managers create and edit products from the catalog', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+
+    fireEvent.press(screen.getAllByText('Crear producte')[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith('/market/add-product');
+
+    fireEvent.press(screen.getAllByText('Editar')[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/market/edit/[id]',
+      params: { id: 'tomato' },
+    });
+  });
+
+  it('confirms and applies a product visibility change', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getByText('Amagar'));
+
+    expect(
+      screen.getByText('Vols amagar "Tomata" del mercat públic?'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getAllByText('Amagar', { exact: true }).at(-1)!);
+
+    await waitFor(() =>
+      expect(updateMarketProduct).toHaveBeenCalledWith('tomato', {
+        is_hidden: true,
+      }),
+    );
+    expect(
+      screen.getByText('El producte "Tomata" s’ha amagat correctament.'),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Privats').length).toBeGreaterThan(0);
+  });
+
+  it('deletes a product only after confirmation', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
+
+    expect(
+      screen.getByText(
+        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+      ),
+    ).toBeTruthy();
+    expect(deleteMarketProduct).not.toHaveBeenCalled();
+    fireEvent.press(screen.getAllByText('Eliminar', { exact: true }).at(-1)!);
+
+    await waitFor(() =>
+      expect(deleteMarketProduct).toHaveBeenCalledWith('tomato'),
+    );
+    expect(screen.queryByText('Tomata')).toBeNull();
+    expect(screen.getByText('S’ha eliminat "Tomata".')).toBeTruthy();
+  });
+
+  it('shows an empty catalog and routes to product creation', async () => {
+    (getProductManagerStatus as jest.Mock).mockResolvedValue({
+      can_manage_products: true,
+    });
+    (getMyMarketProducts as jest.Mock).mockResolvedValue([]);
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    expect(await screen.findByText('Encara no tens productes')).toBeTruthy();
+    fireEvent.press(screen.getAllByText('Crear producte')[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith('/market/add-product');
+  });
+
+  it('shows load errors and lets the manager retry or return', async () => {
+    (getProductManagerStatus as jest.Mock)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ can_manage_products: false });
+    render(<ProductManagerScreen />);
+
+    expect(await screen.findByText('offline')).toBeTruthy();
+    fireEvent.press(screen.getByText('Torna-ho a provar'));
+    expect(await screen.findByText('Accés restringit')).toBeTruthy();
+    fireEvent.press(screen.getByText('Tornar'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes a hidden product and reports visibility errors', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getAllByText('Publicar', { exact: true })[0]);
+    expect(
+      screen.getByText('Vols tornar a publicar "Patata" al mercat públic?'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getAllByText('Publicar', { exact: true }).at(-1)!);
+
+    await waitFor(() =>
+      expect(updateMarketProduct).toHaveBeenCalledWith('potato', {
+        is_hidden: false,
+      }),
+    );
+    expect(
+      screen.getByText('El producte "Patata" s’ha publicat correctament.'),
+    ).toBeTruthy();
+  });
+
+  it('keeps a product when deletion fails and displays the server error', async () => {
+    setAuthorized();
+    (deleteMarketProduct as jest.Mock).mockRejectedValueOnce(
+      new Error('delete failed'),
+    );
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
+    fireEvent.press(screen.getAllByText('Eliminar', { exact: true }).at(-1)!);
+
+    expect(await screen.findByText('delete failed')).toBeTruthy();
+    expect(screen.getByText('Tomata')).toBeTruthy();
+  });
 });

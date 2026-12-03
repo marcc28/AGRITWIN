@@ -12,43 +12,33 @@ import {
   ScrollView,
   Switch,
   Text,
-  TextInput,
   useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
 
 import CustomAlert from '@/components/Alert';
+import MarketProductFormFields from '@/components/market/MarketProductFormFields';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { getProductStyles } from '@/styles/add_product.styles';
+import {
+  INITIAL_MARKET_PRODUCT_FORM,
+  normalizeDecimalInput,
+  normalizeUnitsInput,
+  parseMarketNumber,
+  validateMarketProductForm,
+  type MarketProductFormValues,
+} from '@/utils/marketProductForm';
 
 import {
   deleteMarketProduct,
   getMarketProduct,
   updateMarketProduct,
 } from '@/services/api_market';
-
-type ProductForm = {
-  product: string;
-  tecnical_name: string;
-  price: string;
-  price_per_kg: string;
-  left_units: string;
-  is_hidden: boolean;
-};
-
-const INITIAL_FORM: ProductForm = {
-  product: '',
-  tecnical_name: '',
-  price: '',
-  price_per_kg: '',
-  left_units: '0',
-  is_hidden: true,
-};
 
 export default function EditProductScreen() {
   const { t } = useTranslation();
@@ -62,7 +52,9 @@ export default function EditProductScreen() {
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const styles = getProductStyles(colors, width, height);
 
-  const [form, setForm] = React.useState<ProductForm>(INITIAL_FORM);
+  const [form, setForm] = React.useState<MarketProductFormValues>(
+    INITIAL_MARKET_PRODUCT_FORM,
+  );
 
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -152,9 +144,9 @@ export default function EditProductScreen() {
   // ACTUALITZAR FORMULARI
   // --------------------------------------------------
 
-  const updateField = <K extends keyof ProductForm>(
+  const updateField = <K extends keyof MarketProductFormValues>(
     field: K,
-    value: ProductForm[K],
+    value: MarketProductFormValues[K],
   ) => {
     setForm((previous) => ({
       ...previous,
@@ -163,21 +155,13 @@ export default function EditProductScreen() {
   };
 
   const handleIntegerInput = (value: string) => {
-    if (/^\d*$/.test(value)) {
-      updateField('left_units', value);
-    }
+    const normalized = normalizeUnitsInput(value);
+    if (normalized !== null) updateField('left_units', normalized);
   };
 
   const handleFloatInput = (field: 'price' | 'price_per_kg', value: string) => {
-    const normalized = value.replace(',', '.');
-
-    if (/^\d*\.?\d*$/.test(normalized)) {
-      updateField(field, normalized);
-    }
-  };
-
-  const parseNumber = (value: string) => {
-    return Number(value.replace(',', '.'));
+    const normalized = normalizeDecimalInput(value);
+    if (normalized !== null) updateField(field, normalized);
   };
 
   const pickImage = async () => {
@@ -214,33 +198,7 @@ export default function EditProductScreen() {
   // VALIDACIÓ
   // --------------------------------------------------
 
-  const validateForm = () => {
-    if (!form.product.trim()) {
-      return t('market.addProduct.errors.nameRequired');
-    }
-
-    const price = parseNumber(form.price);
-
-    if (!form.price.trim() || !Number.isFinite(price) || price <= 0) {
-      return t('market.addProduct.errors.invalidPrice');
-    }
-
-    if (form.price_per_kg.trim()) {
-      const pricePerKg = parseNumber(form.price_per_kg);
-
-      if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
-        return t('market.addProduct.errors.invalidPricePerKg');
-      }
-    }
-
-    const units = Number(form.left_units);
-
-    if (!form.left_units.trim() || !Number.isInteger(units) || units < 0) {
-      return t('market.addProduct.errors.invalidUnits');
-    }
-
-    return null;
-  };
+  const validateForm = () => validateMarketProductForm(form, t);
 
   // --------------------------------------------------
   // DESAR ACTUALITZACIONS
@@ -264,9 +222,9 @@ export default function EditProductScreen() {
       await updateMarketProduct(String(id), {
         product: form.product.trim(),
         tecnical_name: form.tecnical_name.trim() || null,
-        price: parseNumber(form.price),
+        price: parseMarketNumber(form.price),
         price_per_kg: form.price_per_kg.trim()
-          ? parseNumber(form.price_per_kg)
+          ? parseMarketNumber(form.price_per_kg)
           : null,
         left_units: Number(form.left_units),
         is_hidden: form.is_hidden,
@@ -346,42 +304,6 @@ export default function EditProductScreen() {
   };
 
   // --------------------------------------------------
-  // INPUT REUTILITZABLE
-  // --------------------------------------------------
-  const renderInput = (
-    label: string,
-    value: string,
-    onChangeText: (value: string) => void,
-    options?: {
-      placeholder?: string;
-      keyboardType?:
-        'default' | 'decimal-pad' | 'number-pad' | 'numeric' | 'url';
-      inputMode?: 'decimal' | 'numeric' | 'text';
-      multiline?: boolean;
-      required?: boolean;
-    },
-  ) => (
-    <View style={styles.fieldContainer}>
-      <Text style={styles.quantityTitle}>
-        {label}
-        {options?.required ? ' *' : ''}
-      </Text>
-
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={options?.placeholder ?? label}
-        placeholderTextColor={colors.textMuted}
-        keyboardType={options?.keyboardType ?? 'default'}
-        inputMode={options?.inputMode}
-        multiline={options?.multiline}
-        textAlignVertical={options?.multiline ? 'top' : 'center'}
-        style={[styles.input, options?.multiline && styles.multilineInput]}
-      />
-    </View>
-  );
-
-  // --------------------------------------------------
   // LOADING
   // --------------------------------------------------
 
@@ -449,52 +371,21 @@ export default function EditProductScreen() {
             </CustomAlert>
           )}
 
-          {renderInput(
-            t('market.addProduct.fields.name'),
-            form.product,
-            (value) => updateField('product', value),
-            { required: true },
-          )}
-
-          {renderInput(
-            t('market.addProduct.fields.technicalName'),
-            form.tecnical_name,
-            (value) => updateField('tecnical_name', value),
-          )}
-
-          {renderInput(
-            t('market.addProduct.fields.price'),
-            form.price,
-            (value) => handleFloatInput('price', value),
-            {
-              keyboardType: 'decimal-pad',
-              inputMode: 'decimal',
-              placeholder: '0,00 €',
-              required: true,
-            },
-          )}
-
-          {renderInput(
-            t('market.addProduct.fields.pricePerKg'),
-            form.price_per_kg,
-            (value) => handleFloatInput('price_per_kg', value),
-            {
-              keyboardType: 'decimal-pad',
-              inputMode: 'decimal',
-              placeholder: '0,00 € / kg',
-            },
-          )}
-
-          {renderInput(
-            t('market.addProduct.fields.units'),
-            form.left_units,
-            handleIntegerInput,
-            {
-              keyboardType: 'numeric',
-              inputMode: 'numeric',
-              required: true,
-            },
-          )}
+          <MarketProductFormFields
+            form={form}
+            styles={styles}
+            mutedTextColor={colors.textMuted}
+            labels={{
+              name: t('market.addProduct.fields.name'),
+              technicalName: t('market.addProduct.fields.technicalName'),
+              price: t('market.addProduct.fields.price'),
+              pricePerKg: t('market.addProduct.fields.pricePerKg'),
+              units: t('market.addProduct.fields.units'),
+            }}
+            onTextChange={(field, value) => updateField(field, value)}
+            onDecimalChange={handleFloatInput}
+            onUnitsChange={handleIntegerInput}
+          />
 
           {/* IMATGE DEL PRODUCTE */}
           <View style={styles.imageSection}>

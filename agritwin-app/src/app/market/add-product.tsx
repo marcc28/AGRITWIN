@@ -9,7 +9,6 @@ import {
   ScrollView,
   Switch,
   Text,
-  TextInput,
   useColorScheme,
   useWindowDimensions,
   View,
@@ -17,6 +16,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import CustomAlert from '@/components/Alert';
+import MarketProductFormFields from '@/components/market/MarketProductFormFields';
 
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -25,24 +25,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { getProductStyles } from '@/styles/add_product.styles';
 import { createMarketProduct } from '@/services/api_market';
-
-type ProductForm = {
-  product: string;
-  tecnical_name: string;
-  price: string;
-  price_per_kg: string;
-  left_units: string;
-  is_hidden: boolean;
-};
-
-const INITIAL_FORM: ProductForm = {
-  product: '',
-  tecnical_name: '',
-  price: '',
-  price_per_kg: '',
-  left_units: '0',
-  is_hidden: true,
-};
+import {
+  INITIAL_MARKET_PRODUCT_FORM,
+  normalizeDecimalInput,
+  normalizeUnitsInput,
+  parseMarketNumber,
+  validateMarketProductForm,
+  type MarketProductFormValues,
+} from '@/utils/marketProductForm';
 
 export default function AddProductScreen() {
   const { t } = useTranslation();
@@ -55,7 +45,9 @@ export default function AddProductScreen() {
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const styles = getProductStyles(colors, width, height);
 
-  const [form, setForm] = React.useState<ProductForm>(INITIAL_FORM);
+  const [form, setForm] = React.useState<MarketProductFormValues>(
+    INITIAL_MARKET_PRODUCT_FORM,
+  );
   const [saving, setSaving] = React.useState(false);
 
   const [alertMessage, setAlertMessage] = React.useState<string | null>(null);
@@ -67,9 +59,9 @@ export default function AddProductScreen() {
   const [selectedImage, setSelectedImage] =
     React.useState<ImagePicker.ImagePickerAsset | null>(null);
 
-  const updateField = <K extends keyof ProductForm>(
+  const updateField = <K extends keyof MarketProductFormValues>(
     field: K,
-    value: ProductForm[K],
+    value: MarketProductFormValues[K],
   ) => {
     setForm((previous) => ({
       ...previous,
@@ -77,17 +69,12 @@ export default function AddProductScreen() {
     }));
   };
   const handleIntegerInput = (value: string) => {
-    if (/^\d*$/.test(value)) {
-      updateField('left_units', value);
-    }
+    const normalized = normalizeUnitsInput(value);
+    if (normalized !== null) updateField('left_units', normalized);
   };
   const handleFloatInput = (field: 'price' | 'price_per_kg', value: string) => {
-    // Accepta números i un únic separador decimal.
-    const normalized = value.replace(',', '.');
-
-    if (/^\d*\.?\d*$/.test(normalized)) {
-      updateField(field, normalized);
-    }
+    const normalized = normalizeDecimalInput(value);
+    if (normalized !== null) updateField(field, normalized);
   };
 
   const pickImage = async () => {
@@ -121,36 +108,8 @@ export default function AddProductScreen() {
     }
   };
 
-  const parseNumber = (value: string) => {
-    return Number(value.replace(',', '.'));
-  };
-
   const validateForm = () => {
-    if (!form.product.trim()) {
-      return t('market.addProduct.errors.nameRequired');
-    }
-
-    const price = parseNumber(form.price);
-
-    if (!form.price.trim() || !Number.isFinite(price) || price <= 0) {
-      return t('market.addProduct.errors.invalidPrice');
-    }
-
-    if (form.price_per_kg.trim()) {
-      const pricePerKg = parseNumber(form.price_per_kg);
-
-      if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
-        return t('market.addProduct.errors.invalidPricePerKg');
-      }
-    }
-
-    const units = Number(form.left_units);
-
-    if (!form.left_units.trim() || !Number.isInteger(units) || units < 0) {
-      return t('market.addProduct.errors.invalidUnits');
-    }
-
-    return null;
+    return validateMarketProductForm(form, t);
   };
 
   const handleSave = async () => {
@@ -173,9 +132,9 @@ export default function AddProductScreen() {
       await createMarketProduct({
         product: form.product.trim(),
         tecnical_name: form.tecnical_name.trim() || null,
-        price: parseNumber(form.price),
+        price: parseMarketNumber(form.price),
         price_per_kg: form.price_per_kg.trim()
-          ? parseNumber(form.price_per_kg)
+          ? parseMarketNumber(form.price_per_kg)
           : null,
         left_units: Number(form.left_units),
         is_hidden: form.is_hidden,
@@ -201,38 +160,6 @@ export default function AddProductScreen() {
       setSaving(false);
     }
   };
-  const renderInput = (
-    label: string,
-    value: string,
-    onChangeText: (value: string) => void,
-    options?: {
-      placeholder?: string;
-      keyboardType?:
-        'default' | 'decimal-pad' | 'number-pad' | 'numeric' | 'url';
-      inputMode?: 'decimal' | 'numeric' | 'text';
-      multiline?: boolean;
-      required?: boolean;
-    },
-  ) => (
-    <View style={styles.fieldContainer}>
-      <Text style={styles.quantityTitle}>
-        {label}
-        {options?.required ? ' *' : ''}
-      </Text>
-
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={options?.placeholder ?? label}
-        placeholderTextColor={colors.textMuted}
-        keyboardType={options?.keyboardType ?? 'default'}
-        inputMode={options?.inputMode}
-        multiline={options?.multiline}
-        textAlignVertical={options?.multiline ? 'top' : 'center'}
-        style={[styles.input, options?.multiline && styles.multilineInput]}
-      />
-    </View>
-  );
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -278,48 +205,21 @@ export default function AddProductScreen() {
               {alertMessage}
             </CustomAlert>
           )}
-          {renderInput(
-            t('market.addProduct.fields.name'),
-            form.product,
-            (value) => updateField('product', value),
-            { required: true },
-          )}
-          {renderInput(
-            t('market.addProduct.fields.technicalName'),
-            form.tecnical_name,
-            (value) => updateField('tecnical_name', value),
-          )}
-          {renderInput(
-            t('market.addProduct.fields.price'),
-            form.price,
-            (value) => handleFloatInput('price', value),
-            {
-              keyboardType: 'decimal-pad',
-              inputMode: 'decimal',
-              placeholder: '0,00 €',
-              required: true,
-            },
-          )}
-          {renderInput(
-            t('market.addProduct.fields.pricePerKg'),
-            form.price_per_kg,
-            (value) => handleFloatInput('price_per_kg', value),
-            {
-              keyboardType: 'decimal-pad',
-              inputMode: 'decimal',
-              placeholder: '0,00 € / kg',
-            },
-          )}
-          {renderInput(
-            t('market.addProduct.fields.units'),
-            form.left_units,
-            (value) => handleIntegerInput(value),
-            {
-              keyboardType: 'numeric',
-              inputMode: 'numeric',
-              required: true,
-            },
-          )}
+          <MarketProductFormFields
+            form={form}
+            styles={styles}
+            mutedTextColor={colors.textMuted}
+            labels={{
+              name: t('market.addProduct.fields.name'),
+              technicalName: t('market.addProduct.fields.technicalName'),
+              price: t('market.addProduct.fields.price'),
+              pricePerKg: t('market.addProduct.fields.pricePerKg'),
+              units: t('market.addProduct.fields.units'),
+            }}
+            onTextChange={(field, value) => updateField(field, value)}
+            onDecimalChange={handleFloatInput}
+            onUnitsChange={handleIntegerInput}
+          />
           {/* Imatge del producte */}
           <View style={styles.imageSection}>
             <Text style={styles.quantityTitle}>Imatge del producte</Text>

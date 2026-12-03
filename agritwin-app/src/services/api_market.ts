@@ -3,7 +3,7 @@ import { authenticatedFetch, getAuth } from './auth';
 import { Platform } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
 
 if (!API_URL) {
   throw new Error('EXPO_PUBLIC_API_URL is not defined');

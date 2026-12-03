@@ -29,7 +29,9 @@ export function subscribeBasketCount(listener: BasketCountListener) {
 /** Optimistically updates the app-wide badge and returns commit/rollback actions. */
 export function beginBasketCountMutation(delta: number) {
   pendingBasketCountMutations += 1;
-  publishBasketCount(cachedBasketCount + delta);
+  const optimisticCount = Math.max(0, Math.trunc(cachedBasketCount + delta));
+  const appliedDelta = optimisticCount - cachedBasketCount;
+  publishBasketCount(optimisticCount);
 
   let completed = false;
   return {
@@ -50,7 +52,7 @@ export function beginBasketCountMutation(delta: number) {
         0,
         pendingBasketCountMutations - 1,
       );
-      publishBasketCount(cachedBasketCount - delta);
+      publishBasketCount(cachedBasketCount - appliedDelta);
     },
   };
 }
