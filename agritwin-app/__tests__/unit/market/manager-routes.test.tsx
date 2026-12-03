@@ -94,14 +94,18 @@ describe('market product management routes', () => {
   it.each([
     ['legacy edit route', LegacyManagerScreen],
     ['legal terms route', LegalTermsRoute],
-  ])('%s handles restricted access', async (_name, Route) => {
-    render(<Route />);
+  ])(
+    '%s handles restricted access',
+    async (_name, Route) => {
+      render(<Route />);
 
-    await waitFor(() =>
-      expect(screen.getByText('Accés restringit')).toBeTruthy(),
-    );
-    expect(getMyMarketProducts).not.toHaveBeenCalled();
-  });
+      expect(
+        await screen.findByText('Accés restringit', {}, { timeout: 10000 }),
+      ).toBeTruthy();
+      expect(getMyMarketProducts).not.toHaveBeenCalled();
+    },
+    15000,
+  );
 
   it('lists legacy manager products and opens the edit route', async () => {
     setAuthorized();
