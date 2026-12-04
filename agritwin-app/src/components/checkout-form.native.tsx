@@ -1,4 +1,4 @@
-import { Alert, Appearance } from 'react-native';
+import { Alert } from 'react-native';
 import { useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
@@ -22,8 +22,6 @@ export default function CheckoutForm({
 
   async function openCheckout(): Promise<void> {
     if (disabled || loading) return;
-    let openedCheckout = false;
-
     const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 
     if (!apiUrl) {
@@ -71,15 +69,15 @@ export default function CheckoutForm({
       }
 
       // The hosted session uses the same success and cancel pages as web.
-      openedCheckout = true;
       await WebBrowser.openBrowserAsync(data.url);
     } catch (error) {
       Alert.alert(
         t('market.checkout.error'),
-        error instanceof Error ? error.message : t('market.checkout.startFailed'),
+        error instanceof Error
+          ? error.message
+          : t('market.checkout.startFailed'),
       );
     } finally {
-      // Restore the app appearance after returning from the system browser.
       setLoading(false);
     }
   }
@@ -88,7 +86,9 @@ export default function CheckoutForm({
     <CheckoutButton
       onPress={openCheckout}
       disabled={disabled || loading}
-      title={loading ? t('market.checkout.preparing') : t('market.checkout.buy')}
+      title={
+        loading ? t('market.checkout.preparing') : t('market.checkout.buy')
+      }
     />
   );
 }
