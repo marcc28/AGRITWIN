@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 
 import { setAuth } from '../services/auth';
 import { routeAfterAuth } from '../services/routeAfterAuth';
+import { completeSocialLogin } from '../services/complete_social_login';
 import {
   exchangeFacebookLoginTicket,
   exchangeGoogleLoginTicket,
@@ -70,11 +71,6 @@ export default function SocialLoginButtons({
         loginUrl.toString(),
         redirectUri,
       );
-      // Native deep links open the callback route, which exchanges the ticket.
-      // On web, the popup returns its URL to this screen instead.
-      if (Platform.OS !== 'web') {
-        return;
-      }
       if (result.type !== 'success') {
         return;
       }
@@ -82,6 +78,13 @@ export default function SocialLoginButtons({
       const ticket = new URL(result.url).searchParams.get('ticket');
       if (!ticket) {
         throw new Error(`${providerLabel(provider)} login ticket missing`);
+      }
+
+      // On native, the auth session returns the callback URL directly on iOS,
+      // while Android may also route the same URL through Expo Router.
+      if (Platform.OS !== 'web') {
+        await completeSocialLogin(provider, ticket);
+        return;
       }
 
       const authResult =

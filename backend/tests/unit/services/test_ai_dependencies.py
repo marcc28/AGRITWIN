@@ -41,9 +41,7 @@ def test_dependencies_trim_settings_and_build_shared_services(monkeypatch, env):
         ),
     ],
 )
-def test_dependencies_reject_missing_required_settings(
-    monkeypatch, env, setting, value, error
-):
+def test_dependencies_reject_missing_required_settings(monkeypatch, env, setting, value, error):
     monkeypatch.setenv(setting, value)
     with pytest.raises(RuntimeError, match=error):
         importlib.reload(ai_dependencies)

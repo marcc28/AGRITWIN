@@ -10,13 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 
 import Alert from '../../components/Alert';
-import {
-  exchangeFacebookLoginTicket,
-  exchangeGoogleLoginTicket,
-  exchangeXLoginTicket,
-} from '../../services/api_oauth';
-import { setAuth } from '../../services/auth';
-import { routeAfterAuth } from '../../services/routeAfterAuth';
+import { completeSocialLogin } from '../../services/complete_social_login';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -43,37 +37,15 @@ export default function SocialOAuthCallbackScreen() {
 
     async function finishLogin() {
       try {
-        const result =
-          provider === 'google'
-            ? await exchangeGoogleLoginTicket(ticket)
-            : provider === 'x'
-              ? await exchangeXLoginTicket(ticket)
-              : provider === 'facebook'
-                ? await exchangeFacebookLoginTicket(ticket)
-                : null;
-
-        if (!result) {
+        if (
+          provider !== 'google' &&
+          provider !== 'x' &&
+          provider !== 'facebook'
+        ) {
           throw new Error('Proveïdor social no vàlid.');
         }
-        if ('signup_token' in result) {
-          router.replace({
-            pathname: '/auth/social-signup',
-            params: {
-              signupToken: result.signup_token,
-              name: result.name,
-              email: result.email || '',
-              provider,
-            },
-          });
-          return;
-        }
 
-        await setAuth(
-          result.username,
-          result.access_token,
-          result.refresh_token,
-        );
-        await routeAfterAuth();
+        await completeSocialLogin(provider, ticket);
       } catch (error) {
         setErrorMessage(
           error instanceof Error

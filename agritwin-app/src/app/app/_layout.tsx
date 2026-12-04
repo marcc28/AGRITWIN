@@ -98,7 +98,6 @@ export default function Layout() {
           </NativeTabs.Trigger>
         </NativeTabs>
       </View>
-
       <GardenPickerOverlay />
     </View>
   );

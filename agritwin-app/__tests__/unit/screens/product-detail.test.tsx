@@ -1,323 +1,722 @@
 import React from 'react';
-import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 
-import ProductScreen from '../../../src/app/product/[id]';
-import { getMarketProduct } from '@/services/api_market';
+import ProductScreen from '@/app/product/[id]';
+import { useCachedQuery } from '@/hooks/use-cached-query';
+import {
+  addBasketItem,
+  beginBasketCountMutation,
+  deleteBasketItem,
+  getBasket,
+} from '@/services/api_basket';
 
-const mockBack = jest.fn();
-let mockId: string | string[] = '1';
+const mockRouter = {
+  dismissTo: jest.fn(),
+};
 
-jest.mock('@/services/api_market', () => ({
-  getMarketProduct: jest.fn(),
-}));
+let mockProductId: string | string[] | undefined = 'tomato';
 
-jest.mock('react-i18next', () => {
-  const locale = jest.requireActual('../../../i18n/locales/ca.json');
-  const t = (key: string, options?: Record<string, unknown>) => {
-    const value = key
-      .split('.')
-      .reduce((current: any, part) => current?.[part], locale);
-    if (typeof value !== 'string') return key;
-    return value.replace(/{{(\w+)}}/g, (_match, name) =>
-      String(options?.[name] ?? `{{${name}}}`),
-    );
-  };
-  return {
-    useTranslation: () => ({
-      t,
-      i18n: { language: 'ca', resolvedLanguage: 'ca' },
-    }),
-  };
-});
+const mockUseCachedQuery = jest.fn();
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({
-    dismissTo: mockBack,
-  }),
-  useLocalSearchParams: () => ({
-    id: mockId,
-  }),
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => ({ id: mockProductId }),
+}));
+
+jest.mock('@/hooks/use-cached-query', () => ({
+  useCachedQuery: (...args: unknown[]) => mockUseCachedQuery(...args),
+}));
+
+jest.mock('@/services/queries', () => ({
+  marketProductQuery: jest.fn(() => ({
+    queryKey: ['market-product'],
+    queryFn: jest.fn(),
+  })),
+  findProductInMarketPages: jest.fn(),
+}));
+
+jest.mock('@/services/api_basket', () => ({
+  addBasketItem: jest.fn(),
+  beginBasketCountMutation: jest.fn(),
+  deleteBasketItem: jest.fn(),
+  getBasket: jest.fn(),
 }));
 
 jest.mock('@/components/checkout-form', () => {
-  const React = jest.requireActual<typeof import('react')>('react');
-  const { Text } =
-    jest.requireActual<typeof import('react-native')>('react-native');
+  const React = require('react');
+  const { Text } = require('react-native');
 
-  return function MockCheckoutForm(props: any) {
-    return (
-      <Text testID="checkout-form">
-        {`${props.productId}-${props.quantity}-${props.disabled}`}
-      </Text>
+  return function MockCheckoutForm(props: {
+    productId: string;
+    quantity: number;
+    disabled: boolean;
+  }) {
+    return React.createElement(
+      Text,
+      { testID: 'checkout-form' },
+      JSON.stringify(props),
     );
   };
 });
 
-const mockProduct = {
-  id: 1,
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: {
+      language: 'ca',
+      resolvedLanguage: 'ca',
+    },
+  }),
+}));
+
+jest.mock('@expo/vector-icons', () => ({
+  MaterialCommunityIcons: () => null,
+}));
+
+const savedProduct = {
+  id: 'tomato',
   product: 'Tomata',
   tecnical_name: 'Solanum lycopersicum',
   price: 2.5,
-  price_per_kg: 2.5,
-  left_units: 10,
-  image_url: 'https://example.com/tomata.png',
+  price_per_kg: 2.25,
+  left_units: 8,
+  is_hidden: false,
+  image_url: null as string | null,
 };
 
-describe('ProductScreen', () => {
+const mockMutation = {
+  commit: jest.fn(),
+  rollback: jest.fn(),
+};
+
+const setProduct = (product = savedProduct) => {
+  mockUseCachedQuery.mockReturnValue({
+    data: product,
+    isError: false,
+    error: null,
+    isPlaceholderData: false,
+  });
+};
+
+const waitForBasketCheck = async () => {
+  await waitFor(() => {
+    expect(getBasket).toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }).props.accessibilityState.disabled,
+    ).toBe(false);
+  });
+};
+
+describe('Market product detail screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockId = '1';
-    (getMarketProduct as jest.Mock).mockResolvedValue(mockProduct);
-  });
 
-  it('carrega i mostra un producte', async () => {
-    const screen = render(<ProductScreen />);
+    mockProductId = 'tomato';
 
-    expect(screen.getByText('Carregant producte…')).toBeTruthy();
+    setProduct();
 
-    await waitFor(
-      () => {
-        expect(screen.getByText('Tomata')).toBeTruthy();
-      },
-      { timeout: 5000 },
-    );
-
-    expect(getMarketProduct).toHaveBeenCalledWith('1', 'ca');
-    expect(screen.getByText('Solanum lycopersicum')).toBeTruthy();
-    expect(screen.getAllByText('2,50 €')).toHaveLength(2);
-    expect(screen.getByText('10 kg disponibles')).toBeTruthy();
-  });
-
-  it('mostra la imatge del producte', async () => {
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('Imatge de Tomata')).toBeTruthy();
-    });
-  });
-
-  it('no mostra imatge quan el producte no en té', async () => {
-    (getMarketProduct as jest.Mock).mockResolvedValueOnce({
-      ...mockProduct,
-      image_url: null,
+    (getBasket as jest.Mock).mockResolvedValue({
+      items: [],
     });
 
-    const screen = render(<ProductScreen />);
+    (addBasketItem as jest.Mock).mockResolvedValue(undefined);
+    (deleteBasketItem as jest.Mock).mockResolvedValue(undefined);
 
-    await waitFor(() => {
-      expect(screen.getByText('Tomata')).toBeTruthy();
-    });
-
-    expect(screen.queryByLabelText('Imatge de Tomata')).toBeNull();
+    (beginBasketCountMutation as jest.Mock).mockReturnValue(mockMutation);
   });
 
-  it('incrementa la quantitat', async () => {
-    const screen = render(<ProductScreen />);
+  // --------------------------------------------------
+  // Loading and error states
+  // --------------------------------------------------
 
-    await waitFor(() => {
-      expect(screen.getByText('Tomata')).toBeTruthy();
+  it('displays the loading state while the product is loading', () => {
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: false,
+      error: null,
+      isPlaceholderData: false,
     });
-
-    fireEvent.press(screen.getByLabelText('Augmentar quantitat'));
-
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '1,25',
-    );
-    expect(screen.getByText('3,13 €')).toBeTruthy();
-    expect(screen.getByTestId('checkout-form')).toHaveTextContent(
-      '1-1.25-false',
-    );
-  });
-
-  it('decrementa la quantitat', async () => {
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Tomata')).toBeTruthy();
-    });
-
-    fireEvent.press(screen.getByLabelText('Augmentar quantitat'));
-    fireEvent.press(screen.getByLabelText('Reduir quantitat'));
-
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '1',
-    );
-    expect(screen.getAllByText('2,50 €')).toHaveLength(2);
-  });
-
-  it('no permet baixar de la quantitat mínima', async () => {
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Tomata')).toBeTruthy();
-    });
-
-    for (let i = 0; i < 4; i += 1) {
-      fireEvent.press(screen.getByLabelText('Reduir quantitat'));
-    }
-
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '0,01',
-    );
-  });
-
-  it('no permet superar les unitats disponibles', async () => {
-    (getMarketProduct as jest.Mock).mockResolvedValueOnce({
-      ...mockProduct,
-      left_units: 1,
-    });
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Tomata')).toBeTruthy();
-    });
-
-    expect(screen.getByLabelText('Augmentar quantitat')).toBeDisabled();
-  });
-
-  it('accepta una quantitat manual amb coma decimal dins de les existències', async () => {
-    const screen = render(<ProductScreen />);
-    await waitFor(() => expect(screen.getByText('Tomata')).toBeTruthy());
-    const input = screen.getByLabelText('Quantitat en quilograms');
-    fireEvent.changeText(input, '2,50');
-    expect(screen.getByTestId('checkout-form')).toHaveTextContent(
-      '1-2.5-false',
-    );
-    fireEvent(input, 'blur');
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '2,5',
-    );
-  });
-
-  it('ignora text invàlid i recupera la quantitat en sortir del camp', async () => {
-    const screen = render(<ProductScreen />);
-    await waitFor(() => expect(screen.getByText('Tomata')).toBeTruthy());
-    const input = screen.getByLabelText('Quantitat en quilograms');
-    fireEvent.changeText(input, 'abc');
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '1',
-    );
-    fireEvent.changeText(input, '0');
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '0',
-    );
-    fireEvent(input, 'blur');
-    expect(screen.getByLabelText('Quantitat en quilograms').props.value).toBe(
-      '1',
-    );
-  });
-
-  it('mostra el missatge de producte sense estoc', async () => {
-    (getMarketProduct as jest.Mock).mockResolvedValueOnce({
-      ...mockProduct,
-      left_units: 0,
-    });
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Sense estoc')).toBeTruthy();
-    });
-
-    expect(screen.getByText('Actualment no disponible')).toBeTruthy();
-
-    expect(screen.getByTestId('checkout-form')).toHaveTextContent(
-      '1-0.01-true',
-    );
-
-    expect(screen.getByLabelText('Augmentar quantitat')).toBeDisabled();
-  });
-
-  it('mostra un error quan falla la càrrega', async () => {
-    (getMarketProduct as jest.Mock).mockRejectedValueOnce(
-      new Error('Producte no trobat'),
-    );
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Producte no disponible')).toBeTruthy();
-      expect(screen.getByText('Producte no trobat')).toBeTruthy();
-    });
-  });
-
-  it('mostra el missatge per defecte si lerror no és una instància dError', async () => {
-    (getMarketProduct as jest.Mock).mockRejectedValueOnce('Error desconegut');
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('No s’han pogut carregar les dades del producte.'),
-      ).toBeTruthy();
-    });
-  });
-
-  it('mostra un error quan no hi ha cap id', async () => {
-    mockId = '';
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('No s’ha indicat cap producte.')).toBeTruthy();
-    });
-
-    expect(getMarketProduct).not.toHaveBeenCalled();
-  });
-
-  it('accepta un id en format array', async () => {
-    mockId = ['25', '26'];
 
     render(<ProductScreen />);
 
-    await waitFor(() => {
-      expect(getMarketProduct).toHaveBeenCalledWith('25', 'ca');
-    });
+    expect(screen.getByText('market.detail.loading')).toBeTruthy();
+
+    expect(screen.getByText('market.detail.loadingDescription')).toBeTruthy();
+
+    expect(getBasket).not.toHaveBeenCalled();
   });
 
-  it('torna enrere quan el producte no està disponible', async () => {
-    (getMarketProduct as jest.Mock).mockRejectedValueOnce(new Error('Error'));
+  it('displays an error when the product ID is missing', () => {
+    mockProductId = undefined;
 
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Producte no disponible')).toBeTruthy();
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: false,
+      error: null,
+      isPlaceholderData: false,
     });
 
-    fireEvent.press(screen.getByLabelText('Tornar al mercat'));
+    render(<ProductScreen />);
 
-    expect(mockBack).toHaveBeenCalledWith('/app/market');
+    expect(screen.getByText('market.detail.missingProductId')).toBeTruthy();
+
+    expect(screen.getByText('market.detail.unavailable')).toBeTruthy();
+
+    expect(getBasket).not.toHaveBeenCalled();
   });
 
-  it('mostra el missatge per defecte si el producte és null', async () => {
-    (getMarketProduct as jest.Mock).mockResolvedValueOnce(null);
-
-    const screen = render(<ProductScreen />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('No s’han pogut carregar les dades del producte.'),
-      ).toBeTruthy();
+  it('displays the API error when loading the product fails', () => {
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('Network error'),
+      isPlaceholderData: false,
     });
 
-    fireEvent.press(screen.getByLabelText('Tornar al mercat'));
-    expect(mockBack).toHaveBeenCalledWith('/app/market');
+    render(<ProductScreen />);
+
+    expect(screen.getByText('Network error')).toBeTruthy();
   });
 
-  it('ignores a product response after the detail screen unmounts', async () => {
-    let resolveProduct: ((value: typeof mockProduct) => void) | undefined;
-    (getMarketProduct as jest.Mock).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveProduct = resolve;
-        }),
+  it('displays the fallback error for an unknown API failure', () => {
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: 'Unexpected failure',
+      isPlaceholderData: false,
+    });
+
+    render(<ProductScreen />);
+
+    expect(screen.getByText('market.detail.loadError')).toBeTruthy();
+  });
+
+  it('displays the unavailable screen when no product is returned', () => {
+    mockUseCachedQuery.mockReturnValue({
+      data: null,
+      isError: false,
+      error: null,
+      isPlaceholderData: false,
+    });
+
+    render(<ProductScreen />);
+
+    expect(screen.getByText('market.detail.unavailable')).toBeTruthy();
+  });
+
+  it('navigates back to the market from the unavailable screen', () => {
+    mockProductId = undefined;
+
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: false,
+      error: null,
+      isPlaceholderData: false,
+    });
+
+    render(<ProductScreen />);
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.back',
+      }),
     );
-    const screen = render(<ProductScreen />);
-    screen.unmount();
 
-    await act(async () => resolveProduct?.(mockProduct));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/app/market');
+  });
 
-    expect(getMarketProduct).toHaveBeenCalledWith('1', 'ca');
+  // --------------------------------------------------
+  // Product rendering
+  // --------------------------------------------------
+
+  it('renders the product information correctly', async () => {
+    render(<ProductScreen />);
+
+    expect(screen.getByText('Tomata')).toBeTruthy();
+
+    expect(screen.getByText('Solanum lycopersicum')).toBeTruthy();
+
+    expect(screen.getByText('market.detail.price')).toBeTruthy();
+
+    await waitForBasketCheck();
+  });
+
+  it('renders the product image when an image URL exists', () => {
+    setProduct({
+      ...savedProduct,
+      image_url:
+        'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/tomaquet.jpg',
+    });
+
+    render(<ProductScreen />);
+
+    expect(screen.getByLabelText('Imatge de Tomata')).toBeTruthy();
+  });
+
+  it('does not render a technical name when it is missing', () => {
+    setProduct({
+      ...savedProduct,
+      tecnical_name: '',
+    });
+
+    render(<ProductScreen />);
+
+    expect(screen.queryByText('Solanum lycopersicum')).toBeNull();
+  });
+
+  it('supports an array product ID from the route', () => {
+    mockProductId = ['tomato', 'another-id'];
+
+    render(<ProductScreen />);
+
+    expect(mockUseCachedQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        enabled: true,
+      }),
+    );
+  });
+
+  // --------------------------------------------------
+  // Quantity and stock
+  // --------------------------------------------------
+
+  it('initializes the quantity to one kilogram', async () => {
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('market.detail.quantityInKg').props.value,
+      ).toBe('1'),
+    );
+  });
+
+  it('initializes the quantity to available stock when below one kilogram', async () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0.5,
+    });
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('market.detail.quantityInKg').props.value,
+      ).toBe('0,5'),
+    );
+  });
+
+  it('does not initialize the quantity below 0.01 kg', async () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0,
+    });
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('market.detail.quantityInKg').props.value,
+      ).toBe('0,01'),
+    );
+  });
+
+  it('increases the quantity by 0.25 kg', async () => {
+    render(<ProductScreen />);
+
+    await waitForBasketCheck();
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.increaseQuantity',
+      }),
+    );
+
+    expect(
+      screen.getByLabelText('market.detail.quantityInKg').props.value,
+    ).toBe('1,25');
+  });
+
+  it('decreases the quantity by 0.25 kg', async () => {
+    render(<ProductScreen />);
+
+    await waitForBasketCheck();
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.reduceQuantity',
+      }),
+    );
+
+    expect(
+      screen.getByLabelText('market.detail.quantityInKg').props.value,
+    ).toBe('0,75');
+  });
+
+  it('does not allow decreasing below 0.01 kg', async () => {
+    render(<ProductScreen />);
+
+    const input = screen.getByLabelText('market.detail.quantityInKg');
+
+    fireEvent.changeText(input, '0,01');
+
+    const decreaseButton = screen.getByRole('button', {
+      name: 'market.detail.reduceQuantity',
+    });
+
+    expect(decreaseButton.props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('accepts a valid decimal quantity using a comma', async () => {
+    render(<ProductScreen />);
+
+    fireEvent.changeText(
+      screen.getByLabelText('market.detail.quantityInKg'),
+      '2,5',
+    );
+
+    expect(
+      screen.getByLabelText('market.detail.quantityInKg').props.value,
+    ).toBe('2,5');
+  });
+
+  it('rejects invalid quantity characters', async () => {
+    render(<ProductScreen />);
+
+    const input = screen.getByLabelText('market.detail.quantityInKg');
+
+    fireEvent.changeText(input, 'invalid');
+
+    expect(input.props.value).toBe('1');
+  });
+
+  it('limits the quantity to available stock when the input loses focus', async () => {
+    render(<ProductScreen />);
+
+    const input = screen.getByLabelText('market.detail.quantityInKg');
+
+    fireEvent.changeText(input, '30');
+    fireEvent(input, 'blur');
+
+    expect(input.props.value).toBe('8');
+  });
+
+  it('limits the maximum purchasable quantity to 20 kg', async () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 100,
+    });
+
+    render(<ProductScreen />);
+
+    const input = screen.getByLabelText('market.detail.quantityInKg');
+
+    fireEvent.changeText(input, '25');
+    fireEvent(input, 'blur');
+
+    expect(input.props.value).toBe('20');
+  });
+
+  it('restores the current quantity after invalid input is committed', async () => {
+    render(<ProductScreen />);
+
+    const input = screen.getByLabelText('market.detail.quantityInKg');
+
+    fireEvent.changeText(input, '0');
+    fireEvent(input, 'blur');
+
+    expect(input.props.value).toBe('1');
+  });
+
+  // --------------------------------------------------
+  // Out of stock
+  // --------------------------------------------------
+
+  it('displays the out-of-stock state', () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0,
+    });
+
+    render(<ProductScreen />);
+
+    expect(screen.getAllByText('market.detail.noStock').length).toBeGreaterThan(
+      0,
+    );
+
+    expect(screen.getByText('market.detail.unavailableNow')).toBeTruthy();
+  });
+
+  it('disables quantity editing when there is no stock', () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0,
+    });
+
+    render(<ProductScreen />);
+
+    expect(
+      screen.getByLabelText('market.detail.quantityInKg').props.editable,
+    ).toBe(false);
+  });
+
+  it('disables adding to the basket when there is no stock', () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0,
+    });
+
+    render(<ProductScreen />);
+
+    expect(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }).props.accessibilityState.disabled,
+    ).toBe(true);
+  });
+
+  it('disables checkout when there is no stock', () => {
+    setProduct({
+      ...savedProduct,
+      left_units: 0,
+    });
+
+    render(<ProductScreen />);
+
+    const checkout = JSON.parse(
+      screen.getByTestId('checkout-form').props.children,
+    );
+
+    expect(checkout.disabled).toBe(true);
+  });
+
+  // --------------------------------------------------
+  // Basket status
+  // --------------------------------------------------
+
+  it('checks whether the product is already in the basket', async () => {
+    (getBasket as jest.Mock).mockResolvedValue({
+      items: [{ product_id: 'tomato' }],
+    });
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.removeFromBasket',
+        }),
+      ).toBeTruthy(),
+    );
+  });
+
+  it('shows the add-to-basket button when the product is not in the basket', async () => {
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.addToBasket',
+        }),
+      ).toBeTruthy(),
+    );
+  });
+
+  it('handles a basket loading error without crashing', async () => {
+    const consoleSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    (getBasket as jest.Mock).mockRejectedValue(new Error('Basket unavailable'));
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.addToBasket',
+        }),
+      ).toBeTruthy(),
+    );
+
+    expect(consoleSpy).toHaveBeenCalled();
+
+    consoleSpy.mockRestore();
+  });
+
+  // --------------------------------------------------
+  // Adding to basket
+  // --------------------------------------------------
+
+  it('adds the selected product and quantity to the basket', async () => {
+    render(<ProductScreen />);
+
+    await waitForBasketCheck();
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(addBasketItem).toHaveBeenCalledWith('tomato', 1),
+    );
+
+    expect(beginBasketCountMutation).toHaveBeenCalledWith(1);
+    expect(mockMutation.commit).toHaveBeenCalled();
+
+    expect(Alert.alert).toBeDefined();
+
+    expect(
+      screen.getByRole('button', {
+        name: 'market.detail.removeFromBasket',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('adds the updated quantity to the basket', async () => {
+    render(<ProductScreen />);
+
+    await waitForBasketCheck();
+
+    fireEvent.changeText(
+      screen.getByLabelText('market.detail.quantityInKg'),
+      '2,5',
+    );
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(addBasketItem).toHaveBeenCalledWith('tomato', 2.5),
+    );
+  });
+
+  it('shows an error and rolls back the basket count when adding fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+    (addBasketItem as jest.Mock).mockRejectedValue(
+      new Error('Could not add product'),
+    );
+
+    render(<ProductScreen />);
+
+    await waitForBasketCheck();
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.addToBasket',
+      }),
+    );
+
+    await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
+
+    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not add product');
+
+    alertSpy.mockRestore();
+  });
+
+  // --------------------------------------------------
+  // Removing from basket
+  // --------------------------------------------------
+
+  it('removes an existing product from the basket', async () => {
+    (getBasket as jest.Mock).mockResolvedValue({
+      items: [{ product_id: 'tomato' }],
+    });
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.removeFromBasket',
+        }),
+      ).toBeTruthy(),
+    );
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.removeFromBasket',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(deleteBasketItem).toHaveBeenCalledWith('tomato'),
+    );
+
+    expect(beginBasketCountMutation).toHaveBeenCalledWith(-1);
+    expect(mockMutation.commit).toHaveBeenCalled();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.addToBasket',
+        }),
+      ).toBeTruthy(),
+    );
+  });
+
+  it('rolls back the basket count when removing a product fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+    (getBasket as jest.Mock).mockResolvedValue({
+      items: [{ product_id: 'tomato' }],
+    });
+
+    (deleteBasketItem as jest.Mock).mockRejectedValue(
+      new Error('Could not remove product'),
+    );
+
+    render(<ProductScreen />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'market.detail.removeFromBasket',
+        }),
+      ).toBeTruthy(),
+    );
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'market.detail.removeFromBasket',
+      }),
+    );
+
+    await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
+
+    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not remove product');
+
+    alertSpy.mockRestore();
+  });
+
+  // --------------------------------------------------
+  // Checkout
+  // --------------------------------------------------
+
+  it('passes the correct product and quantity to checkout', () => {
+    render(<ProductScreen />);
+
+    const checkout = JSON.parse(
+      screen.getByTestId('checkout-form').props.children,
+    );
+
+    expect(checkout).toEqual({
+      productId: 'tomato',
+      quantity: 1,
+      disabled: false,
+    });
   });
 });

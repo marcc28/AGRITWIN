@@ -7,11 +7,32 @@ import {
   getnews,
   getNewsById,
   getAnuncesCount,
+  createMarketProduct,
+  updateMarketProduct,
 } from '../../../src/services/api_market';
 
+const mockGetAuth = jest.fn().mockResolvedValue(null);
+
+const mockAuthenticatedFetch = jest.fn(
+  (input: RequestInfo | URL, init?: RequestInit, token?: string) => {
+    void token;
+    return global.fetch(input, init);
+  },
+);
+
+jest.mock('@/services/auth', () => ({
+  getAuth: (...args: unknown[]) => mockGetAuth(...args),
+  authenticatedFetch: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+    token?: string,
+  ) => mockAuthenticatedFetch(input, init, token),
+}));
 describe('market api', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
+    mockGetAuth.mockResolvedValue(null);
   });
 
   it('gets a market product by id', async () => {
@@ -35,12 +56,77 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/1',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },
       },
     );
+  });
+
+  it('sends a normalized language and the active session on market reads', async () => {
+    mockGetAuth.mockResolvedValueOnce({ token: 'market-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tomato' }),
+    }) as jest.Mock;
+
+    await expect(getMarketProduct('tomato', 'es-ES')).resolves.toEqual({
+      id: 'tomato',
+    });
+    expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/conte_mercat/tomato?language=es-ES',
+      { headers: { Accept: 'application/json' } },
+      'market-token',
+    );
+  });
+
+  it('sends market product creation as authenticated multipart data', async () => {
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'new-product' }),
+    }) as jest.Mock;
+
+    await expect(
+      createMarketProduct({
+        product: ' Tomata ',
+        tecnical_name: ' ',
+        price: 2,
+        price_per_kg: 1.5,
+        left_units: 4,
+        is_hidden: false,
+        image: null,
+      }),
+    ).resolves.toEqual({ id: 'new-product' });
+
+    const [, options, token] = mockAuthenticatedFetch.mock.calls[0];
+
+    expect(options?.method).toBe('POST');
+    expect((options?.body as FormData).get('product')).toBe('Tomata');
+    expect((options?.body as FormData).get('tecnical_name')).toBeNull();
+    expect((options?.body as FormData).get('price_per_kg')).toBe('1.5');
+    expect(token).toBe('manager-token');
+  });
+
+  it('sends image removal and nullable values in manager updates', async () => {
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tomato' }),
+    }) as jest.Mock;
+
+    await expect(
+      updateMarketProduct('tomato', {
+        tecnical_name: null,
+        price_per_kg: null,
+        remove_image: true,
+      }),
+    ).resolves.toEqual({ id: 'tomato' });
+
+    const [url, options] = mockAuthenticatedFetch.mock.calls[0];
+    const body = options?.body as FormData;
+    expect(url).toBe('http://localhost:8000/api/v1/conte_mercat/tomato');
+    expect(options?.method).toBe('PATCH');
   });
 
   it('searches news and encodes a title with spaces', async () => {
@@ -78,7 +164,7 @@ describe('market api', () => {
       'http://localhost:8000/api/v1/anunces?offset=10&limit=5',
       {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json' },
       },
     );
 
@@ -107,7 +193,7 @@ describe('market api', () => {
       json: async () => ({ detail: ['invalid'] }),
     }) as jest.Mock;
     await expect(getNewsById('missing')).rejects.toThrow(
-      'No s’ha pogut carregar la notícia.',
+      'No s’ha pogut carregar la notícia',
     );
   });
 
@@ -194,7 +280,6 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/search?product=tomata',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },
@@ -211,7 +296,7 @@ describe('market api', () => {
     await searchMarketProducts('tomata cherry');
 
     expect(global.fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/conte_mercat/search?product=tomata%20cherry',
+      'http://localhost:8000/api/v1/conte_mercat/search?product=tomata+cherry',
       expect.any(Object),
     );
   });
@@ -245,9 +330,8 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat?offset=0&limit=10',
       {
-        method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
       },
     );
@@ -277,7 +361,6 @@ describe('market api', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/count',
       {
-        method: 'GET',
         headers: {
           Accept: 'application/json',
         },

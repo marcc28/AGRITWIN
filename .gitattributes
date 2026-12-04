@@ -1,0 +1,2 @@
+/backend/services/docs_static/**/*.js text eol=lf
+/backend/services/docs_static/**/*.css text eol=lf

@@ -7,7 +7,7 @@ import {
   renderAsync,
   waitFor,
 } from '@testing-library/react-native';
-import { Animated, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import MarketScreen from '../../../src/app/app/market';
 
@@ -16,6 +16,7 @@ import {
   getMarketProductsCount,
   searchMarketProducts,
 } from '@/services/api_market';
+import { addBasketItem, getBasket } from '@/services/api_basket';
 
 const mockPush = jest.fn();
 
@@ -39,6 +40,27 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
   }),
+  useFocusEffect: (callback: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(callback, [callback]),
+}));
+
+jest.mock('@/services/api_basket', () => ({
+  addBasketItem: jest.fn(),
+  beginBasketCountMutation: jest.fn(() => ({
+    commit: jest.fn(),
+    rollback: jest.fn(),
+  })),
+  deleteBasketItem: jest.fn(),
+  getBasket: jest.fn().mockResolvedValue({ items: [] }),
+  getBasketCount: jest.fn().mockResolvedValue(0),
+  getCachedBasketCount: jest.fn(() => 0),
+  subscribeBasketCount: jest.fn(() => jest.fn()),
+}));
+
+jest.mock('@/services/auth', () => ({
+  getAuth: jest.fn().mockResolvedValue(null),
+  authenticatedFetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    global.fetch(input, init),
 }));
 
 jest.mock('react-i18next', () => {
@@ -107,24 +129,13 @@ const scrollToBottom = (screen: ReturnType<typeof render>) => {
 };
 
 describe('MarketScreen', () => {
-  let animationSpy: jest.SpyInstance;
-
   beforeEach(() => {
     jest.clearAllMocks();
     setupApiMocks();
-
-    animationSpy = jest.spyOn(Animated, 'loop').mockImplementation(
-      () =>
-        ({
-          start: jest.fn(),
-          stop: jest.fn(),
-        }) as any,
-    );
   });
 
   afterEach(async () => {
     await cleanupAsync();
-    animationSpy.mockRestore();
     jest.restoreAllMocks();
   });
 
@@ -220,10 +231,19 @@ describe('MarketScreen', () => {
       const screen = await renderScreen();
 
       await waitFor(() => {
-        expect(screen.getByTestId('buy-text-1')).toHaveTextContent('Esgotat');
+        expect(screen.getByTestId('product-units-1')).toHaveTextContent(
+          'Esgotat',
+        );
       });
 
-      expect(screen.getByTestId('buy-text-2')).toHaveTextContent('Compra');
+      expect(
+        screen.getByLabelText('Afegir Producte 1 a la cistella').props
+          .accessibilityState.disabled,
+      ).toBe(true);
+      expect(
+        screen.getByLabelText('Afegir Producte 2 a la cistella').props
+          .accessibilityState.disabled,
+      ).toBe(false);
     });
 
     it('does not render more than five products initially', async () => {
@@ -984,7 +1004,7 @@ describe('MarketScreen', () => {
   });
 
   // --------------------------------------------------
-  // CICLE DE VIDA I ANIMACIONS
+  // CICLE DE VIDA I ESTAT DE LA CISTELLA
   // --------------------------------------------------
 
   describe('lifecycle', () => {
@@ -1010,45 +1030,60 @@ describe('MarketScreen', () => {
       });
     });
 
-    it('starts animations only for products that have stock', async () => {
+    it('enables add-to-basket controls only for products with stock', async () => {
       const screen = await renderScreen();
 
       await waitFor(() => {
-        expect(screen.getByTestId('buy-button-5')).toBeTruthy();
+        expect(screen.getByTestId('product-item-5')).toBeTruthy();
       });
 
-      // El primer producte està esgotat.
-      expect(animationSpy).toHaveBeenCalledTimes(4);
+      expect(
+        screen.getByLabelText('Afegir Producte 1 a la cistella').props
+          .accessibilityState.disabled,
+      ).toBe(true);
+      expect(
+        screen.getByLabelText('Afegir Producte 5 a la cistella').props
+          .accessibilityState.disabled,
+      ).toBe(false);
 
       screen.unmount();
     });
 
-    it('does not animate an out-of-stock product', async () => {
+    it('marks products already in the basket when the screen gets focus', async () => {
+      (getBasket as jest.Mock).mockResolvedValueOnce({
+        items: [{ product_id: '2' }],
+      });
       const screen = await renderScreen();
 
       await waitFor(() => {
-        expect(screen.getByTestId('buy-text-1')).toHaveTextContent('Esgotat');
+        expect(
+          screen.getByLabelText('Eliminar Producte 2 de la cistella').props
+            .accessibilityState.selected,
+        ).toBe(true);
       });
-
-      expect(animationSpy).toHaveBeenCalledTimes(4);
     });
 
-    it('stops animations when the screen is unmounted', async () => {
+    it('starts adding different products without waiting for the earlier request', async () => {
+      const pendingAdds: Array<() => void> = [];
+      (addBasketItem as jest.Mock).mockImplementation(
+        () => new Promise<void>((resolve) => pendingAdds.push(resolve)),
+      );
       const screen = await renderScreen();
 
-      await waitFor(() => {
-        expect(screen.getByTestId('buy-button-5')).toBeTruthy();
-      });
-
-      const animations = animationSpy.mock.results.map(
-        (result) => result.value,
+      fireEvent.press(
+        screen.getByLabelText('Afegir Producte 2 a la cistella'),
+        { stopPropagation: jest.fn() },
+      );
+      fireEvent.press(
+        screen.getByLabelText('Afegir Producte 3 a la cistella'),
+        { stopPropagation: jest.fn() },
       );
 
-      screen.unmount();
+      expect(addBasketItem).toHaveBeenCalledTimes(2);
+      expect(addBasketItem).toHaveBeenNthCalledWith(1, '2', 1);
+      expect(addBasketItem).toHaveBeenNthCalledWith(2, '3', 1);
 
-      animations.forEach((animation) => {
-        expect(animation.stop).toHaveBeenCalled();
-      });
+      await act(async () => pendingAdds.forEach((resolve) => resolve()));
     });
   });
 });

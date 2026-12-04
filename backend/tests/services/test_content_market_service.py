@@ -1,6 +1,7 @@
 # tests/services/test_content_market_service.py
 
 from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -153,6 +154,7 @@ async def test_create_conte_mercat(service, db):
         price=2.50,
         price_per_kg=2.50,
         left_units=10,
+        created_by=None,
     )
 
     db.add.assert_called_once()
@@ -172,7 +174,7 @@ async def test_create_conte_mercat(service, db):
 
 
 @pytest.mark.asyncio
-async def test_create_conte_mercat_with_default_values(service, db):
+async def test_create_conte_mercat_with_optional_values(service, db):
     async def refresh(obj):
         obj.id = 1
 
@@ -180,13 +182,18 @@ async def test_create_conte_mercat_with_default_values(service, db):
 
     result = await service.create_conte_mercat(
         product="Patata",
+        tecnical_name=None,
+        price=2.50,
+        price_per_kg=None,
+        left_units=0,
+        created_by=None,
     )
 
     created_object = db.add.call_args.args[0]
 
     assert created_object.product == "Patata"
     assert created_object.tecnical_name is None
-    assert created_object.price is None
+    assert created_object.price == 2.50
     assert created_object.price_per_kg is None
     assert created_object.left_units == 0
 
@@ -301,3 +308,105 @@ async def test_update_image_url_not_found(service, db):
     service.get_conte_mercat_by_id.assert_awaited_once_with(conte_mercat_id)
     db.commit.assert_not_awaited()
     db.refresh.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_product_manager_lookup_returns_true_or_false(service, db):
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = "manager-id"
+    db.execute.return_value = result
+    assert await service.is_product_manager(uuid4()) is True
+
+    result.scalar_one_or_none.return_value = None
+    assert await service.is_product_manager(uuid4()) is False
+    assert db.execute.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_visibility_filter_hides_other_managers_products(service):
+    owner_id = uuid4()
+    public_only = str(service._visibility_filter(None))
+    with_owner = str(service._visibility_filter(owner_id))
+
+    assert "is_hidden" in public_only
+    assert "created_by" not in public_only
+    assert "is_hidden" in with_owner
+    assert "created_by" in with_owner
+
+
+@pytest.mark.asyncio
+async def test_get_my_market_products_returns_owned_rows(service, db):
+    products = [MagicMock(), MagicMock()]
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = products
+    db.execute.return_value = result
+
+    assert await service.get_my_conte_mercat(uuid4()) == products
+    query = str(db.execute.await_args.args[0]).lower()
+    assert "created_by" in query
+    assert "order by" in query
+
+
+@pytest.mark.asyncio
+async def test_update_owned_market_product_sets_fields_and_commits(service, db):
+    product = MagicMock()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = product
+    db.execute.return_value = result
+
+    updated = await service.update_conte_mercat(
+        conte_mercat_id=uuid4(),
+        user_id=uuid4(),
+        changes={"product": "Nova tomata", "is_hidden": True},
+    )
+
+    assert updated is product
+    assert product.product == "Nova tomata"
+    assert product.is_hidden is True
+    db.commit.assert_awaited_once()
+    db.refresh.assert_awaited_once_with(product)
+
+
+@pytest.mark.asyncio
+async def test_update_market_product_returns_none_when_not_owned(service, db):
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    db.execute.return_value = result
+
+    assert (
+        await service.update_conte_mercat(
+            conte_mercat_id=uuid4(), user_id=uuid4(), changes={"product": "New"}
+        )
+        is None
+    )
+    db.commit.assert_not_awaited()
+    db.refresh.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_delete_owned_market_product_cleans_basket_and_commits(service, db):
+    from db.schema import BasketItem
+
+    product_id = uuid4()
+    owner_id = uuid4()
+    product = MagicMock()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = product
+    db.execute.return_value = result
+
+    assert await service.delete_my_conte_mercat(product_id, owner_id) is True
+    delete_statement = db.execute.await_args.args[0]
+    assert delete_statement.table.name == BasketItem.__tablename__
+    db.delete.assert_awaited_once_with(product)
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_delete_market_product_returns_false_when_not_owned(service, db):
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    db.execute.return_value = result
+
+    assert await service.delete_my_conte_mercat(uuid4(), uuid4()) is False
+    db.delete.assert_not_awaited()
+    db.commit.assert_not_awaited()

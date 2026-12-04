@@ -102,6 +102,10 @@ describe('SocialOAuthCallbackScreen', () => {
   // Initial rendering
 
   it('renders the Google loading message', () => {
+    mockedUseLocalSearchParams.mockReturnValue({
+      provider: 'google',
+      ticket: 'loading-google-ticket',
+    });
     (exchangeGoogleLoginTicket as jest.Mock).mockReturnValue(
       new Promise(() => {}),
     );
@@ -116,7 +120,7 @@ describe('SocialOAuthCallbackScreen', () => {
   it('renders the Facebook loading message', () => {
     mockedUseLocalSearchParams.mockReturnValue({
       provider: 'facebook',
-      ticket: 'ticket-123',
+      ticket: 'loading-facebook-ticket',
     });
 
     (exchangeFacebookLoginTicket as jest.Mock).mockReturnValue(
@@ -133,7 +137,7 @@ describe('SocialOAuthCallbackScreen', () => {
   it('renders the X loading message', () => {
     mockedUseLocalSearchParams.mockReturnValue({
       provider: 'x',
-      ticket: 'ticket-123',
+      ticket: 'loading-x-ticket',
     });
 
     (exchangeXLoginTicket as jest.Mock).mockReturnValue(new Promise(() => {}));
@@ -411,6 +415,10 @@ describe('SocialOAuthCallbackScreen', () => {
   // Return to login
 
   it('returns to login when the user presses the login button', async () => {
+    mockedUseLocalSearchParams.mockReturnValue({
+      provider: 'google',
+      ticket: 'login-error-ticket',
+    });
     (exchangeGoogleLoginTicket as jest.Mock).mockRejectedValue(
       new Error('Login failed'),
     );
