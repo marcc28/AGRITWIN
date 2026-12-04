@@ -1,7 +1,9 @@
-import { Alert } from 'react-native';
+import { Alert, Appearance } from 'react-native';
 import { useState } from 'react';
-import { useStripe } from '@stripe/stripe-react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
+
+import { authenticatedFetch, getAuth } from '@/services/auth';
 import CheckoutButton from './checkout-button';
 
 type CheckoutFormProps = {
@@ -15,12 +17,12 @@ export default function CheckoutForm({
   quantity,
   disabled = false,
 }: CheckoutFormProps) {
-  const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
-  async function openPaymentSheet(): Promise<void> {
+  async function openCheckout(): Promise<void> {
     if (disabled || loading) return;
+    let openedCheckout = false;
 
     const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 
@@ -32,14 +34,25 @@ export default function CheckoutForm({
     setLoading(true);
 
     try {
-      const response = await fetch(`${apiUrl}/api/v1/payments/payment-sheet`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId,
-          quantity,
-        }),
-      });
+      const auth = await getAuth();
+      if (!auth?.token) {
+        throw new Error('Inicia sessió per poder comprar.');
+      }
+
+      const response = await authenticatedFetch(
+        `${apiUrl}/api/v1/payments/checkout-session`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${auth.token}`,
+          },
+          body: JSON.stringify({
+            items: [{ productId, quantity }],
+          }),
+        },
+        auth.token,
+      );
 
       const data = await response.json();
 
@@ -50,63 +63,32 @@ export default function CheckoutForm({
             : typeof data.message === 'string'
               ? data.message
               : null;
-        throw new Error(
-          detail ?? `Error del servidor: HTTP ${response.status}`,
-        );
-      }
-      const { paymentIntent, ephemeralKey, customer } = data;
-
-      if (!paymentIntent || !ephemeralKey || !customer) {
-        throw new Error(t('market.checkout.incompleteResponse'));
+        throw new Error(detail ?? `Error HTTP ${response.status}`);
       }
 
-      const { error: initError } = await initPaymentSheet({
-        merchantDisplayName: 'AgriTwin',
-        customerId: customer,
-        customerEphemeralKeySecret: ephemeralKey,
-        paymentIntentClientSecret: paymentIntent,
-        returnURL: 'agritwin://stripe-redirect',
-      });
-
-      if (initError) {
-        throw new Error(initError.message);
+      if (typeof data.url !== 'string' || !data.url) {
+        throw new Error("El servidor no ha retornat l'URL de Stripe.");
       }
 
-      const { error: paymentError } = await presentPaymentSheet();
-
-      if (paymentError) {
-        if (paymentError.code !== 'Canceled') {
-          Alert.alert(
-            t('market.checkout.paymentIncomplete'),
-            paymentError.message,
-          );
-        }
-        return;
-      }
-
-      Alert.alert(
-        t('market.checkout.paymentSent'),
-        t('market.checkout.paymentConfirmation'),
-      );
+      // The hosted session uses the same success and cancel pages as web.
+      openedCheckout = true;
+      await WebBrowser.openBrowserAsync(data.url);
     } catch (error) {
       Alert.alert(
         t('market.checkout.error'),
-        error instanceof Error
-          ? error.message
-          : t('market.checkout.startFailed'),
+        error instanceof Error ? error.message : t('market.checkout.startFailed'),
       );
     } finally {
+      // Restore the app appearance after returning from the system browser.
       setLoading(false);
     }
   }
 
   return (
     <CheckoutButton
-      onPress={openPaymentSheet}
+      onPress={openCheckout}
       disabled={disabled || loading}
-      title={
-        loading ? t('market.checkout.preparing') : t('market.checkout.buy')
-      }
+      title={loading ? t('market.checkout.preparing') : t('market.checkout.buy')}
     />
   );
 }

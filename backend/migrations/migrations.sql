@@ -127,37 +127,6 @@ CREATE TABLE conte_mercat (
     created_by UUID REFERENCES users(id) ON DELETE SET NULL
 );
 
-
--- Indica quins usuaris poden gestionar els productes.
-CREATE TABLE product_managers (
-    user_id UUID PRIMARY KEY
-        REFERENCES users(id) ON DELETE CASCADE,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- Una única cistella per usuari.
-CREATE TABLE baskets (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL UNIQUE
-        REFERENCES users(id) ON DELETE CASCADE,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- Productes que conté cada cistella.
-CREATE TABLE basket_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    basket_id UUID NOT NULL
-        REFERENCES baskets(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL
-        REFERENCES conte_mercat(id),
-    quantity NUMERIC(10, 2) NOT NULL CHECK (quantity > 0),
-    UNIQUE (basket_id, product_id)
-);
-
-CREATE INDEX idx_basket_items_basket_id
-    ON basket_items(basket_id);
-
-
 -- ============================================================
 -- FIELDS
 -- A user can own multiple fields.

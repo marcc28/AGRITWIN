@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import i18next from 'i18next';
@@ -20,6 +20,12 @@ import { queryClient } from '../services/queryClient';
 import { persistOptions } from '../services/queryPersistence';
 import '../../i18n';
 import { styles } from '@/styles/RootLayout.styles';
+
+// Keep native screens in the light palette while returning from external
+// checkout browsers. app.json also declares a light interface.
+if (Platform.OS !== 'web') {
+  Appearance.setColorScheme('light');
+}
 
 export default function RootLayout() {
   const segments = useSegments();
