@@ -92,10 +92,10 @@ describe('language', () => {
       expect(deviceLanguage()).toBe(expected);
     });
 
-    it('uses Catalan when the phone language is not in the app', () => {
+    it('uses English when the phone language is not in the app', () => {
       setPhoneLocale('fr-FR');
 
-      expect(deviceLanguage()).toBe('ca');
+      expect(deviceLanguage()).toBe('en');
     });
 
     it('uses the first browser language that the app has on the web', () => {
@@ -105,11 +105,11 @@ describe('language', () => {
       expect(deviceLanguage()).toBe('en');
     });
 
-    it('uses Catalan on the web when no browser language is in the app', () => {
+    it('uses English on the web when no browser language is in the app', () => {
       setPlatform('web');
       setBrowserLanguages(['de-DE']);
 
-      expect(deviceLanguage()).toBe('ca');
+      expect(deviceLanguage()).toBe('en');
     });
   });
 
