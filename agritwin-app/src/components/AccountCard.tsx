@@ -8,6 +8,7 @@ import { OptionChip } from '@/components/OptionChip';
 import { Colors } from '@/constants/theme';
 import { isAuthError, updateMe, updateMyEmail, type Me } from '@/services/api';
 import { clearAuth } from '@/services/auth';
+import { saveLanguage } from '@/services/language';
 import { meQuery, queryKeys } from '@/services/queries';
 import { queryClient } from '@/services/queryClient';
 import { styles } from '@/styles/settings.styles';
@@ -48,6 +49,9 @@ export function AccountCard() {
         rememberMe(data);
         if (data.language && data.language !== i18n.language) {
           await i18n.changeLanguage(data.language);
+        }
+        if (data.language) {
+          await saveLanguage(data.language);
         }
       } catch (error) {
         if (isAuthError(error)) {
@@ -102,6 +106,7 @@ export function AccountCard() {
       return;
     }
     await i18n.changeLanguage(value);
+    await saveLanguage(value);
     await savePrefs({ ...me, language: value });
   }
 
