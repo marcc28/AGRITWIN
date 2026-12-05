@@ -7,7 +7,7 @@ import { getMe, updateMe } from './api';
 const LANGUAGE_KEY = 'agritwin_language';
 
 export const SUPPORTED_LANGUAGES = ['ca', 'es', 'en', 'it'] as const;
-export const DEFAULT_LANGUAGE = 'ca';
+export const DEFAULT_LANGUAGE = 'en';
 
 type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
@@ -27,7 +27,7 @@ function phoneLocales(): string[] {
   }
 }
 
-/** The phone language when the app has it, otherwise Catalan. */
+/** The phone language when the app has it, otherwise English. */
 export function deviceLanguage(): Language {
   for (const locale of phoneLocales()) {
     const language = supported(locale);
