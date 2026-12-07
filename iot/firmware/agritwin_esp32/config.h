@@ -54,8 +54,8 @@ constexpr int STATUS_LED_PIN = 2;
 //   - sensor in open air      -> SOIL_RAW_DRY
 //   - sensor in a glass of water (up to the line) -> SOIL_RAW_WET
 // ---------------------------------------------------------------------------
-constexpr int SOIL_RAW_DRY = 3000;
-constexpr int SOIL_RAW_WET = 1300;
+constexpr int SOIL_RAW_DRY = 3060;
+constexpr int SOIL_RAW_WET = 998;
 // Below this value the sensor is considered disconnected.
 constexpr int SOIL_RAW_MIN_VALID = 100;
 
