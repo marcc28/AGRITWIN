@@ -11,6 +11,7 @@ class ConteMercatCreate(BaseModel):
     price: Decimal
     price_per_kg: Decimal | None = None
     left_units: int = 0
+    image_urls: list[str] = Field(default_factory=list)
 
 
 class ConteMercatRead(BaseModel):
@@ -24,7 +25,7 @@ class ConteMercatRead(BaseModel):
     left_units: int
     is_hidden: bool
     created_at: datetime
-    image_url: str | None = None
+    image_urls: list[str] = Field(default_factory=list)
 
 
 class ConteMercatUpdate(BaseModel):
@@ -36,3 +37,4 @@ class ConteMercatUpdate(BaseModel):
     price_per_kg: float | None = Field(default=None, gt=0)
     left_units: int | None = Field(default=None, ge=0)
     is_hidden: bool | None = None
+    image_urls: list[str] | None = None

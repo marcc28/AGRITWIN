@@ -35,7 +35,7 @@ export type MarketProduct = {
   left_units: number;
   is_hidden?: boolean;
   created_at?: string;
-  image_url?: string | null;
+  image_urls: string[];
 };
 
 type CreateMarketProductData = {
@@ -45,7 +45,7 @@ type CreateMarketProductData = {
   price_per_kg: number | null;
   left_units: number;
   is_hidden: boolean;
-  image: ImagePicker.ImagePickerAsset | null;
+  images?: ImagePickerAsset[];
 };
 
 // --------------------------------------------------
@@ -99,6 +99,37 @@ async function readApiResponse<T>(
   }
 
   return data as T;
+}
+async function appendImageToFormData(
+  formData: FormData,
+  fieldName: string,
+  image: ImagePickerAsset,
+): Promise<void> {
+  const imageName =
+    image.fileName || `product-${Date.now()}.jpg`;
+
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    const imageResponse = await fetch(image.uri);
+
+    if (!imageResponse.ok) {
+      throw new Error('No s’ha pogut llegir la imatge seleccionada.');
+    }
+
+    const imageBlob = await imageResponse.blob();
+
+    formData.append(fieldName, imageBlob, imageName);
+  } else {
+    formData.append(
+      fieldName,
+      {
+        uri: image.uri,
+        name: imageName,
+        type: imageType,
+      } as any,
+    );
+  }
 }
 
 // --------------------------------------------------
@@ -284,7 +315,6 @@ export const createMarketProduct = async (
 ): Promise<MarketProduct> => {
   const formData = new FormData();
 
-  // Camps del producte
   formData.append('product', data.product.trim());
   formData.append('price', String(data.price));
   formData.append('left_units', String(data.left_units));
@@ -298,49 +328,27 @@ export const createMarketProduct = async (
     formData.append('price_per_kg', String(data.price_per_kg));
   }
 
-  // Imatge
-  if (data.image?.uri) {
-    const imageUri = data.image.uri;
-
-    const imageName = data.image.fileName || `product-${Date.now()}.jpg`;
-
-    const imageType = data.image.mimeType || 'image/jpeg';
-
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(imageUri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada');
-      }
-
-      const imageBlob = await imageResponse.blob();
-
-      formData.append('image', imageBlob, imageName);
-    } else {
-      const imageFile = {
-        uri: imageUri,
-        name: imageName,
-        type: imageType,
-      };
-
-      formData.append('image', imageFile as any);
-    }
+  // Adjuntar totes les imatges amb el camp "images"
+  for (const image of data.images ?? []) {
+    await appendImageToFormData(formData, 'images', image);
   }
 
-  // Comprovar sessió
   const auth = await getAuth();
 
   if (!auth?.token) {
-    throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    throw new Error(
+      'No hi ha cap sessió activa. Torna a iniciar sessió.',
+    );
   }
 
-  // Crear producte
   const response = await authenticatedFetch(
     `${API_URL}/api/v1/conte_mercat`,
     {
       method: 'POST',
       headers: {
         Accept: 'application/json',
+        // No afegir Content-Type manualment.
+        // Fetch ha de generar el boundary del multipart.
       },
       body: formData,
     },
@@ -422,14 +430,15 @@ export type UpdateMarketProductData = {
   price_per_kg?: number | null;
   left_units?: number;
   is_hidden?: boolean;
-  image?: ImagePickerAsset | null;
-  remove_image?: boolean;
+  // Imatges noves que s'afegiran a les existents
+  images?: ImagePickerAsset[];
+  // Eliminar totes les imatges
+  remove_images?: boolean;
 };
-
 export async function updateMarketProduct(
   id: string | number,
   changes: UpdateMarketProductData,
-) {
+): Promise<MarketProduct> {
   const formData = new FormData();
 
   if (changes.product !== undefined) {
@@ -444,7 +453,10 @@ export async function updateMarketProduct(
     formData.append('price', String(changes.price));
   }
 
-  if (changes.price_per_kg !== undefined && changes.price_per_kg !== null) {
+  if (
+    changes.price_per_kg !== undefined &&
+    changes.price_per_kg !== null
+  ) {
     formData.append('price_per_kg', String(changes.price_per_kg));
   }
 
@@ -456,39 +468,42 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
-  if (changes.image) {
-    const imageName = changes.image.fileName ?? 'product-image.jpg';
-
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(changes.image.uri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada.');
-      }
-
-      const imageBlob = await imageResponse.blob();
-      formData.append('image', imageBlob, imageName);
-    } else {
-      formData.append('image', {
-        uri: changes.image.uri,
-        name: imageName,
-        type: changes.image.mimeType ?? 'image/jpeg',
-      } as any);
+  if (changes.remove_images) {
+    if (changes.images?.length) {
+      throw new Error(
+        'No pots afegir imatges i eliminar-les totes alhora.',
+      );
     }
+
+    formData.append('remove_images', 'true');
   }
 
-  if (changes.remove_image) {
-    formData.append('remove_image', 'true');
+  // Afegir totes les imatges noves
+  for (const image of changes.images ?? []) {
+    await appendImageToFormData(formData, 'images', image);
   }
 
-  return managerRequest<MarketProduct>(`/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: formData,
-  });
+  return managerRequest<MarketProduct>(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: formData,
+    },
+  );
 }
 
-export async function deleteMarketProduct(id: string | number): Promise<void> {
-  await managerRequest<void>(`/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
+export async function deleteMarketProductImage(
+  productId: string | number,
+  imageUrl: string,
+): Promise<MarketProduct> {
+  const params = new URLSearchParams({
+    image_url: imageUrl,
   });
+
+  return managerRequest<MarketProduct>(
+    `/${encodeURIComponent(productId)}/images?${params.toString()}`,
+    {
+      method: 'DELETE',
+    },
+  );
 }

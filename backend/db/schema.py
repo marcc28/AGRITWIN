@@ -254,8 +254,13 @@ class ConteMercat(Base):
         server_default=text("FALSE"),
     )
 
-    image_url: Mapped[str | None] = mapped_column(String(10000), nullable=True)
-
+    image_urls: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
+    
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

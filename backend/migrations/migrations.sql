@@ -506,10 +506,10 @@ VALUES
 INSERT INTO public.conte_mercat
     (product, tecnical_name, price, price_per_kg, left_units, created_at, image_url)
 VALUES
-    ('Fertiberia NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
+    ('Nitrofoska NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
      15.90, 15.90, 65,
      '2026-10-06 16:52:30.721635',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/fertiberia.jpeg'),
+     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrofoska.jpg'),
 
     ('Urea 46%', 'Carbamida (CO(NH2)2)', 1.15, 1.15, 500,
      '2026-10-06 17:20:00',

@@ -61,6 +61,7 @@ export type BasketItem = {
   id: string;
   product_id: string;
   product: string;
+  image_urls?: string[];
   image_url?: string | null;
   quantity: number;
   price_per_kg: number;
@@ -137,21 +138,35 @@ async function basketRequest(
     throw new Error('Not authenticated');
   }
 
-  const response = await authenticatedFetch(
-    `${API_URL}/api/v1/payments/basket${path}`,
-    {
-      method: options.method ?? 'GET',
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        ...(options.body === undefined
-          ? {}
-          : { 'Content-Type': 'application/json' }),
-      },
+  const method = options.method ?? 'GET';
+  const url = `${API_URL}/api/v1/payments/basket${path}`;
+  const request: RequestInit = {
+    method,
+    headers: {
+      Authorization: `Bearer ${auth.token}`,
       ...(options.body === undefined
         ? {}
-        : { body: JSON.stringify(options.body) }),
+        : { 'Content-Type': 'application/json' }),
     },
-  );
+    ...(options.body === undefined
+      ? {}
+      : { body: JSON.stringify(options.body) }),
+  };
+
+  let response: Response;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await authenticatedFetch(url, request);
+      break;
+    } catch (error) {
+      // Basket reads are safe to retry after a transient browser/network failure.
+      if (method !== 'GET' || !(error instanceof TypeError) || attempt >= 3) {
+        throw error;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+    }
+  }
 
   if (response.status === 204) {
     return null;

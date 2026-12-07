@@ -95,6 +95,7 @@ class ConteMercatService:
         left_units: int,
         created_by,
         is_hidden: bool = False,
+        image_urls: list[str] | None = None,
     ):
         conte_mercat = ConteMercat(
             product=product,
@@ -104,33 +105,27 @@ class ConteMercatService:
             left_units=left_units,
             is_hidden=is_hidden,
             created_by=created_by,
+            image_urls=image_urls or [],
         )
-
         self._db.add(conte_mercat)
-
         await self._db.commit()
         await self._db.refresh(conte_mercat)
-
         return conte_mercat
 
-    async def update_image_url(
+    async def update_image_urls(
         self,
         conte_mercat_id: UUID,
-        image_url: str,
+        image_urls: list[str],
     ):
         conte_mercat = await self.get_conte_mercat_by_id(conte_mercat_id)
-
         if conte_mercat is None:
             raise HTTPException(
                 status_code=404,
                 detail="Conte mercat not found",
             )
-
-        conte_mercat.image_url = image_url
-
+        conte_mercat.image_urls = image_urls
         await self._db.commit()
         await self._db.refresh(conte_mercat)
-
         return conte_mercat
 
     async def delete_conte_mercat(

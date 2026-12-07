@@ -296,13 +296,14 @@ export default function BasketScreen() {
             const subtotal = quantity * price;
             const productId = item.product_id;
             const updating = updatingItemIds.has(productId);
+            const imageUrl = item.image_urls?.[0] ?? item.image_url;
 
             return (
               <View key={item.id} style={styles.itemCard}>
                 <View style={styles.itemTop}>
-                  {item.image_url ? (
+                  {imageUrl ? (
                     <Image
-                      source={{ uri: item.image_url }}
+                      source={{ uri: imageUrl }}
                       style={styles.productImage}
                       resizeMode="cover"
                     />

@@ -62,8 +62,7 @@ type Product = {
   price_per_kg: number | null;
   left_units: number;
   is_hidden?: boolean;
-  image_url?: string | null;
-  url_image?: string | null;
+  image_urls: string[];
 };
 
 const PAGE_SIZE = MARKET_PAGE_SIZE;
@@ -78,7 +77,7 @@ const marketViewKey = (language: string) => ['market-view', language] as const;
 queryClient.setQueryDefaults(['market-view'], { meta: { persist: false } });
 
 function productImage(product: Product) {
-  return product.image_url ?? product.url_image;
+  return product.image_urls?.[0] ?? null;
 }
 
 function uniqueProducts(products: Product[]) {
@@ -253,7 +252,7 @@ function ProductCard({
   onHover: (pageX: number, pageY: number) => void;
   onHoverOut: () => void;
 }) {
-  const imageUrl = product.image_url ?? product.url_image;
+  const imageUrl = product.image_urls?.[0] ?? null;
 
   const units = Math.max(0, Math.trunc(Number(product.left_units)));
 
@@ -535,7 +534,7 @@ function MarketListContent({
           onHover={(pageX, pageY) =>
             onHover(
               product.product,
-              product.image_url ?? product.url_image,
+              product.image_urls?.[0] ?? null,
               pageX,
               pageY,
             )
