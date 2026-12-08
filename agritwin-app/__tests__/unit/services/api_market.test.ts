@@ -8,8 +8,12 @@ import {
   getNewsById,
   getAnuncesCount,
   createMarketProduct,
+  deleteMarketProduct,
+  getMyMarketProducts,
+  getProductManagerStatus,
   updateMarketProduct,
 } from '../../../src/services/api_market';
+import { Platform } from 'react-native';
 
 const mockGetAuth = jest.fn().mockResolvedValue(null);
 
@@ -29,10 +33,17 @@ jest.mock('@/services/auth', () => ({
   ) => mockAuthenticatedFetch(input, init, token),
 }));
 describe('market api', () => {
+  const originalPlatform = Object.getOwnPropertyDescriptor(Platform, 'OS');
+
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
     mockGetAuth.mockResolvedValue(null);
+  });
+
+  afterAll(() => {
+    if (originalPlatform)
+      Object.defineProperty(Platform, 'OS', originalPlatform);
   });
 
   it('gets a market product by id', async () => {
@@ -108,6 +119,154 @@ describe('market api', () => {
     expect(token).toBe('manager-token');
   });
 
+  it('rejects product creation before sending it when no session exists', async () => {
+    mockGetAuth.mockResolvedValueOnce(null);
+    await expect(
+      createMarketProduct({
+        product: 'Tomata',
+        tecnical_name: null,
+        price: 2,
+        price_per_kg: null,
+        left_units: 1,
+        is_hidden: false,
+      }),
+    ).rejects.toThrow('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
+  });
+
+  it('validates web image files before building the authenticated request', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    await expect(
+      createMarketProduct({
+        product: 'Tomata',
+        tecnical_name: null,
+        price: 2,
+        price_per_kg: null,
+        left_units: 1,
+        is_hidden: false,
+        images: [{ uri: 'blob:missing-file', width: 1, height: 1 } as never],
+      }),
+    ).rejects.toThrow(
+      'El navegador no ha retornat el fitxer d’imatge seleccionat.',
+    );
+    expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
+  });
+
+  it('sends multiple web images and uses generated names and default MIME types', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'new-product' }),
+    }) as jest.Mock;
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1234);
+    const firstFile = new Blob(['one'], { type: 'image/png' });
+    const secondFile = new Blob(['two'], { type: 'image/jpeg' });
+
+    await createMarketProduct({
+      product: 'Tomata',
+      tecnical_name: ' Solanum ',
+      price: 2,
+      price_per_kg: null,
+      left_units: 1,
+      is_hidden: false,
+      images: [
+        { uri: 'blob:one', width: 1, height: 1, file: firstFile } as never,
+        {
+          uri: 'blob:two',
+          width: 1,
+          height: 1,
+          fileName: 'two.jpg',
+          mimeType: 'image/jpeg',
+          file: secondFile,
+        } as never,
+      ],
+    });
+
+    const body = mockAuthenticatedFetch.mock.calls[0][1]?.body as FormData;
+    expect(body.getAll('images')).toHaveLength(2);
+    expect(body.get('tecnical_name')).toBe('Solanum');
+    nowSpy.mockRestore();
+  });
+
+  it('appends native image assets to create and update multipart requests', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+    const OriginalFormData = global.FormData;
+    class CapturingFormData {
+      entries: Array<[string, unknown]> = [];
+      append(name: string, value: unknown) {
+        this.entries.push([name, value]);
+      }
+    }
+    global.FormData = CapturingFormData as unknown as typeof FormData;
+    mockGetAuth.mockResolvedValue({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tomato' }),
+    }) as jest.Mock;
+    const image = {
+      uri: 'file:///tomato.png',
+      width: 10,
+      height: 10,
+    } as never;
+
+    try {
+      await createMarketProduct({
+        product: 'Tomata',
+        tecnical_name: null,
+        price: 2,
+        price_per_kg: null,
+        left_units: 1,
+        is_hidden: false,
+        images: [image],
+      });
+      const createBody = mockAuthenticatedFetch.mock.calls[0][1]
+        ?.body as CapturingFormData;
+      expect(
+        createBody.entries.find(([name]) => name === 'images')?.[1],
+      ).toEqual({
+        uri: 'file:///tomato.png',
+        name: expect.stringMatching(/^product-\d+-0\.jpg$/),
+        type: 'image/jpeg',
+      });
+
+      mockAuthenticatedFetch.mockClear();
+      mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+      await updateMarketProduct('tomato', { images: [image] });
+      const updateBody = mockAuthenticatedFetch.mock.calls[0][1]
+        ?.body as CapturingFormData;
+      expect(
+        updateBody.entries.find(([name]) => name === 'images')?.[1],
+      ).toMatchObject({
+        uri: 'file:///tomato.png',
+        type: 'image/jpeg',
+      });
+    } finally {
+      global.FormData = OriginalFormData;
+    }
+  });
+
+  it('adds the requested language to market feed and search queries', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [],
+    }) as jest.Mock;
+
+    await getcontentfeed(2, 5, 'es');
+    await searchMarketProducts('tomata', 'it');
+
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8000/api/v1/conte_mercat?offset=2&limit=5&language=es',
+      expect.any(Object),
+    );
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8000/api/v1/conte_mercat/search?product=tomata&language=it',
+      expect.any(Object),
+    );
+  });
+
   it('sends image removal and nullable values in manager updates', async () => {
     mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
     global.fetch = jest.fn().mockResolvedValue({
@@ -127,6 +286,128 @@ describe('market api', () => {
     const body = options?.body as FormData;
     expect(url).toBe('http://localhost:8000/api/v1/conte_mercat/tomato');
     expect(options?.method).toBe('PATCH');
+  });
+
+  it('sends all provided manager update fields and retained image urls', async () => {
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tomato' }),
+    }) as jest.Mock;
+
+    await updateMarketProduct('tomato', {
+      product: 'Tomata nova',
+      tecnical_name: 'Solanum',
+      price: 3,
+      price_per_kg: 2,
+      left_units: 9,
+      is_hidden: false,
+      image_urls: ['https://example.test/one.jpg'],
+    });
+
+    const body = mockAuthenticatedFetch.mock.calls[0][1]?.body as FormData;
+    expect(body.get('product')).toBe('Tomata nova');
+    expect(body.get('tecnical_name')).toBe('Solanum');
+    expect(body.get('price')).toBe('3');
+    expect(body.get('price_per_kg')).toBe('2');
+    expect(body.get('left_units')).toBe('9');
+    expect(body.get('is_hidden')).toBe('false');
+    expect(body.get('keep_image_urls')).toBe(
+      '["https://example.test/one.jpg"]',
+    );
+    expect(body.get('remove_image')).toBeNull();
+  });
+
+  it('loads manager status and products with the authenticated manager routes', async () => {
+    mockGetAuth.mockResolvedValue({ token: 'manager-token' });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ can_manage_products: true }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ id: 'tomato' }],
+      }) as jest.Mock;
+
+    await expect(getProductManagerStatus()).resolves.toEqual({
+      can_manage_products: true,
+    });
+    await expect(getMyMarketProducts()).resolves.toEqual([{ id: 'tomato' }]);
+    expect(mockAuthenticatedFetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8000/api/v1/conte_mercat/manager/status',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+      'manager-token',
+    );
+    expect(mockAuthenticatedFetch.mock.calls[1][0]).toBe(
+      'http://localhost:8000/api/v1/conte_mercat/mine',
+    );
+  });
+
+  it.each([
+    [401, 'La sessió ha caducat. Torna a iniciar sessió.'],
+    [403, 'No tens permisos per gestionar productes.'],
+    [500, 'S’ha produït un error en comunicar-se amb el servidor.'],
+  ])(
+    'maps manager API status %s to a useful error',
+    async (status, message) => {
+      mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => ({}),
+      }) as jest.Mock;
+
+      await expect(getProductManagerStatus()).rejects.toThrow(message);
+    },
+  );
+
+  it('joins manager validation details and falls back when parsing fails', async () => {
+    mockGetAuth.mockResolvedValue({ token: 'manager-token' });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: async () => ({
+          detail: [{ msg: 'Invalid price' }, { msg: 'Name required' }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new Error('Invalid JSON');
+        },
+      }) as jest.Mock;
+
+    await expect(getMyMarketProducts()).rejects.toThrow(
+      'Invalid price, Name required',
+    );
+    await expect(getMyMarketProducts()).rejects.toThrow(
+      'S’ha produït un error en comunicar-se amb el servidor.',
+    );
+  });
+
+  it('requires a session for manager routes and deletes a product by encoded id', async () => {
+    mockGetAuth.mockResolvedValueOnce(null);
+    await expect(getMyMarketProducts()).rejects.toThrow(
+      'Has d’iniciar sessió.',
+    );
+
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    }) as jest.Mock;
+    await expect(deleteMarketProduct('tomato / 1')).resolves.toBeUndefined();
+    expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/conte_mercat/tomato%20%2F%201',
+      expect.objectContaining({ method: 'DELETE' }),
+      'manager-token',
+    );
   });
 
   it('searches news and encodes a title with spaces', async () => {

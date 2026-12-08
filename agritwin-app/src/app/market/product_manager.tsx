@@ -936,8 +936,6 @@ export default function ProductManagerScreen() {
 
       <FlatList
         data={[]}
-        renderItem={() => null}
-        keyExtractor={(_, index) => String(index)}
         contentContainerStyle={extraStyles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={

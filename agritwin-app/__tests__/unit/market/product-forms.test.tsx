@@ -1,5 +1,7 @@
 import React from 'react';
+import { Modal, Switch } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,6 +11,8 @@ import * as ImagePicker from 'expo-image-picker';
 
 import AddProductScreen from '@/app/market/add-product';
 import EditProductScreen from '@/app/market/edit/[id]';
+import MarketProductFormFields from '@/components/market/MarketProductFormFields';
+import MarketProductImages from '@/components/market/MarketProductImages';
 import {
   createMarketProduct,
   deleteMarketProduct,
@@ -153,6 +157,141 @@ describe('market product forms', () => {
     expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
+  it('handles cancelled image selections and picker failures', async () => {
+    (
+      ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock
+    ).mockResolvedValue({
+      granted: true,
+    });
+    (ImagePicker.launchImageLibraryAsync as jest.Mock)
+      .mockResolvedValueOnce({ canceled: true, assets: [] })
+      .mockResolvedValueOnce({ canceled: false, assets: [] })
+      .mockRejectedValueOnce(new Error('Picker unavailable'));
+
+    render(<AddProductScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await waitFor(() =>
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Eliminar imatge nova 1' }),
+    ).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await waitFor(() =>
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(2),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Eliminar imatge nova 1' }),
+    ).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    expect(
+      await screen.findByText('No s’ha pogut obrir la galeria d’imatges.'),
+    ).toBeTruthy();
+  });
+
+  it('adds and removes images selected from the gallery and toggles visibility', async () => {
+    const image = {
+      uri: 'file:///tomato.png',
+      width: 120,
+      height: 80,
+    } as ImagePicker.ImagePickerAsset;
+    (
+      ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock
+    ).mockResolvedValue({
+      granted: true,
+    });
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
+      canceled: false,
+      assets: [image],
+    });
+    const rendered = render(<AddProductScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await screen.findByRole('button', { name: 'Eliminar imatge nova 1' });
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Eliminar imatge nova 1' }),
+    );
+    fireEvent(
+      rendered.UNSAFE_getByType(require('react-native').Switch),
+      'valueChange',
+      false,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Eliminar imatge nova 1' }),
+    ).toBeNull();
+    expect(
+      rendered.UNSAFE_getByType(require('react-native').Switch).props.value,
+    ).toBe(false);
+  });
+
+  it('saves dropped images and navigates to the manager after success', async () => {
+    const image = {
+      uri: 'blob:dropped-tomato',
+      width: 120,
+      height: 80,
+      type: 'image',
+    } as ImagePicker.ImagePickerAsset;
+    const rendered = render(<AddProductScreen />);
+    const imagePicker = rendered.UNSAFE_getByType(MarketProductImages);
+    act(() => imagePicker.props.onDropImages([image]));
+
+    fireEvent.changeText(
+      screen.getByPlaceholderText('Nom del producte'),
+      'Tomata',
+    );
+    fireEvent.changeText(screen.getByPlaceholderText('0,00 €'), '2,50');
+    fireEvent.changeText(
+      screen.getByPlaceholderText('Unitats disponibles'),
+      '5',
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir producte' }));
+
+    await waitFor(() =>
+      expect(createMarketProduct).toHaveBeenCalledWith(
+        expect.objectContaining({ images: [image] }),
+      ),
+    );
+    const navigationCallback = timeoutSpy.mock.calls.find(
+      ([, delay]) => delay === 1800,
+    )?.[0] as (() => void) | undefined;
+    navigationCallback?.();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/market/product_manager');
+  });
+
+  it.each([
+    [new Error('Server error'), 'Server error'],
+    ['network failure', 'No s’ha pogut crear el producte. Torna-ho a provar.'],
+  ])(
+    'shows a useful error when product creation fails',
+    async (failure, message) => {
+      (createMarketProduct as jest.Mock).mockRejectedValueOnce(failure);
+      render(<AddProductScreen />);
+
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Nom del producte'),
+        'Tomata',
+      );
+      fireEvent.changeText(screen.getByPlaceholderText('0,00 €'), '2,50');
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Unitats disponibles'),
+        '5',
+      );
+      fireEvent.press(screen.getByRole('button', { name: 'Afegir producte' }));
+
+      expect(await screen.findByText(message)).toBeTruthy();
+    },
+  );
+
+  it('returns to the manager when the add-product form is cancelled', () => {
+    render(<AddProductScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
   it('loads the selected product and saves normalized changes', async () => {
     render(<EditProductScreen />);
 
@@ -195,6 +334,161 @@ describe('market product forms', () => {
     expect(getMarketProduct).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [new Error('Load failed'), 'Load failed'],
+    ['offline', 'No s’ha pogut carregar el producte.'],
+  ])(
+    'shows a load error when the product request fails',
+    async (failure, message) => {
+      (getMarketProduct as jest.Mock).mockRejectedValueOnce(failure);
+      render(<EditProductScreen />);
+
+      expect(await screen.findByText(message as string)).toBeTruthy();
+    },
+  );
+
+  it('covers edit field normalization, image changes, and validation', async () => {
+    (getMarketProduct as jest.Mock).mockResolvedValueOnce({
+      ...savedProduct,
+      price_per_kg: null,
+      image_urls: ['https://example.test/a.jpg', 'https://example.test/b.jpg'],
+    });
+    const rendered = render(<EditProductScreen />);
+    await screen.findByDisplayValue('Tomata');
+
+    const fields = rendered.UNSAFE_getByType(MarketProductFormFields);
+    act(() => {
+      fields.props.onUnitsChange('not a number');
+      fields.props.onUnitsChange('12');
+      fields.props.onDecimalChange('price', 'not a price');
+      fields.props.onDecimalChange('price', '3,25');
+      fields.props.onDecimalChange('price_per_kg', '4,50');
+    });
+    const images = rendered.UNSAFE_getByType(MarketProductImages);
+    act(() => {
+      images.props.onDropImages([
+        {
+          uri: 'blob:added',
+          width: 40,
+          height: 40,
+        } as ImagePicker.ImagePickerAsset,
+      ]);
+      images.props.onRemoveExisting('https://example.test/a.jpg');
+      images.props.onRemoveNew(0);
+    });
+    fireEvent.changeText(screen.getByPlaceholderText('Nom del producte'), '');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar canvis' }));
+
+    expect(
+      await screen.findByText('Introdueix el nom del producte.'),
+    ).toBeTruthy();
+    expect(updateMarketProduct).not.toHaveBeenCalled();
+    expect(
+      rendered.UNSAFE_getByType(MarketProductFormFields).props.form.left_units,
+    ).toBe('12');
+  });
+
+  it('covers image picker outcomes and edit success navigation', async () => {
+    (ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock)
+      .mockResolvedValueOnce({ granted: false })
+      .mockResolvedValue({ granted: true });
+    (ImagePicker.launchImageLibraryAsync as jest.Mock)
+      .mockResolvedValueOnce({ canceled: true, assets: [] })
+      .mockResolvedValueOnce({ canceled: false, assets: [] })
+      .mockResolvedValueOnce({
+        canceled: false,
+        assets: [{ uri: 'file:///new.png', width: 10, height: 10 }],
+      })
+      .mockRejectedValueOnce(new Error('Picker unavailable'));
+    const rendered = render(<EditProductScreen />);
+    await screen.findByDisplayValue('Tomata');
+
+    const imageControls = () => rendered.UNSAFE_getByType(MarketProductImages);
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await screen.findByText(
+      'Cal permetre l’accés a la galeria per seleccionar una imatge.',
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await waitFor(() =>
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(1),
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await waitFor(() =>
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(2),
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    await screen.findByRole('button', { name: 'Eliminar imatge nova 1' });
+    act(() => imageControls().props.onRemoveNew(0));
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
+    expect(
+      await screen.findByText('No s’ha pogut obrir la galeria d’imatges.'),
+    ).toBeTruthy();
+    fireEvent(rendered.UNSAFE_getByType(Switch), 'valueChange', true);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar canvis' }));
+    await waitFor(() => expect(updateMarketProduct).toHaveBeenCalledTimes(1));
+    const navigationCallback = timeoutSpy.mock.calls.find(
+      ([, delay]) => delay === 1800,
+    )?.[0] as (() => void) | undefined;
+    navigationCallback?.();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/market/product_manager');
+  });
+
+  it.each([
+    [new Error('Update failed'), 'Update failed'],
+    ['offline', 'No s’han pogut desar els canvis.'],
+  ])('shows an edit error when saving fails', async (failure, message) => {
+    (updateMarketProduct as jest.Mock).mockRejectedValueOnce(failure);
+    render(<EditProductScreen />);
+    await screen.findByDisplayValue('Tomata');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar canvis' }));
+    expect(await screen.findByText(message as string)).toBeTruthy();
+  });
+
+  it.each([
+    [new Error('Delete failed'), 'Delete failed'],
+    ['offline', 'No s’ha pogut eliminar el producte'],
+  ])(
+    'shows a delete error and allows cancelling the confirmation',
+    async (failure, message) => {
+      (deleteMarketProduct as jest.Mock).mockRejectedValueOnce(failure);
+      render(<EditProductScreen />);
+      await screen.findByDisplayValue('Tomata');
+      fireEvent.press(screen.getByTestId('edit-product-delete'));
+      fireEvent.press(screen.getByRole('button', { name: 'Cancel·lar' }));
+      expect(
+        screen.queryByText(
+          'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+        ),
+      ).toBeNull();
+      fireEvent.press(screen.getByTestId('edit-product-delete'));
+      fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+      expect(await screen.findByText(message as string)).toBeTruthy();
+    },
+  );
+
+  it('returns to the manager when the edit form is cancelled', async () => {
+    render(<EditProductScreen />);
+    await screen.findByDisplayValue('Tomata');
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the edit delete confirmation from the system callback', async () => {
+    render(<EditProductScreen />);
+    await screen.findByDisplayValue('Tomata');
+    fireEvent.press(screen.getByTestId('edit-product-delete'));
+    const modal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((item) => item.props.visible)!;
+    act(() => modal.props.onRequestClose());
+    expect(
+      screen.queryByText(
+        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+      ),
+    ).toBeNull();
+  });
+
   it('asks before deleting an edited product and deletes after confirmation', async () => {
     render(<EditProductScreen />);
 
@@ -212,5 +506,10 @@ describe('market product forms', () => {
     await waitFor(() =>
       expect(deleteMarketProduct).toHaveBeenCalledWith('tomato'),
     );
+    const navigationCallback = timeoutSpy.mock.calls.find(
+      ([, delay]) => delay === 1200,
+    )?.[0] as (() => void) | undefined;
+    navigationCallback?.();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/market/product_manager');
   });
 });

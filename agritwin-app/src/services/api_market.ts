@@ -365,10 +365,6 @@ async function managerRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  if (!API_URL) {
-    throw new Error('No està configurada EXPO_PUBLIC_API_URL.');
-  }
-
   const auth = await getAuth();
 
   if (!auth?.token) {

@@ -405,6 +405,14 @@ describe('LoginScreen', () => {
   });
 
   describe('navigation', () => {
+    it('opens the provider registration form', () => {
+      render(<LoginScreen />);
+
+      fireEvent.press(screen.getByTestId('provider-login-link'));
+
+      expect(router.replace).toHaveBeenCalledWith('/auth/provider_signup');
+    });
+
     it('navigates to Sign Up when pressed', () => {
       render(<LoginScreen />);
 
