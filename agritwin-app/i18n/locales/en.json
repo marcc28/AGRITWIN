@@ -183,7 +183,12 @@
       "clientProviderHint": "You can offer your products and also shop on AgriTwin.",
       "providerOnlyHint": "You will create an account only to offer your products.",
       "selectedClientProvider": "Selected type: Customer and provider",
-      "selectedProvider": "Selected type: Provider only"
+      "selectedProvider": "Selected type: Provider only",
+      "infoButton": "More information about account types",
+      "providerInfoTitle": "Provider",
+      "providerInfo": "A provider lists and manages products in the AgriTwin marketplace so customers can buy them.",
+      "clientProviderInfoTitle": "Customer and provider",
+      "clientProviderInfo": "This account combines both roles: you can list products in the marketplace and buy products from other providers."
     },
     "errorTitle": "Error",
     "submit": "Create provider account",

@@ -185,7 +185,12 @@
       "clientProviderHint": "Podràs oferir els teus productes i també comprar a AgriTwin.",
       "providerOnlyHint": "Crearàs un compte només per oferir els teus productes.",
       "selectedClientProvider": "Tipus seleccionat: Client i proveïdor",
-      "selectedProvider": "Tipus seleccionat: Només proveïdor"
+      "selectedProvider": "Tipus seleccionat: Només proveïdor",
+      "infoButton": "Més informació sobre el tipus de compte",
+      "providerInfoTitle": "Proveïdor",
+      "providerInfo": "Un proveïdor publica i gestiona els seus productes al mercat d’AgriTwin perquè els clients els puguin comprar.",
+      "clientProviderInfoTitle": "Client i proveïdor",
+      "clientProviderInfo": "Aquest compte combina les dues funcions: pots publicar productes al mercat i també comprar productes d’altres proveïdors."
     },
     "errorTitle": "Error",
     "submit": "Crear compte de proveïdor",

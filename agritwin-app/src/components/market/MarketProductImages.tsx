@@ -74,7 +74,8 @@ export default function MarketProductImages({
     };
 
     const handleDrop = (event: DragEvent) => {
-      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+      const transfer = event.dataTransfer;
+      if (!transfer || !Array.from(transfer.types).includes('Files')) return;
       event.preventDefault();
       dragDepth.current = 0;
       setIsDragging(false);
@@ -85,7 +86,7 @@ export default function MarketProductImages({
         png: 'image/png',
         webp: 'image/webp',
       };
-      const images = Array.from(event.dataTransfer.files)
+      const images = Array.from(transfer.files)
         .map((file) => {
           const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
           const mimeType =

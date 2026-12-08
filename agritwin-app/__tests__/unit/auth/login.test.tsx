@@ -124,6 +124,7 @@ const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<
 const successfulLoginResponse = {
   access_token: 'access-token',
   refresh_token: 'refresh-token',
+  account_type: 'client',
 };
 
 describe('LoginScreen', () => {
@@ -275,6 +276,7 @@ describe('LoginScreen', () => {
           'testuser',
           'access-token',
           'refresh-token',
+          'client',
         );
       });
     });

@@ -743,7 +743,8 @@ describe('Editing field geometry', () => {
     });
     render(<EditFieldScreen />);
     await waitFor(() =>
-      expect(screen.queryByText('settings.loading')).toBeNull(),
+      expect(screen.getByDisplayValue('Field')).toBeTruthy(),
+      { timeout: 5000 },
     );
     goToStep(3);
     expect(

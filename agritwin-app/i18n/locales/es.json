@@ -183,7 +183,12 @@
       "clientProviderHint": "Podrás ofrecer tus productos y también comprar en AgriTwin.",
       "providerOnlyHint": "Crearás una cuenta solo para ofrecer tus productos.",
       "selectedClientProvider": "Tipo seleccionado: Cliente y proveedor",
-      "selectedProvider": "Tipo seleccionado: Solo proveedor"
+      "selectedProvider": "Tipo seleccionado: Solo proveedor",
+      "infoButton": "Más información sobre el tipo de cuenta",
+      "providerInfoTitle": "Proveedor",
+      "providerInfo": "Un proveedor publica y gestiona sus productos en el mercado de AgriTwin para que los clientes puedan comprarlos.",
+      "clientProviderInfoTitle": "Cliente y proveedor",
+      "clientProviderInfo": "Esta cuenta combina ambas funciones: puedes publicar productos en el mercado y también comprar productos de otros proveedores."
     },
     "errorTitle": "Error",
     "submit": "Crear cuenta de proveedor",

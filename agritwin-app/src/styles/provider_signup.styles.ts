@@ -4,7 +4,7 @@ import { Colors } from '../constants/theme';
 export const styles = StyleSheet.create({
   // Pantalla i contenidor
   providerScreen: {
-    flex: 1,
+    flexShrink: 1,
     backgroundColor: Colors.light.background,
   },
 
@@ -102,12 +102,11 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
 
-
   checkboxText: {
     flex: 1,
     color: Colors.light.text,
     fontSize: 13,
-    marginLeft:10,
+    marginLeft: 10,
   },
 
   // Tipus de compte
@@ -138,6 +137,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.light.primaryDark,
     marginTop: 10,
+    flex: 1,
   },
 
   // Botó de registre
@@ -195,7 +195,7 @@ export const styles = StyleSheet.create({
     color: Colors.light.text,
     fontSize: 13,
     lineHeight: 21,
-    marginLeft:10,
+    marginLeft: 10,
   },
 
   legalLink: {
@@ -329,5 +329,62 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 17,
     lineHeight: 20,
+  },
+  accountTypeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+
+  accountInfoButton: {
+    padding: 3,
+    justifyContent: 'flex-start',
+    alignItems: 'center',
+  },
+
+  accountInfoIcon: {
+    width: 18,
+    height: 18,
+  },
+  accountTypeSelectedRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    position: 'relative',
+  },
+  accountInfoAnchor: {
+    position: 'relative',
+    marginTop: 5,
+    marginLeft: 6,
+    zIndex: 5,
+  },
+  accountInfoPopover: {
+    position: 'absolute',
+    right: -8,
+    bottom: '100%',
+    width: 250,
+    padding: 12,
+    marginBottom: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    zIndex: 10,
+    elevation: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+  },
+  accountInfoPopoverTitle: {
+    color: Colors.light.primaryDark,
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  accountInfoPopoverText: {
+    color: Colors.light.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

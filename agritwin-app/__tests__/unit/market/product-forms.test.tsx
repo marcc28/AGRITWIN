@@ -1,5 +1,4 @@
 import React from 'react';
-import { Alert } from 'react-native';
 import {
   fireEvent,
   render,
@@ -126,7 +125,7 @@ describe('market product forms', () => {
         price_per_kg: null,
         left_units: 4,
         is_hidden: true,
-        image: null,
+        images: [],
       }),
     );
     expect(
@@ -142,7 +141,7 @@ describe('market product forms', () => {
     });
     render(<AddProductScreen />);
 
-    fireEvent.press(screen.getByText('Afegeix una fotografia'));
+    fireEvent.press(screen.getByRole('button', { name: 'Afegir imatges' }));
 
     await waitFor(() =>
       expect(
@@ -177,8 +176,8 @@ describe('market product forms', () => {
         price_per_kg: 2.25,
         left_units: 8,
         is_hidden: false,
-        image: null,
-        remove_image: false,
+        image_urls: [],
+        images: [],
       }),
     );
     expect(
@@ -197,29 +196,19 @@ describe('market product forms', () => {
   });
 
   it('asks before deleting an edited product and deletes after confirmation', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     render(<EditProductScreen />);
 
     await waitFor(() =>
       expect(screen.getByDisplayValue('Tomata')).toBeTruthy(),
     );
-    fireEvent.press(screen.getByText('Eliminar producte'));
-
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Eliminar producte',
-      'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
-      expect.any(Array),
-    );
-    const actions = alertSpy.mock.calls[0][2] as Array<{
-      text: string;
-      onPress?: () => void;
-      style?: string;
-    }>;
-    actions.find((action) => action.style === 'destructive')?.onPress?.();
+    fireEvent.press(screen.getByTestId('edit-product-delete'));
+    expect(
+      screen.getByText('Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
 
     await waitFor(() =>
       expect(deleteMarketProduct).toHaveBeenCalledWith('tomato'),
     );
-    alertSpy.mockRestore();
   });
 });

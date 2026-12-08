@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert as NativeAlert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -56,6 +57,9 @@ export default function ProviderSignupScreen() {
   const [address, setAddress] = useState('');
 
   const [alsoClient, setAlsoClient] = useState(false);
+  const [accountInfoHovered, setAccountInfoHovered] = useState(false);
+  const [accountInfoPinned, setAccountInfoPinned] = useState(false);
+  const accountInfoVisible = accountInfoHovered || accountInfoPinned;
 
   const accountType: AccountType = alsoClient ? 'client_provider' : 'provider';
 
@@ -218,7 +222,6 @@ export default function ProviderSignupScreen() {
       setLoading(false);
     }
   }
-
   return (
     <KeyboardAvoidingView
       style={styles.providerScreen}
@@ -433,9 +436,12 @@ export default function ProviderSignupScreen() {
 
           {/* TIPUS DE COMPTE */}
           <View style={styles.providerAccountTypeSection}>
-            <Text style={styles.providerAccountTypeTitle}>
-              {t('providerSignup.accountType.title')}
-            </Text>
+            <View style={styles.accountTypeHeader}>
+              <Text style={styles.providerAccountTypeTitle}>
+                {t('providerSignup.accountType.title')}
+              </Text>
+
+            </View>
 
             {renderCheckbox(
               'also-client-checkbox',
@@ -450,11 +456,52 @@ export default function ProviderSignupScreen() {
                 : t('providerSignup.accountType.providerOnlyHint')}
             </Text>
 
-            <Text style={styles.providerAccountTypeSelected}>
-              {alsoClient
-                ? t('providerSignup.accountType.selectedClientProvider')
-                : t('providerSignup.accountType.selectedProvider')}
-            </Text>
+            <View style={styles.accountTypeSelectedRow}>
+              <Text style={styles.providerAccountTypeSelected}>
+                {alsoClient
+                  ? t('providerSignup.accountType.selectedClientProvider')
+                  : t('providerSignup.accountType.selectedProvider')}
+              </Text>
+
+              <View style={styles.accountInfoAnchor}>
+                {accountInfoVisible && (
+                  <View
+                    testID="provider-account-type-popover"
+                    accessibilityRole="text"
+                    style={styles.accountInfoPopover}
+                  >
+                    <Text style={styles.accountInfoPopoverTitle}>
+                      {alsoClient
+                        ? t('providerSignup.accountType.clientProviderInfoTitle')
+                        : t('providerSignup.accountType.providerInfoTitle')}
+                    </Text>
+                    <Text style={styles.accountInfoPopoverText}>
+                      {alsoClient
+                        ? t('providerSignup.accountType.clientProviderInfo')
+                        : t('providerSignup.accountType.providerInfo')}
+                    </Text>
+                  </View>
+                )}
+
+                <Pressable
+                  testID="provider-account-type-info"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('providerSignup.accountType.infoButton')}
+                  accessibilityState={{ expanded: accountInfoVisible }}
+                  onHoverIn={() => setAccountInfoHovered(true)}
+                  onHoverOut={() => setAccountInfoHovered(false)}
+                  onPress={() => setAccountInfoPinned((visible) => !visible)}
+                  style={styles.accountInfoButton}
+                  hitSlop={8}
+                >
+                  <Image
+                    source={require('@assets/images/info.png')}
+                    style={styles.accountInfoIcon}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              </View>
+            </View>
           </View>
           {/* BOTÓ DE REGISTRE */}
           <View style={styles.providerSignupButtonContainer}>

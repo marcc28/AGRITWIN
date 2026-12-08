@@ -57,7 +57,7 @@ export type Auth = {
   token: string | null;
   refreshToken: string | null;
   username: string | null;
-  account_type: string | null;
+  account_type?: string | null;
 };
 
 /**
@@ -77,7 +77,7 @@ export async function setAuth(
   username: string,
   accessToken: string,
   refreshToken: string | undefined,
-  account_type:string,
+  account_type = 'client',
 ) {
   const previousUsername = await getItem(USERNAME_KEY);
   if (previousUsername && previousUsername !== username) {
