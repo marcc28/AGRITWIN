@@ -29,7 +29,9 @@ if (Platform.OS !== 'web') {
 }
 
 export default function RootLayout() {
-  const segments = useSegments();
+  // Expo's generated route type narrows this to a one-item tuple here, while
+  // nested routes (for example market/edit/[id]) return multiple segments.
+  const segments = useSegments() as string[];
   const { t } = useTranslation();
   // The single loading screen of the app: shown while the session is
   // checked and, the first time, while all the data is loaded.
