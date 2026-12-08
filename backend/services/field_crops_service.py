@@ -31,8 +31,8 @@ class FieldCropService:
         field_id: int | None = None,
         crop_id: int | None = None,
         status: str | None = None,
+        name: str | None = None,
     ) -> list[FieldCrop]:
-
         query = (
             select(FieldCrop)
             .options(
@@ -40,20 +40,23 @@ class FieldCropService:
                 selectinload(FieldCrop.crop),
             )
             .join(Field, FieldCrop.field_id == Field.id)
+            .join(Crop, FieldCrop.crop_id == Crop.id)
             .where(Field.user_id == user_id)
         )
-
         if field_id is not None:
             query = query.where(FieldCrop.field_id == field_id)
-
         if crop_id is not None:
             query = query.where(FieldCrop.crop_id == crop_id)
-
         if status is not None:
             query = query.where(FieldCrop.status == status)
-
-        query = query.order_by(FieldCrop.created_at.desc()).offset(offset).limit(limit)
-
+        if name is not None:
+            query = query.where(Crop.name.ilike(f"%{name.strip()}%"))
+        query = (
+            query
+            .order_by(FieldCrop.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self._db.execute(query)
         return list(result.scalars().all())
 

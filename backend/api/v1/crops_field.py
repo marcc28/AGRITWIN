@@ -24,6 +24,7 @@ async def get_field_crops(
     field_id: int | None = None,
     crop_id: int | None = None,
     status: str | None = None,
+    name: str | None = Query(None, min_length=1),
     current_user: User = Depends(get_current_user),
     service: FieldCropService = Depends(get_field_crop_service),
 ):
@@ -34,8 +35,8 @@ async def get_field_crops(
         field_id=field_id,
         crop_id=crop_id,
         status=status,
+        name=name,
     )
-
 
 @router.get("/count")
 async def count_field_crops(

@@ -13,10 +13,13 @@ class CropService:
         self,
         offset: int = 0,
         limit: int = 10,
+        name: str | None = None,
     ) -> list[Crop]:
-        result = await self._db.execute(
-            select(Crop).order_by(Crop.name).offset(offset).limit(limit)
-        )
+        query = select(Crop)
+        if name:
+            query = query.where(Crop.name.ilike(f"%{name.strip()}%"))
+        query = query.order_by(Crop.name).offset(offset).limit(limit)
+        result = await self._db.execute(query)
         return list(result.scalars().all())
 
     async def get_crop_by_id(self, crop_id: int) -> Crop | None:

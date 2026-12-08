@@ -50,13 +50,24 @@ function getHeaders(token: string, contentType = false) {
 // GET CROPS (PAGINATION)
 // --------------------------------------------------
 
+
 export async function getCrops(
   offset: number,
   limit: number,
   token: string,
+  name?: string,
 ): Promise<Crop[]> {
+  const params = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+
+  if (name?.trim()) {
+    params.append('name', name.trim());
+  }
+
   const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops?offset=${offset}&limit=${limit}`,
+    `${API_URL}/api/v1/crops?${params.toString()}`,
     {
       method: 'GET',
       headers: getHeaders(token),
@@ -72,7 +83,6 @@ export async function getCrops(
         : 'Error obtenint els cultius',
     );
   }
-
   return data as Crop[];
 }
 

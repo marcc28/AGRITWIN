@@ -2,6 +2,8 @@ import type { Dispatch, SetStateAction } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
+  ImageStyle,
   Modal,
   Pressable,
   Text,
@@ -45,6 +47,9 @@ type FormStyles = {
   cropCancelText: StyleProp<TextStyle>;
   addCropButton: StyleProp<ViewStyle>;
   addCropText: StyleProp<TextStyle>;
+  cropSearchContainer: StyleProp<ViewStyle>;
+  cropSearchIcon: StyleProp<ImageStyle>;
+  cropSearchInput: StyleProp<TextStyle>;
 };
 
 type Props = {
@@ -72,6 +77,8 @@ type Props = {
   onAdd: () => void;
   onShowCropForm: () => void;
   cropPageKey?: number;
+  cropSearch: string;
+  setCropSearch: Dispatch<SetStateAction<string>>;
 };
 
 export function FieldCropForm({
@@ -99,6 +106,8 @@ export function FieldCropForm({
   onAdd,
   onShowCropForm,
   cropPageKey,
+  cropSearch,
+  setCropSearch,
 }: Props) {
   const { t } = useTranslation();
   const availableOptions = availableCrops.filter(
@@ -107,6 +116,10 @@ export function FieldCropForm({
         (fieldCrop) => String(fieldCrop.crop_id) === String(crop.id),
       ),
   );
+  const closeCropSelector = () => {
+    setCropSelectorOpen(false);
+    setCropSearch('');
+  };
 
   if (!showCropForm) {
     return (
@@ -158,7 +171,7 @@ export function FieldCropForm({
         visible={cropSelectorOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setCropSelectorOpen(false)}
+        onRequestClose={closeCropSelector}
       >
         <View style={styles.cropModalBackdrop}>
           <View style={styles.cropModal}>
@@ -167,7 +180,7 @@ export function FieldCropForm({
                 {t('settings.manageCrops.cropType')}
               </Text>
               <Pressable
-                onPress={() => setCropSelectorOpen(false)}
+                onPress={closeCropSelector}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('settings.cancel')}
@@ -179,9 +192,46 @@ export function FieldCropForm({
                 />
               </Pressable>
             </View>
+            <View style={styles.cropSearchContainer}>
+              <Image
+                source={require('@assets/images/search.png')}
+                style={styles.cropSearchIcon}
+                resizeMode="contain"
+              />
+
+              <TextInput
+                style={styles.cropSearchInput}
+                accessibilityLabel={t('settings.manageCrops.searchCrops')}
+                placeholder={t('settings.manageCrops.searchCrops')}
+                placeholderTextColor={Colors.light.textSecondary}
+                value={cropSearch}
+                onChangeText={setCropSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+
+              {cropSearch.length > 0 && (
+                <Pressable
+                  onPress={() => setCropSearch('')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(
+                    'settings.manageCrops.clearCropSearch',
+                  )}
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={19}
+                    color={Colors.light.textSecondary}
+                  />
+                </Pressable>
+              )}
+            </View>
             <FlatList
               testID="crop-selector-list"
               key={cropPageKey}
+              keyboardShouldPersistTaps="handled"
               data={availableOptions}
               keyExtractor={(crop) => String(crop.id)}
               onEndReached={onLoadMore}
@@ -192,7 +242,7 @@ export function FieldCropForm({
                   onPress={() => {
                     setSelectedCropId(String(crop.id));
                     setSelectedCropName(crop.name);
-                    setCropSelectorOpen(false);
+                    closeCropSelector();
                   }}
                 >
                   <Text style={styles.cropOptionText}>{crop.name}</Text>
@@ -206,7 +256,9 @@ export function FieldCropForm({
                   />
                 ) : (
                   <Text style={styles.cropEmpty}>
-                    {t('settings.manageCrops.noAvailableCrops')}
+                    {cropSearch.trim()
+                      ? t('settings.manageCrops.noCropSearchResults')
+                      : t('settings.manageCrops.noAvailableCrops')}
                   </Text>
                 )
               }

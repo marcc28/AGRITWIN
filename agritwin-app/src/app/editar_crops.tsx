@@ -55,6 +55,7 @@ export default function ManageFieldCropsScreen() {
   const [plantedAt, setPlantedAt] = useState('');
   const [expectedHarvestAt, setExpectedHarvestAt] = useState('');
   const [cropNotes, setCropNotes] = useState('');
+  const [cropSearch, setCropSearch] = useState('');
 
   function goBack() {
     router.replace({
@@ -101,6 +102,31 @@ export default function ManageFieldCropsScreen() {
       active = false;
     };
   }, [fieldId, t]);
+  async function searchCropCatalog(name: string) {
+    try {
+      const auth = await getAuth();
+      if (!auth?.token) throw new Error('No s’ha trobat el token');
+      setLoadingCrops(true);
+      setCropOffset(0);
+      setHasMoreCrops(true);
+
+      const crops = await getCrops(
+        0,
+        CROP_PAGE_SIZE,
+        auth.token,
+        name,
+      );
+      setAvailableCrops(crops);
+      setCropOffset(crops.length);
+      setHasMoreCrops(crops.length === CROP_PAGE_SIZE);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Error cercant cultius',
+      );
+    } finally {
+      setLoadingCrops(false);
+    }
+  }
 
   async function loadNextCropPage() {
     if (cropPageLoading.current || loadingCrops || !hasMoreCrops) return;
@@ -219,6 +245,16 @@ export default function ManageFieldCropsScreen() {
       setSaving(false);
     }
   }
+  useEffect(() => {
+    if (!cropSelectorOpen) return;
+
+    const timeout = setTimeout(() => {
+      void searchCropCatalog(cropSearch);
+    }, 350);
+
+    return () => clearTimeout(timeout);
+  }, [cropSearch, cropSelectorOpen]);
+  
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -317,6 +353,8 @@ export default function ManageFieldCropsScreen() {
                     setErrorMessage('');
                     setShowCropForm(true);
                   }}
+                  cropSearch={cropSearch}
+                  setCropSearch={setCropSearch}
                 />
               </View>
             )}

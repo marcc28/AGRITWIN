@@ -21,10 +21,14 @@ async def get_crop_service():
 async def get_crops(
     offset: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
+    name: str | None = Query(None, min_length=1),
     service: CropService = Depends(get_crop_service),
 ):
-    return await service.list_crops(offset, limit)
-
+    return await service.list_crops(
+        offset=offset,
+        limit=limit,
+        name=name,
+    )
 
 @router.get("/count")
 async def count_crops(

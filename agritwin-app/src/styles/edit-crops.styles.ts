@@ -339,6 +339,29 @@ const baseStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  cropSearchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    height: 44,
+  },
+
+  cropSearchIcon: {
+    width: 20,
+    height: 20,
+    marginRight: 10,
+  },
+
+  cropSearchInput: {
+    flex: 1,
+    height: '100%',
+    color: Colors.light.text,
+    fontSize: 14,
+  },
 });
 
 export function getEditCropsStyles(width: number, height: number) {
