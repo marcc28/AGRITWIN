@@ -2,7 +2,6 @@ import React from 'react';
 
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import CustomAlert from '@/components/Alert';
 import MarketProductFormFields from '@/components/market/MarketProductFormFields';
+import MarketProductImages from '@/components/market/MarketProductImages';
 
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -56,8 +56,9 @@ export default function AddProductScreen() {
     'danger' | 'success' | 'warning' | 'info'
   >('info');
 
-  const [selectedImage, setSelectedImage] =
-    React.useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [selectedImages, setSelectedImages] = React.useState<
+    ImagePicker.ImagePickerAsset[]
+  >([]);
 
   const updateField = <K extends keyof MarketProductFormValues>(
     field: K,
@@ -93,13 +94,12 @@ export default function AddProductScreen() {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsMultipleSelection: true,
         quality: 0.8,
       });
 
       if (!result.canceled && result.assets.length > 0) {
-        setSelectedImage(result.assets[0]);
+        setSelectedImages((current) => [...current, ...result.assets]);
       }
     } catch {
       setAlertTitle('Error');
@@ -138,7 +138,7 @@ export default function AddProductScreen() {
           : null,
         left_units: Number(form.left_units),
         is_hidden: form.is_hidden,
-        image: selectedImage,
+        images: selectedImages,
       });
 
       setAlertTitle(t('market.addProduct.successTitle'));
@@ -220,54 +220,22 @@ export default function AddProductScreen() {
             onDecimalChange={handleFloatInput}
             onUnitsChange={handleIntegerInput}
           />
-          {/* Imatge del producte */}
-          <View style={styles.imageSection}>
-            <Text style={styles.quantityTitle}>Imatge del producte</Text>
-
-            {selectedImage ? (
-              <View>
-                <Image
-                  source={{ uri: selectedImage.uri }}
-                  style={styles.imagePreview}
-                  resizeMode="cover"
-                />
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setSelectedImage(null)}
-                  style={({ pressed }) => [
-                    styles.imageRemoveButton,
-                    { opacity: pressed ? 0.65 : 1 },
-                  ]}
-                >
-                  <Text style={styles.imageRemoveText}>Eliminar imatge</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void pickImage()}
-                style={({ pressed }) => [
-                  styles.imagePickerButton,
-                  { opacity: pressed ? 0.65 : 1 },
-                ]}
-              >
-                <View style={styles.imageIconWrap}>
-                  <Ionicons
-                    name="camera-outline"
-                    size={28}
-                    color={colors.primary}
-                  />
-                </View>
-                <Text style={styles.imagePickerText}>
-                  Afegeix una fotografia
-                </Text>
-                <Text style={styles.imagePickerHint}>
-                  Tria una imatge de la galeria per mostrar el producte
-                </Text>
-              </Pressable>
-            )}
-          </View>
+          <MarketProductImages
+            newImages={selectedImages}
+            disabled={saving}
+            title="Imatges del producte"
+            addLabel="Afegir imatges"
+            onAdd={() => void pickImage()}
+            onDropImages={(images) =>
+              setSelectedImages((current) => [...current, ...images])
+            }
+            onRemoveNew={(index) =>
+              setSelectedImages((current) =>
+                current.filter((_, currentIndex) => currentIndex !== index),
+              )
+            }
+            colors={colors}
+          />
           <View style={styles.separator} />
           {/* Visibilitat */}
           <View style={styles.visibilityContainer}>

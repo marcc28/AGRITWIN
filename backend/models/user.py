@@ -16,5 +16,4 @@ class UserRead(BaseModel):
 
     username: str
     email: EmailStr
-    account_type: str
     

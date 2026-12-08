@@ -111,7 +111,7 @@ app.include_router(
     prefix="/api/v1/market",
     tags=["market"],
 )
-app.include_router(provider.router)
+app.include_router(provider.router, prefix="/api/v1")
 
 app.include_router(crops_field.router, prefix="/api/v1/crops")
 app.include_router(crops.router, prefix="/api/v1")

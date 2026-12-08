@@ -123,6 +123,7 @@
     "socialLogin": "Oppure registrati con",
     "logIn": "Accedi",
     "signUp": "Crea account",
+    "createProviderAccount": "Registrati come fornitore",
     "creatingAccount": "Creazione account...",
     "acceptPrivacy": "Accetto l'Informativa sulla privacy",
     "acceptSecurity": "Accetto la Politica di sicurezza",
@@ -142,6 +143,68 @@
       "loading": "Caricamento documento...",
       "close": "Chiudi",
       "loadError": "Non è stato possibile caricare il documento"
+    }
+  },
+  "providerSignup": {
+    "title": "Registrazione fornitore",
+    "intro": "Crea il tuo account per iniziare a offrire i tuoi prodotti su AgriTwin.",
+    "sections": {
+      "account": "Dati dell'account",
+      "provider": "Dati del fornitore"
+    },
+    "fields": {
+      "username": "Nome utente *",
+      "email": "Email *",
+      "password": "Password *",
+      "passwordConfirmation": "Conferma la password *",
+      "taxIdHint": "DNI, NIE o codice fiscale dell'azienda",
+      "taxId": "DNI / NIE / codice fiscale *",
+      "businessName": "Nome dell'azienda o dell'azienda agricola",
+      "description": "Descrizione dell'attività",
+      "phone": "Telefono",
+      "address": "Indirizzo"
+    },
+    "legal": {
+      "sectionTitle": "Documenti legali",
+      "privacy": "Informativa sulla privacy",
+      "security": "Informativa sulla sicurezza",
+      "acceptPrefix": "Ho letto e accetto:",
+      "acceptJoin": "e",
+      "accessibility": "Accetta l'informativa sulla privacy e quella sulla sicurezza",
+      "version": "Versione {{version}}",
+      "loadError": "Impossibile caricare il documento.",
+      "closeDocument": "Chiudi documento",
+      "loading": "Caricamento del documento...",
+      "close": "Chiudi"
+    },
+    "accountType": {
+      "title": "Tipo di account",
+      "alsoClient": "Voglio anche un account cliente",
+      "clientProviderHint": "Potrai offrire i tuoi prodotti e anche acquistare su AgriTwin.",
+      "providerOnlyHint": "Creerai un account solo per offrire i tuoi prodotti.",
+      "selectedClientProvider": "Tipo selezionato: cliente e fornitore",
+      "selectedProvider": "Tipo selezionato: solo fornitore"
+    },
+    "errorTitle": "Errore",
+    "submit": "Crea account fornitore",
+    "successTitle": "Registrazione completata",
+    "successMessage": "L'account è stato creato. Ora puoi accedere.",
+    "continue": "Continua",
+    "alreadyHaveAccount": "Hai già un account?",
+    "login": "Accedi",
+    "errors": {
+      "requiredFields": "Compila tutti i campi obbligatori.",
+      "passwordMismatch": "Le password non coincidono.",
+      "passwordMinLength": "La password deve contenere almeno 8 caratteri.",
+      "invalidEmail": "Inserisci un indirizzo email valido.",
+      "legalRequired": "Devi accettare l'informativa sulla privacy e quella sulla sicurezza.",
+      "phoneLength": "Il numero di telefono deve contenere esattamente 9 cifre.",
+      "taxIdInvalid": "Il DNI, NIE o codice fiscale non è valido.",
+      "emailTaken": "Questa email è già registrata.",
+      "usernameTaken": "Questo nome utente è già registrato.",
+      "taxIdTaken": "Questo codice fiscale è già registrato.",
+      "registrationConflict": "Esiste già un account con questi dati.",
+      "createFailed": "Impossibile creare l'account fornitore."
     }
   },
   "settings": {

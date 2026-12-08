@@ -36,6 +36,7 @@ export type MarketProduct = {
   is_hidden?: boolean;
   created_at?: string;
   image_url?: string | null;
+  image_urls?: string[] | null;
 };
 
 type CreateMarketProductData = {
@@ -45,7 +46,9 @@ type CreateMarketProductData = {
   price_per_kg: number | null;
   left_units: number;
   is_hidden: boolean;
-  image: ImagePicker.ImagePickerAsset | null;
+  images?: ImagePicker.ImagePickerAsset[];
+  /** Backward compatibility for existing callers. */
+  image?: ImagePicker.ImagePickerAsset | null;
 };
 
 // --------------------------------------------------
@@ -58,6 +61,28 @@ const marketLanguageQuery = (language: string) => {
   return normalizedLanguage.toLowerCase().split('-')[0] === 'ca'
     ? ''
     : `language=${encodeURIComponent(normalizedLanguage)}`;
+};
+
+const appendProductImage = async (
+  formData: FormData,
+  image: ImagePickerAsset,
+  index: number,
+) => {
+  const imageName = image.fileName || `product-${Date.now()}-${index}.jpg`;
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    if (!image.file) {
+      throw new Error('El navegador no ha retornat el fitxer d’imatge seleccionat.');
+    }
+    formData.append('images', image.file, imageName);
+    return;
+  }
+
+  formData.append(
+    'images',
+    { uri: image.uri, name: imageName, type: imageType } as any,
+  );
 };
 
 /**
@@ -298,33 +323,9 @@ export const createMarketProduct = async (
     formData.append('price_per_kg', String(data.price_per_kg));
   }
 
-  // Imatge
-  if (data.image?.uri) {
-    const imageUri = data.image.uri;
-
-    const imageName = data.image.fileName || `product-${Date.now()}.jpg`;
-
-    const imageType = data.image.mimeType || 'image/jpeg';
-
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(imageUri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada');
-      }
-
-      const imageBlob = await imageResponse.blob();
-
-      formData.append('image', imageBlob, imageName);
-    } else {
-      const imageFile = {
-        uri: imageUri,
-        name: imageName,
-        type: imageType,
-      };
-
-      formData.append('image', imageFile as any);
-    }
+  const images = data.images ?? (data.image ? [data.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
   }
 
   // Comprovar sessió
@@ -423,6 +424,8 @@ export type UpdateMarketProductData = {
   left_units?: number;
   is_hidden?: boolean;
   image?: ImagePickerAsset | null;
+  images?: ImagePickerAsset[];
+  image_urls?: string[];
   remove_image?: boolean;
 };
 
@@ -456,25 +459,13 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
-  if (changes.image) {
-    const imageName = changes.image.fileName ?? 'product-image.jpg';
+  const images = changes.images ?? (changes.image ? [changes.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
+  }
 
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(changes.image.uri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada.');
-      }
-
-      const imageBlob = await imageResponse.blob();
-      formData.append('image', imageBlob, imageName);
-    } else {
-      formData.append('image', {
-        uri: changes.image.uri,
-        name: imageName,
-        type: changes.image.mimeType ?? 'image/jpeg',
-      } as any);
-    }
+  if (changes.image_urls !== undefined) {
+    formData.append('keep_image_urls', JSON.stringify(changes.image_urls));
   }
 
   if (changes.remove_image) {

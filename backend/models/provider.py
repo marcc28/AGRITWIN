@@ -17,7 +17,12 @@ class ProviderCreate(BaseModel):
     tax_id: str = Field(min_length=8, max_length=20)
     business_name: str | None = Field(default=None, max_length=255)
     description: str | None = None
-    phone: str | None = Field(default=None, max_length=30)
+    phone: str | None = Field(
+        default=None,
+        min_length=9,
+        max_length=9,
+        pattern=r"^[0-9]{9}$",
+    )
     address: str | None = None
 
 

@@ -1043,6 +1043,7 @@ export default function MarketScreen() {
             }}
             resizeMode="contain"
           />
+
           <TextInput
             style={styles.searchInput}
             placeholder={t('market.searchPlaceholder')}
@@ -1066,6 +1067,7 @@ export default function MarketScreen() {
             </Pressable>
           )}
         </View>
+        
 
         <Pressable
           testID="header-market-basket"

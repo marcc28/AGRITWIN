@@ -8,6 +8,8 @@ import { clearQueryCache } from './queryPersistence';
 const TOKEN_KEY = 'agritwin_access_token';
 const REFRESH_TOKEN_KEY = 'agritwin_refresh_token';
 const USERNAME_KEY = 'agritwin_username';
+const ACCOUNT_TYPE_KEY = 'agritwin_account_type';
+
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -55,6 +57,7 @@ export type Auth = {
   token: string | null;
   refreshToken: string | null;
   username: string | null;
+  account_type: string | null;
 };
 
 /**
@@ -73,7 +76,8 @@ export function resetAuthCache() {
 export async function setAuth(
   username: string,
   accessToken: string,
-  refreshToken?: string,
+  refreshToken: string | undefined,
+  account_type:string,
 ) {
   const previousUsername = await getItem(USERNAME_KEY);
   if (previousUsername && previousUsername !== username) {
@@ -85,6 +89,7 @@ export async function setAuth(
   try {
     await setItem(USERNAME_KEY, username);
     await setItem(TOKEN_KEY, accessToken);
+    await setItem(ACCOUNT_TYPE_KEY, account_type)
 
     if (refreshToken) {
       await setItem(REFRESH_TOKEN_KEY, refreshToken);
@@ -98,6 +103,7 @@ async function readAuth(): Promise<Auth | null> {
   const token = await getItem(TOKEN_KEY);
   const refreshToken = await getItem(REFRESH_TOKEN_KEY);
   const username = await getItem(USERNAME_KEY);
+  const account_type = await getItem(ACCOUNT_TYPE_KEY);
 
   if (!token && !refreshToken) {
     return null;
@@ -107,6 +113,7 @@ async function readAuth(): Promise<Auth | null> {
     token,
     refreshToken,
     username,
+    account_type
   };
 }
 
@@ -164,6 +171,7 @@ export async function refreshAuth() {
   }
 
   const username = await getItem(USERNAME_KEY);
+  const account_type = await getItem(ACCOUNT_TYPE_KEY);
 
   resetAuthCache();
   try {
@@ -183,6 +191,7 @@ export async function refreshAuth() {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? refreshToken,
     username,
+    account_type
   };
 }
 
@@ -249,6 +258,7 @@ export async function clearAuth() {
     await removeItem(TOKEN_KEY);
     await removeItem(REFRESH_TOKEN_KEY);
     await removeItem(USERNAME_KEY);
+    await removeItem(ACCOUNT_TYPE_KEY);
   } finally {
     resetAuthCache();
   }

@@ -121,7 +121,7 @@ class ConteMercatService:
                 detail="Conte mercat not found",
             )
 
-        conte_mercat.image_url = image_url
+        conte_mercat.image_urls = [image_url]
 
         await self._db.commit()
         await self._db.refresh(conte_mercat)
@@ -155,6 +155,19 @@ class ConteMercatService:
         )
 
         return list(result.scalars().all())
+
+    async def get_my_conte_mercat_by_id(
+        self,
+        conte_mercat_id: UUID,
+        user_id: UUID,
+    ) -> ConteMercat | None:
+        result = await self._db.execute(
+            select(ConteMercat).where(
+                ConteMercat.id == conte_mercat_id,
+                ConteMercat.created_by == user_id,
+            )
+        )
+        return result.scalar_one_or_none()
 
     async def update_conte_mercat(
         self,

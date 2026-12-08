@@ -1,3 +1,4 @@
+import json
 import re
 from typing import Annotated
 from uuid import UUID
@@ -36,6 +37,25 @@ router = APIRouter(
     prefix="/conte_mercat",
     tags=["Conte Mercat"],
 )
+
+
+async def _validate_product_images(images: list[UploadFile]) -> None:
+    max_size = 5 * 1024 * 1024
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    for image in images:
+        if image.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Les imatges han de ser JPEG, PNG o WebP",
+            )
+
+        content = await image.read()
+        if len(content) > max_size:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Cada imatge no pot superar els 5 MB",
+            )
+        await image.seek(0)
 
 
 async def get_conte_mercat_service():
@@ -203,6 +223,8 @@ async def create_conte_mercat(
     price_per_kg: Annotated[float | None, Form(gt=0)] = None,
     left_units: Annotated[int, Form(ge=0)] = 0,
     is_hidden: Annotated[bool, Form()] = False,
+    images: list[UploadFile] = File(default=[]),
+    # Keep accepting the old singular field while clients migrate to `images`.
     image: UploadFile | None = File(None),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
@@ -228,24 +250,8 @@ async def create_conte_mercat(
     if tecnical_name is not None:
         tecnical_name = tecnical_name.strip() or None
 
-    # 4. Validar la imatge
-    if image is not None:
-        if not image.content_type or not image.content_type.startswith("image/"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="El fitxer ha de ser una imatge",
-            )
-
-        max_size = 5 * 1024 * 1024
-        image_content = await image.read()
-
-        if len(image_content) > max_size:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="La imatge no pot superar els 5 MB",
-            )
-
-        await image.seek(0)
+    images_to_upload = [*images, *([image] if image is not None else [])]
+    await _validate_product_images(images_to_upload)
 
     # 5. Crear el producte
     conte_mercat = await service.create_conte_mercat(
@@ -258,17 +264,20 @@ async def create_conte_mercat(
         created_by=user.id,
     )
 
-    # 6. Pujar la imatge a Supabase
-    if image is not None:
+    # 6. Pujar les imatges a Supabase
+    if images_to_upload:
         storage = SupabaseService()
 
         try:
-            path = await storage.upload_product_image(
-                file=image,
-                product_id=conte_mercat.id,
-            )
+            image_urls = []
+            for image_file in images_to_upload:
+                path = await storage.upload_product_image(
+                    file=image_file,
+                    product_id=conte_mercat.id,
+                )
+                image_urls.append(storage.get_product_image_url(path))
 
-            conte_mercat.image_url = storage.get_product_image_url(path)
+            conte_mercat.image_urls = image_urls
 
             await service._db.commit()
             await service._db.refresh(conte_mercat)
@@ -296,6 +305,8 @@ async def update_conte_mercat(
     price_per_kg: float | None = Form(None),
     left_units: int | None = Form(None),
     is_hidden: bool | None = Form(None),
+    images: list[UploadFile] = File(default=[]),
+    keep_image_urls: str | None = Form(None),
     image: UploadFile | None = File(None),
     remove_image: bool = Form(False),
     user=Depends(get_current_user),
@@ -353,53 +364,65 @@ async def update_conte_mercat(
     if is_hidden is not None:
         changes["is_hidden"] = is_hidden
 
-    # 3. No permetre eliminar i substituir simultàniament
-    if image is not None and remove_image:
-        raise HTTPException(
-            status_code=400,
-            detail="No pots substituir i eliminar la imatge alhora",
+    images_to_upload = [*images, *([image] if image is not None else [])]
+    await _validate_product_images(images_to_upload)
+
+    if images_to_upload or keep_image_urls is not None or remove_image:
+        owned_product = await service.get_my_conte_mercat_by_id(
+            conte_mercat_id=conte_mercat_id,
+            user_id=user.id,
         )
-
-    # 4. Validar i pujar la imatge nova
-    if image is not None:
-        if not image.content_type or not image.content_type.startswith("image/"):
+        if owned_product is None:
             raise HTTPException(
-                status_code=400,
-                detail="El fitxer ha de ser una imatge",
+                status_code=404,
+                detail="Producte no trobat o no tens permisos per modificar-lo",
             )
 
-        image_content = await image.read()
-        max_size = 5 * 1024 * 1024
-
-        if len(image_content) > max_size:
-            raise HTTPException(
-                status_code=413,
-                detail="La imatge no pot superar els 5 MB",
-            )
-
-        await image.seek(0)
+        if keep_image_urls is not None:
+            try:
+                kept_urls = json.loads(keep_image_urls)
+            except json.JSONDecodeError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail="La llista d’imatges conservades no és vàlida",
+                ) from exc
+            if not isinstance(kept_urls, list) or not all(
+                isinstance(url, str) for url in kept_urls
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="La llista d’imatges conservades no és vàlida",
+                )
+            existing_urls = owned_product.image_urls or []
+            if any(url not in existing_urls for url in kept_urls):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Només pots conservar imatges d’aquest producte",
+                )
+        elif remove_image:
+            kept_urls = []
+        elif image is not None and not images:
+            # Preserve the old singular-field contract: `image` replaces the
+            # previous image, while the new repeated `images` field appends.
+            kept_urls = []
+        else:
+            kept_urls = owned_product.image_urls or []
 
         try:
             storage = SupabaseService()
-
-            path = await storage.upload_product_image(
-                file=image,
-                product_id=conte_mercat_id,
-            )
-
-            new_image_url = storage.get_product_image_url(path)
-
-            changes["image_url"] = new_image_url
-
+            for image_file in images_to_upload:
+                path = await storage.upload_product_image(
+                    file=image_file,
+                    product_id=conte_mercat_id,
+                )
+                kept_urls.append(storage.get_product_image_url(path))
         except Exception as exc:
             raise HTTPException(
                 status_code=500,
-                detail="Error en pujar la nova imatge",
+                detail="Error en pujar les noves imatges",
             ) from exc
 
-    # 5. Eliminar la imatge actual si s'ha demanat
-    elif remove_image:
-        changes["image_url"] = None
+        changes["image_urls"] = kept_urls
 
     # 6. Comprovar que hi ha algun canvi
     if not changes:

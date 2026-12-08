@@ -70,6 +70,19 @@ export default function RootLayout() {
 
       if (!active) return;
 
+      // Provider accounts use the product manager and do not enter the
+      // client garden-selection flow. Keep this check here as well as in
+      // routeAfterAuth so persisted sessions behave the same as a fresh login.
+      if (auth?.token && auth.account_type === 'provider') {
+        const providerMarketRoutes =
+          segments[0] === 'market' &&
+          ['product_manager', 'add-product', 'edit'].includes(segments[1]);
+        if (!providerMarketRoutes) {
+          router.replace('/market/product_manager');
+        }
+        return;
+      }
+
       const inAuthGroup = segments[0] === 'auth';
       const onCreateField = segments[0] === 'create-field';
 
