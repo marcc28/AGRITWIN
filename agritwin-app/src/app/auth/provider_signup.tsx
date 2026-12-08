@@ -457,6 +457,25 @@ export default function ProviderSignupScreen() {
             </Text>
 
             <View style={styles.accountTypeSelectedRow}>
+              {accountInfoVisible && (
+                <View
+                  testID="provider-account-type-popover"
+                  accessibilityRole="text"
+                  style={styles.accountInfoPopover}
+                >
+                  <Text style={styles.accountInfoPopoverTitle}>
+                    {alsoClient
+                      ? t('providerSignup.accountType.clientProviderInfoTitle')
+                      : t('providerSignup.accountType.providerInfoTitle')}
+                  </Text>
+                  <Text style={styles.accountInfoPopoverText}>
+                    {alsoClient
+                      ? t('providerSignup.accountType.clientProviderInfo')
+                      : t('providerSignup.accountType.providerInfo')}
+                  </Text>
+                </View>
+              )}
+
               <Text style={styles.providerAccountTypeSelected}>
                 {alsoClient
                   ? t('providerSignup.accountType.selectedClientProvider')
@@ -464,25 +483,6 @@ export default function ProviderSignupScreen() {
               </Text>
 
               <View style={styles.accountInfoAnchor}>
-                {accountInfoVisible && (
-                  <View
-                    testID="provider-account-type-popover"
-                    accessibilityRole="text"
-                    style={styles.accountInfoPopover}
-                  >
-                    <Text style={styles.accountInfoPopoverTitle}>
-                      {alsoClient
-                        ? t('providerSignup.accountType.clientProviderInfoTitle')
-                        : t('providerSignup.accountType.providerInfoTitle')}
-                    </Text>
-                    <Text style={styles.accountInfoPopoverText}>
-                      {alsoClient
-                        ? t('providerSignup.accountType.clientProviderInfo')
-                        : t('providerSignup.accountType.providerInfo')}
-                    </Text>
-                  </View>
-                )}
-
                 <Pressable
                   testID="provider-account-type-info"
                   accessibilityRole="button"

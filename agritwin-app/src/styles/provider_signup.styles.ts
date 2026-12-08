@@ -137,7 +137,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.light.primaryDark,
     marginTop: 10,
-    flex: 1,
+    flexShrink: 1,
   },
 
   // Botó de registre
@@ -338,31 +338,33 @@ export const styles = StyleSheet.create({
   },
 
   accountInfoButton: {
-    padding: 3,
+    padding: 0,
     justifyContent: 'flex-start',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
 
   accountInfoIcon: {
-    width: 18,
-    height: 18,
+    width: 14,
+    height: 14,
   },
   accountTypeSelectedRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
+    alignSelf: 'stretch',
   },
   accountInfoAnchor: {
     position: 'relative',
-    marginTop: 5,
-    marginLeft: 6,
+    marginTop: 7,
+    marginLeft: 4,
     zIndex: 5,
   },
   accountInfoPopover: {
     position: 'absolute',
-    right: -8,
+    left: '50%',
     bottom: '100%',
     width: 250,
+    marginLeft: -125,
     padding: 12,
     marginBottom: 8,
     borderRadius: 12,
