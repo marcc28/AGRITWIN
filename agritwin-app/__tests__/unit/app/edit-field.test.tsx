@@ -742,8 +742,8 @@ describe('Editing field geometry', () => {
       device_count: 0,
     });
     render(<EditFieldScreen />);
-    await waitFor(() =>
-      expect(screen.getByDisplayValue('Field')).toBeTruthy(),
+    await waitFor(
+      () => expect(screen.getByDisplayValue('Field')).toBeTruthy(),
       { timeout: 5000 },
     );
     goToStep(3);

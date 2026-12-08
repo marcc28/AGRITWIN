@@ -1,4 +1,3 @@
-
 import React from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,11 +79,11 @@ export default function EditProductScreen() {
     ImagePicker.ImagePickerAsset[]
   >([]);
 
-  const [alertMessage, setAlertMessage] =
-    React.useState<AlertMessage | null>(null);
+  const [alertMessage, setAlertMessage] = React.useState<AlertMessage | null>(
+    null,
+  );
 
-  const [showDeleteConfirm, setShowDeleteConfirm] =
-    React.useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
 
   // --------------------------------------------------
   // GESTIÓ D'ALERTES
@@ -115,11 +114,7 @@ export default function EditProductScreen() {
 
     const loadProduct = async () => {
       if (!id) {
-        showAlert(
-          "No s'ha indicat cap producte.",
-          'danger',
-          'Error',
-        );
+        showAlert("No s'ha indicat cap producte.", 'danger', 'Error');
         setLoading(false);
         return;
       }
@@ -136,8 +131,7 @@ export default function EditProductScreen() {
           tecnical_name: product.tecnical_name ?? '',
           price: String(product.price ?? ''),
           price_per_kg:
-            product.price_per_kg !== null &&
-            product.price_per_kg !== undefined
+            product.price_per_kg !== null && product.price_per_kg !== undefined
               ? String(product.price_per_kg)
               : '',
           left_units: String(product.left_units ?? 0),
@@ -197,10 +191,7 @@ export default function EditProductScreen() {
     }
   };
 
-  const handleFloatInput = (
-    field: 'price' | 'price_per_kg',
-    value: string,
-  ) => {
+  const handleFloatInput = (field: 'price' | 'price_per_kg', value: string) => {
     const normalized = normalizeDecimalInput(value);
 
     if (normalized !== null) {
@@ -236,11 +227,7 @@ export default function EditProductScreen() {
         setSelectedImages((current) => [...current, ...result.assets]);
       }
     } catch {
-      showAlert(
-        'No s’ha pogut obrir la galeria d’imatges.',
-        'danger',
-        'Error',
-      );
+      showAlert('No s’ha pogut obrir la galeria d’imatges.', 'danger', 'Error');
     }
   };
 
@@ -248,8 +235,7 @@ export default function EditProductScreen() {
   // VALIDACIÓ
   // --------------------------------------------------
 
-  const validateForm = () =>
-    validateMarketProductForm(form, t);
+  const validateForm = () => validateMarketProductForm(form, t);
 
   // --------------------------------------------------
   // DESAR ACTUALITZACIONS
@@ -263,11 +249,7 @@ export default function EditProductScreen() {
     const validationError = validateForm();
 
     if (validationError) {
-      showAlert(
-        validationError,
-        'danger',
-        'Revisa el formulari',
-      );
+      showAlert(validationError, 'danger', 'Revisa el formulari');
       return;
     }
 
@@ -368,10 +350,7 @@ export default function EditProductScreen() {
           },
         ]}
       >
-        <ActivityIndicator
-          size="large"
-          color={colors.primary}
-        />
+        <ActivityIndicator size="large" color={colors.primary} />
 
         <Text style={{ color: colors.text, marginTop: 12 }}>
           Carregant producte...
@@ -412,9 +391,7 @@ export default function EditProductScreen() {
           <Pressable
             testID="edit-product-delete"
             accessibilityRole="button"
-            accessibilityLabel={t(
-              'market.productManager.deleteProduct',
-            )}
+            accessibilityLabel={t('market.productManager.deleteProduct')}
             disabled={saving || deleting}
             onPress={handleDelete}
             style={({ pressed }) => ({
@@ -434,16 +411,9 @@ export default function EditProductScreen() {
             })}
           >
             {deleting ? (
-              <ActivityIndicator
-                size="small"
-                color={colors.dangerText}
-              />
+              <ActivityIndicator size="small" color={colors.dangerText} />
             ) : (
-              <Ionicons
-                name="close"
-                size={23}
-                color={colors.dangerText}
-              />
+              <Ionicons name="close" size={23} color={colors.dangerText} />
             )}
           </Pressable>
 
@@ -452,13 +422,9 @@ export default function EditProductScreen() {
           {/* CAPÇALERA */}
 
           <View style={styles.header}>
-            <Text style={styles.eyebrow}>
-              AGRITWIN · MARKET
-            </Text>
+            <Text style={styles.eyebrow}>AGRITWIN · MARKET</Text>
 
-            <Text style={styles.title}>
-              Editar producte
-            </Text>
+            <Text style={styles.title}>Editar producte</Text>
 
             <Text style={styles.description}>
               Modifica la informació del teu producte.
@@ -468,10 +434,7 @@ export default function EditProductScreen() {
           {/* ALERTES */}
 
           {alertMessage && (
-            <Alert
-              variant={alertMessage.variant}
-              title={alertMessage.title}
-            >
+            <Alert variant={alertMessage.variant} title={alertMessage.title}>
               {alertMessage.message}
             </Alert>
           )}
@@ -484,18 +447,12 @@ export default function EditProductScreen() {
             mutedTextColor={colors.textMuted}
             labels={{
               name: t('market.addProduct.fields.name'),
-              technicalName: t(
-                'market.addProduct.fields.technicalName',
-              ),
+              technicalName: t('market.addProduct.fields.technicalName'),
               price: t('market.addProduct.fields.price'),
-              pricePerKg: t(
-                'market.addProduct.fields.pricePerKg',
-              ),
+              pricePerKg: t('market.addProduct.fields.pricePerKg'),
               units: t('market.addProduct.fields.units'),
             }}
-            onTextChange={(field, value) =>
-              updateField(field, value)
-            }
+            onTextChange={(field, value) => updateField(field, value)}
             onDecimalChange={handleFloatInput}
             onUnitsChange={handleIntegerInput}
           />
@@ -511,7 +468,9 @@ export default function EditProductScreen() {
               setSelectedImages((current) => [...current, ...images])
             }
             onRemoveExisting={(url) =>
-              setCurrentImages((current) => current.filter((item) => item !== url))
+              setCurrentImages((current) =>
+                current.filter((item) => item !== url),
+              )
             }
             onRemoveNew={(index) =>
               setSelectedImages((current) =>
@@ -539,9 +498,7 @@ export default function EditProductScreen() {
             <Switch
               value={form.is_hidden}
               disabled={saving || deleting}
-              onValueChange={(value) =>
-                updateField('is_hidden', value)
-              }
+              onValueChange={(value) => updateField('is_hidden', value)}
               trackColor={{
                 false: colors.border,
                 true: colors.primary,
@@ -559,18 +516,14 @@ export default function EditProductScreen() {
             style={({ pressed }) => [
               styles.basketButton,
               {
-                opacity: pressed || saving || deleting
-                  ? 0.65
-                  : 1,
+                opacity: pressed || saving || deleting ? 0.65 : 1,
               },
             ]}
           >
             {saving ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.basketButtonText}>
-                Guardar canvis
-              </Text>
+              <Text style={styles.basketButtonText}>Guardar canvis</Text>
             )}
           </Pressable>
 
@@ -583,20 +536,14 @@ export default function EditProductScreen() {
             style={({ pressed }) => [
               styles.backButton,
               {
-                opacity: pressed || saving || deleting
-                  ? 0.65
-                  : 1,
+                opacity: pressed || saving || deleting ? 0.65 : 1,
               },
             ]}
           >
-            <Text style={styles.backButtonText}>
-              {t('common.cancel')}
-            </Text>
+            <Text style={styles.backButtonText}>{t('common.cancel')}</Text>
           </Pressable>
 
-          <Text style={styles.footerText}>
-            * Camps obligatoris
-          </Text>
+          <Text style={styles.footerText}>* Camps obligatoris</Text>
         </View>
       </ScrollView>
 
@@ -618,9 +565,7 @@ export default function EditProductScreen() {
         >
           <View
             accessibilityRole="alert"
-            accessibilityLabel={t(
-              'market.productManager.deleteConfirmTitle',
-            )}
+            accessibilityLabel={t('market.productManager.deleteConfirmTitle')}
             style={{
               width: '100%',
               maxWidth: 420,

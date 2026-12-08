@@ -54,20 +54,23 @@ export default function MarketProductImages({
     if (!node) return;
 
     const handleDragEnter = (event: DragEvent) => {
-      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files'))
+        return;
       event.preventDefault();
       dragDepth.current += 1;
       setIsDragging(true);
     };
 
     const handleDragOver = (event: DragEvent) => {
-      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files'))
+        return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
     };
 
     const handleDragLeave = (event: DragEvent) => {
-      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files'))
+        return;
       event.preventDefault();
       dragDepth.current = Math.max(0, dragDepth.current - 1);
       if (dragDepth.current === 0) setIsDragging(false);
@@ -89,10 +92,11 @@ export default function MarketProductImages({
       const images = Array.from(transfer.files)
         .map((file) => {
           const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-          const mimeType =
-            ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
-              ? file.type
-              : extensions[extension];
+          const mimeType = ['image/jpeg', 'image/png', 'image/webp'].includes(
+            file.type,
+          )
+            ? file.type
+            : extensions[extension];
           return mimeType
             ? {
                 uri: URL.createObjectURL(file),
@@ -178,7 +182,10 @@ export default function MarketProductImages({
         ))}
 
         {newImages.map((asset, index) => (
-          <View key={`new-${asset.assetId ?? asset.uri}-${index}`} style={styles.tile}>
+          <View
+            key={`new-${asset.assetId ?? asset.uri}-${index}`}
+            style={styles.tile}
+          >
             <Image source={{ uri: asset.uri }} style={styles.image} />
             <Pressable
               accessibilityRole="button"

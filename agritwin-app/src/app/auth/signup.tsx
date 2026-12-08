@@ -145,7 +145,12 @@ export default function SignupScreen() {
 
       setSuccessMessage(t('signup.success'));
       const data = await login(trimmedUsername, trimmedPassword);
-      await setAuth(trimmedUsername, data.access_token, data.refresh_token,data.account_type);
+      await setAuth(
+        trimmedUsername,
+        data.access_token,
+        data.refresh_token,
+        data.account_type,
+      );
       await keepLanguageInNewAccount();
       await routeAfterAuth();
     } catch (error) {

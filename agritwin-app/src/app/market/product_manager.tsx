@@ -915,8 +915,17 @@ export default function ProductManagerScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('settings.logout')}
           >
-            <Ionicons name="log-out-outline" size={18} color={palette.dangerText} />
-            <Text style={[extraStyles.logoutButtonText, { color: palette.dangerText }]}>
+            <Ionicons
+              name="log-out-outline"
+              size={18}
+              color={palette.dangerText}
+            />
+            <Text
+              style={[
+                extraStyles.logoutButtonText,
+                { color: palette.dangerText },
+              ]}
+            >
               {t('settings.logout')}
             </Text>
           </TouchableOpacity>

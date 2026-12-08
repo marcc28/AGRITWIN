@@ -73,16 +73,19 @@ const appendProductImage = async (
 
   if (Platform.OS === 'web') {
     if (!image.file) {
-      throw new Error('El navegador no ha retornat el fitxer d’imatge seleccionat.');
+      throw new Error(
+        'El navegador no ha retornat el fitxer d’imatge seleccionat.',
+      );
     }
     formData.append('images', image.file, imageName);
     return;
   }
 
-  formData.append(
-    'images',
-    { uri: image.uri, name: imageName, type: imageType } as any,
-  );
+  formData.append('images', {
+    uri: image.uri,
+    name: imageName,
+    type: imageType,
+  } as any);
 };
 
 /**

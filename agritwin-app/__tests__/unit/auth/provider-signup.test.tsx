@@ -1,9 +1,18 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import ProviderSignupScreen from '../../../src/app/auth/provider_signup';
-import { getPrivacyPolicy, getSecurityPolicy, login } from '../../../src/services/api';
+import {
+  getPrivacyPolicy,
+  getSecurityPolicy,
+  login,
+} from '../../../src/services/api';
 import { signupProvider } from '../../../src/services/api_provider';
 import { setAuth } from '../../../src/services/auth';
 import { keepLanguageInNewAccount } from '../../../src/services/language';
@@ -41,34 +50,77 @@ jest.mock('../../../src/services/routeAfterAuth', () => ({
 
 jest.mock('../../../src/components/Alert', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { View, Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return function MockAlert({ title, children }: { title: string; children: React.ReactNode }) {
-    return <View><Text>{title}</Text><Text>{children}</Text></View>;
+  const { View, Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return function MockAlert({
+    title,
+    children,
+  }: {
+    title: string;
+    children: React.ReactNode;
+  }) {
+    return (
+      <View>
+        <Text>{title}</Text>
+        <Text>{children}</Text>
+      </View>
+    );
   };
 });
 
 jest.mock('../../../src/components/LegalDocumentContent', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   return ({ content }: { content: string }) => <Text>{content}</Text>;
 });
 
-const mockedSignupProvider = signupProvider as jest.MockedFunction<typeof signupProvider>;
+const mockedSignupProvider = signupProvider as jest.MockedFunction<
+  typeof signupProvider
+>;
 const mockedLogin = login as jest.MockedFunction<typeof login>;
 const mockedSetAuth = setAuth as jest.MockedFunction<typeof setAuth>;
-const mockedKeepLanguage = keepLanguageInNewAccount as jest.MockedFunction<typeof keepLanguageInNewAccount>;
-const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<typeof routeAfterAuth>;
+const mockedKeepLanguage = keepLanguageInNewAccount as jest.MockedFunction<
+  typeof keepLanguageInNewAccount
+>;
+const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<
+  typeof routeAfterAuth
+>;
 
 const fillForm = () => {
-  fireEvent.changeText(screen.getByTestId('provider-username-input'), '  proveidor_test  ');
-  fireEvent.changeText(screen.getByTestId('provider-email-input'), ' TEST@EXAMPLE.COM ');
-  fireEvent.changeText(screen.getByTestId('provider-password-input'), 'Test123456!');
-  fireEvent.changeText(screen.getByTestId('provider-password-confirm-input'), 'Test123456!');
-  fireEvent.changeText(screen.getByTestId('provider-tax-id-input'), ' 12345678-l ');
-  fireEvent.changeText(screen.getByTestId('provider-business-name-input'), ' Explotació Test ');
-  fireEvent.changeText(screen.getByTestId('provider-description-input'), ' Fruita i verdura ');
+  fireEvent.changeText(
+    screen.getByTestId('provider-username-input'),
+    '  proveidor_test  ',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-email-input'),
+    ' TEST@EXAMPLE.COM ',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-password-input'),
+    'Test123456!',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-password-confirm-input'),
+    'Test123456!',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-tax-id-input'),
+    ' 12345678-l ',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-business-name-input'),
+    ' Explotació Test ',
+  );
+  fireEvent.changeText(
+    screen.getByTestId('provider-description-input'),
+    ' Fruita i verdura ',
+  );
   fireEvent.changeText(screen.getByTestId('provider-phone-input'), '600123456');
-  fireEvent.changeText(screen.getByTestId('provider-address-input'), ' Tàrrega, Lleida ');
+  fireEvent.changeText(
+    screen.getByTestId('provider-address-input'),
+    ' Tàrrega, Lleida ',
+  );
   fireEvent.press(screen.getByTestId('legal-checkbox'));
 };
 
@@ -103,10 +155,14 @@ describe('ProviderSignupScreen', () => {
 
     fireEvent.press(screen.getByTestId('provider-account-type-info'));
     expect(screen.getByTestId('provider-account-type-popover')).toBeTruthy();
-    expect(screen.getByText('providerSignup.accountType.providerInfo')).toBeTruthy();
+    expect(
+      screen.getByText('providerSignup.accountType.providerInfo'),
+    ).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('also-client-checkbox'));
-    expect(screen.getByText('providerSignup.accountType.clientProviderInfo')).toBeTruthy();
+    expect(
+      screen.getByText('providerSignup.accountType.clientProviderInfo'),
+    ).toBeTruthy();
   });
 
   it('opens the account information popover on hover and on touch', () => {
@@ -125,10 +181,15 @@ describe('ProviderSignupScreen', () => {
   it('validates the phone length before calling the registration API', async () => {
     render(<ProviderSignupScreen />);
     fillForm();
-    fireEvent.changeText(screen.getByTestId('provider-phone-input'), '60012345');
+    fireEvent.changeText(
+      screen.getByTestId('provider-phone-input'),
+      '60012345',
+    );
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
-    expect(await screen.findByText('providerSignup.errors.phoneLength')).toBeTruthy();
+    expect(
+      await screen.findByText('providerSignup.errors.phoneLength'),
+    ).toBeTruthy();
     expect(mockedSignupProvider).not.toHaveBeenCalled();
   });
 
@@ -137,23 +198,28 @@ describe('ProviderSignupScreen', () => {
     fillForm();
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
-    await waitFor(() => expect(mockedSignupProvider).toHaveBeenCalledWith({
-      username: 'proveidor_test',
-      email: 'test@example.com',
-      password: 'Test123456!',
-      password_conf: 'Test123456!',
-      account_type: 'provider',
-      privacy_terms_accepted: true,
-      security_terms_accepted: true,
-      tax_id: '12345678L',
-      business_name: 'Explotació Test',
-      description: 'Fruita i verdura',
-      phone: '600123456',
-      address: 'Tàrrega, Lleida',
-    }));
+    await waitFor(() =>
+      expect(mockedSignupProvider).toHaveBeenCalledWith({
+        username: 'proveidor_test',
+        email: 'test@example.com',
+        password: 'Test123456!',
+        password_conf: 'Test123456!',
+        account_type: 'provider',
+        privacy_terms_accepted: true,
+        security_terms_accepted: true,
+        tax_id: '12345678L',
+        business_name: 'Explotació Test',
+        description: 'Fruita i verdura',
+        phone: '600123456',
+        address: 'Tàrrega, Lleida',
+      }),
+    );
     expect(mockedLogin).toHaveBeenCalledWith('proveidor_test', 'Test123456!');
     expect(mockedSetAuth).toHaveBeenCalledWith(
-      'proveidor_test', 'access-token', 'refresh-token', 'provider',
+      'proveidor_test',
+      'access-token',
+      'refresh-token',
+      'provider',
     );
     expect(mockedKeepLanguage).toHaveBeenCalledTimes(1);
     expect(mockedRouteAfterAuth).toHaveBeenCalledTimes(1);
@@ -165,9 +231,11 @@ describe('ProviderSignupScreen', () => {
     fillForm();
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
-    await waitFor(() => expect(mockedSignupProvider).toHaveBeenCalledWith(
-      expect.objectContaining({ account_type: 'client_provider' }),
-    ));
+    await waitFor(() =>
+      expect(mockedSignupProvider).toHaveBeenCalledWith(
+        expect.objectContaining({ account_type: 'client_provider' }),
+      ),
+    );
   });
 
   it('shows a translated validation error returned by the provider API', async () => {
@@ -176,18 +244,24 @@ describe('ProviderSignupScreen', () => {
     fillForm();
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
-    expect(await screen.findByText('providerSignup.errors.taxIdInvalid')).toBeTruthy();
+    expect(
+      await screen.findByText('providerSignup.errors.taxIdInvalid'),
+    ).toBeTruthy();
     expect(mockedLogin).not.toHaveBeenCalled();
     expect(mockedRouteAfterAuth).not.toHaveBeenCalled();
   });
 
   it('loads the selected legal document in the modal', async () => {
-    jest.mocked(getPrivacyPolicy).mockResolvedValue({ content: 'Policy text', version: '1' } as never);
+    jest
+      .mocked(getPrivacyPolicy)
+      .mockResolvedValue({ content: 'Policy text', version: '1' } as never);
     render(<ProviderSignupScreen />);
     fireEvent.press(screen.getByTestId('privacy-checkbox-open'));
 
     await waitFor(() => expect(getPrivacyPolicy).toHaveBeenCalledTimes(1));
-    expect(screen.getAllByText('providerSignup.legal.privacy').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('providerSignup.legal.privacy').length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Policy text')).toBeTruthy();
   });
 });

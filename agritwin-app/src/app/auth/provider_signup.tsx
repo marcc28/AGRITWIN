@@ -440,7 +440,6 @@ export default function ProviderSignupScreen() {
               <Text style={styles.providerAccountTypeTitle}>
                 {t('providerSignup.accountType.title')}
               </Text>
-
             </View>
 
             {renderCheckbox(
@@ -486,7 +485,9 @@ export default function ProviderSignupScreen() {
                 <Pressable
                   testID="provider-account-type-info"
                   accessibilityRole="button"
-                  accessibilityLabel={t('providerSignup.accountType.infoButton')}
+                  accessibilityLabel={t(
+                    'providerSignup.accountType.infoButton',
+                  )}
                   accessibilityState={{ expanded: accountInfoVisible }}
                   onHoverIn={() => setAccountInfoHovered(true)}
                   onHoverOut={() => setAccountInfoHovered(false)}

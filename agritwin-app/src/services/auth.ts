@@ -10,7 +10,6 @@ const REFRESH_TOKEN_KEY = 'agritwin_refresh_token';
 const USERNAME_KEY = 'agritwin_username';
 const ACCOUNT_TYPE_KEY = 'agritwin_account_type';
 
-
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 async function setItem(key: string, value: string) {
@@ -89,7 +88,7 @@ export async function setAuth(
   try {
     await setItem(USERNAME_KEY, username);
     await setItem(TOKEN_KEY, accessToken);
-    await setItem(ACCOUNT_TYPE_KEY, account_type)
+    await setItem(ACCOUNT_TYPE_KEY, account_type);
 
     if (refreshToken) {
       await setItem(REFRESH_TOKEN_KEY, refreshToken);
@@ -113,7 +112,7 @@ async function readAuth(): Promise<Auth | null> {
     token,
     refreshToken,
     username,
-    account_type
+    account_type,
   };
 }
 
@@ -191,7 +190,7 @@ export async function refreshAuth() {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? refreshToken,
     username,
-    account_type
+    account_type,
   };
 }
 

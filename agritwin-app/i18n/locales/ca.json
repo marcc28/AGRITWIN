@@ -128,7 +128,7 @@
     "creatingAccount": "Creant compte...",
     "alreadyHaveAccount": "Ja tens un compte?",
     "success": "El compte s'ha creat correctament",
-    "createProviderAccount":"Registra't com a proveïdor",
+    "createProviderAccount": "Registra't com a proveïdor",
     "errors": {
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",

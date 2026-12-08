@@ -203,7 +203,9 @@ describe('market product forms', () => {
     );
     fireEvent.press(screen.getByTestId('edit-product-delete'));
     expect(
-      screen.getByText('Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.'),
+      screen.getByText(
+        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+      ),
     ).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
 

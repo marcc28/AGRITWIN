@@ -98,7 +98,10 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
         'refresh-token',
       );
-      expect(localStorageMock.setItem).toHaveBeenCalledWith(ACCOUNT_TYPE_KEY, 'provider');
+      expect(localStorageMock.setItem).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+        'provider',
+      );
     });
 
     it('should not save refresh token when it is not provided', async () => {
@@ -143,7 +146,10 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
         'refresh-token',
       );
-      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(ACCOUNT_TYPE_KEY, 'provider');
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+        'provider',
+      );
     });
 
     it('should not save refresh token when it is not provided', async () => {
@@ -261,7 +267,10 @@ describe('auth service', () => {
       );
 
       expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(3, USERNAME_KEY);
-      expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(4, ACCOUNT_TYPE_KEY);
+      expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(
+        4,
+        ACCOUNT_TYPE_KEY,
+      );
     });
 
     it('should return refresh credentials when the access token does not exist', async () => {
@@ -309,7 +318,9 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
       );
       expect(localStorageMock.removeItem).toHaveBeenCalledWith(USERNAME_KEY);
-      expect(localStorageMock.removeItem).toHaveBeenCalledWith(ACCOUNT_TYPE_KEY);
+      expect(localStorageMock.removeItem).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+      );
 
       expect(storage).toEqual({});
     });
@@ -342,7 +353,9 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
       );
       expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(USERNAME_KEY);
-      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(ACCOUNT_TYPE_KEY);
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+      );
     });
 
     it('should call clearCurrentField', async () => {
@@ -366,9 +379,9 @@ describe('auth service', () => {
         new Error('SecureStore write failed'),
       );
 
-      await expect(setAuth('testuser', 'access-token', undefined, 'provider')).rejects.toThrow(
-        'SecureStore write failed',
-      );
+      await expect(
+        setAuth('testuser', 'access-token', undefined, 'provider'),
+      ).rejects.toThrow('SecureStore write failed');
     });
 
     it('should propagate SecureStore getItemAsync errors', async () => {

@@ -1067,7 +1067,6 @@ export default function MarketScreen() {
             </Pressable>
           )}
         </View>
-        
 
         <Pressable
           testID="header-market-basket"
