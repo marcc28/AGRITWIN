@@ -935,7 +935,12 @@ export default function ProductManagerScreen() {
       {!isProvider && renderNavigation()}
 
       <FlatList
-        data={[]}
+        data={products}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => (
+          // Component del producte
+          <View key={String(item.id)}>{renderProduct({ item })}</View>
+        )}
         contentContainerStyle={extraStyles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={

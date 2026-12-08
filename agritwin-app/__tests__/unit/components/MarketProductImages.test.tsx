@@ -5,22 +5,24 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 
 import MarketProductImages from '@/components/market/MarketProductImages';
 
-const mockDropNode = {
+interface MockDropNode {
+  listeners: Map<string, EventListener>;
+  addEventListener: jest.Mock;
+  removeEventListener: jest.Mock;
+}
+
+const mockDropNode: MockDropNode = {
   listeners: new Map<string, EventListener>(),
-  addEventListener: jest.fn(function (
-    this: typeof mockDropNode,
-    name: string,
-    handler: EventListener,
-  ) {
-    this.listeners.set(name, handler);
+
+  addEventListener: jest.fn((name: string, handler: EventListener) => {
+    mockDropNode.listeners.set(name, handler);
   }),
-  removeEventListener: jest.fn(function (
-    this: typeof mockDropNode,
-    name: string,
-  ) {
-    this.listeners.delete(name);
+
+  removeEventListener: jest.fn((name: string) => {
+    mockDropNode.listeners.delete(name);
   }),
 };
+
 let mockProvideDropNode = true;
 
 jest.mock('react-native', () => {
@@ -139,48 +141,48 @@ describe('MarketProductImages', () => {
 
     dispatch('dragenter', {
       preventDefault,
-      dataTransfer: { types: ['text/plain'] } as DataTransfer,
+      dataTransfer: { types: ['text/plain'] } as unknown as DataTransfer,
     });
     dispatch('dragover', {
       preventDefault,
-      dataTransfer: { types: ['text/plain'] } as DataTransfer,
+      dataTransfer: { types: ['text/plain'] } as unknown as DataTransfer,
     });
     dispatch('dragleave', {
       preventDefault,
-      dataTransfer: { types: ['text/plain'] } as DataTransfer,
+      dataTransfer: { types: ['text/plain'] } as unknown as DataTransfer,
     });
     dispatch('drop', {
       preventDefault,
       dataTransfer: {
         types: ['text/plain'],
         files: [],
-      } as unknown as DataTransfer,
+      } as unknown as unknown as DataTransfer,
     });
     expect(preventDefault).not.toHaveBeenCalled();
     expect(onDropImages).not.toHaveBeenCalled();
 
     dispatch('dragenter', {
       preventDefault,
-      dataTransfer: { types: ['Files'] } as DataTransfer,
+      dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
     dispatch('dragenter', {
       preventDefault,
-      dataTransfer: { types: ['Files'] } as DataTransfer,
+      dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
     expect(screen.getByText('Deixa anar les imatges aquí')).toBeTruthy();
     dispatch('dragleave', {
       preventDefault,
-      dataTransfer: { types: ['Files'] } as DataTransfer,
+      dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
     expect(screen.getByText('Deixa anar les imatges aquí')).toBeTruthy();
     dispatch('dragleave', {
       preventDefault,
-      dataTransfer: { types: ['Files'] } as DataTransfer,
+      dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
     expect(screen.queryByText('Deixa anar les imatges aquí')).toBeNull();
     dispatch('dragleave', {
       preventDefault,
-      dataTransfer: { types: ['Files'] } as DataTransfer,
+      dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
     expect(preventDefault).toHaveBeenCalledTimes(5);
   });
@@ -202,14 +204,17 @@ describe('MarketProductImages', () => {
     const overTransfer = { types: ['Files'], dropEffect: 'none' };
     dispatch('dragover', {
       preventDefault,
-      dataTransfer: overTransfer as DataTransfer,
+      dataTransfer: overTransfer as unknown as DataTransfer,
     });
     expect(overTransfer.dropEffect).toBe('copy');
 
     dispatch('drop', { preventDefault });
     dispatch('drop', {
       preventDefault,
-      dataTransfer: { types: ['Files'], files: [] } as unknown as DataTransfer,
+      dataTransfer: {
+        types: ['Files'],
+        files: [],
+      } as unknown as unknown as DataTransfer,
     });
     expect(onDropImages).not.toHaveBeenCalled();
 
@@ -220,7 +225,10 @@ describe('MarketProductImages', () => {
     ] as File[];
     dispatch('drop', {
       preventDefault,
-      dataTransfer: { types: ['Files'], files } as unknown as DataTransfer,
+      dataTransfer: {
+        types: ['Files'],
+        files,
+      } as unknown as unknown as DataTransfer,
     });
 
     expect(onDropImages).toHaveBeenCalledWith([

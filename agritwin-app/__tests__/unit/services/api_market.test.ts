@@ -221,7 +221,7 @@ describe('market api', () => {
         images: [image],
       });
       const createBody = mockAuthenticatedFetch.mock.calls[0][1]
-        ?.body as CapturingFormData;
+        ?.body as unknown as CapturingFormData;
       expect(
         createBody.entries.find(([name]) => name === 'images')?.[1],
       ).toEqual({
@@ -234,7 +234,7 @@ describe('market api', () => {
       mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
       await updateMarketProduct('tomato', { images: [image] });
       const updateBody = mockAuthenticatedFetch.mock.calls[0][1]
-        ?.body as CapturingFormData;
+        ?.body as unknown as CapturingFormData;
       expect(
         updateBody.entries.find(([name]) => name === 'images')?.[1],
       ).toMatchObject({
