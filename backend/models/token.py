@@ -9,6 +9,7 @@ class Token(BaseModel):
     token_type: str
     account_type: Literal["client", "provider", "client_provider"]
 
+
 class TokenData(BaseModel):
     username: str | None = None
 

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -475,84 +476,6 @@ export default function EditProductScreen() {
             </Alert>
           )}
 
-          {/* CONFIRMACIÓ ELIMINACIÓ */}
-
-          {showDeleteConfirm && (
-            <View
-              style={{
-                width: '100%',
-                marginBottom: 15,
-                padding: 12,
-                borderRadius: 8,
-                backgroundColor: colors.background,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Alert
-                variant="warning"
-                title={t(
-                  'market.productManager.deleteConfirmTitle',
-                )}
-              >
-                {t(
-                  'market.productManager.deleteConfirmMessage',
-                  {
-                    product: form.product,
-                  },
-                )}
-              </Alert>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  gap: 10,
-                  marginTop: 5,
-                }}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setShowDeleteConfirm(false)}
-                  style={{
-                    paddingVertical: 10,
-                    paddingHorizontal: 16,
-                    borderRadius: 6,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                >
-                  <Text style={{ color: colors.text }}>
-                    {t('market.productManager.cancel')}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void confirmDelete()}
-                  disabled={deleting}
-                  style={{
-                    paddingVertical: 10,
-                    paddingHorizontal: 16,
-                    borderRadius: 6,
-                    backgroundColor: colors.dangerText,
-                    opacity: deleting ? 0.6 : 1,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: '#FFFFFF',
-                      fontWeight: '700',
-                    }}
-                  >
-                    {t('market.productManager.delete')}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-
           {/* CAMPS DEL FORMULARI */}
 
           <MarketProductFormFields
@@ -676,6 +599,138 @@ export default function EditProductScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={showDeleteConfirm}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowDeleteConfirm(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 24,
+            backgroundColor: colors.overlay,
+          }}
+        >
+          <View
+            accessibilityRole="alert"
+            accessibilityLabel={t(
+              'market.productManager.deleteConfirmTitle',
+            )}
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              padding: 22,
+              borderRadius: 16,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              elevation: 10,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.2,
+              shadowRadius: 12,
+            }}
+          >
+            <View
+              style={{
+                width: 48,
+                height: 48,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 24,
+                backgroundColor: colors.dangerBackground,
+                marginBottom: 16,
+              }}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={23}
+                color={colors.dangerText}
+              />
+            </View>
+
+            <Text
+              style={{
+                color: colors.text,
+                fontSize: 20,
+                fontWeight: '700',
+                marginBottom: 8,
+              }}
+            >
+              {t('market.productManager.deleteConfirmTitle')}
+            </Text>
+
+            <Text
+              style={{
+                color: colors.textSecondary,
+                fontSize: 15,
+                lineHeight: 22,
+              }}
+            >
+              {t('market.productManager.deleteConfirmMessage', {
+                product: form.product,
+              })}
+            </Text>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
+                marginTop: 24,
+              }}
+            >
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowDeleteConfirm(false)}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  paddingVertical: 10,
+                  paddingHorizontal: 16,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Text style={{ color: colors.text, fontWeight: '600' }}>
+                  {t('market.productManager.cancel')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={deleting}
+                onPress={() => void confirmDelete()}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingVertical: 10,
+                  paddingHorizontal: 16,
+                  borderRadius: 8,
+                  backgroundColor:
+                    scheme === 'dark' ? '#8F4141' : colors.dangerText,
+                  opacity: pressed || deleting ? 0.7 : 1,
+                })}
+              >
+                <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+                  {t('market.productManager.delete')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

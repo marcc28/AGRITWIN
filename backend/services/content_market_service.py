@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import BasketItem, ConteMercat, ProductManager
+from db.schema import BasketItem, ConteMercat
 
 
 class ConteMercatService:
@@ -25,7 +25,6 @@ class ConteMercatService:
         )
 
         return or_(public_products, own_hidden_products)
-
 
     async def list_conte_mercat(
         self,

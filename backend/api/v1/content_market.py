@@ -62,6 +62,7 @@ async def get_conte_mercat_service():
     async with AsyncSessionLocal() as session:
         yield ConteMercatService(session=session)
 
+
 async def get_provider():
     async with AsyncSessionLocal() as session:
         yield ProviderService(session=session)
@@ -147,7 +148,7 @@ async def count_content_market(
 @router.get("/manager/status")
 async def product_manager_status(
     user=Depends(get_current_user),
-    service: ProviderService= Depends(get_provider),
+    service: ProviderService = Depends(get_provider),
 ):
     return {
         "can_manage_products": await service.is_product_manager(user.id),
@@ -175,7 +176,7 @@ async def search_conte_mercat(
 async def get_my_conte_mercat(
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
-    provider_service: ProviderService=Depends(get_provider)
+    provider_service: ProviderService = Depends(get_provider),
 ):
     # Només els product managers poden accedir al panell.
     if not await provider_service.is_product_manager(user.id):
@@ -228,7 +229,7 @@ async def create_conte_mercat(
     image: UploadFile | None = File(None),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
-    provider_service: ProviderService = Depends(get_provider)
+    provider_service: ProviderService = Depends(get_provider),
 ):
     # 1. Comprovar permisos
     if not await provider_service.is_product_manager(user.id):
@@ -311,7 +312,7 @@ async def update_conte_mercat(
     remove_image: bool = Form(False),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
-    provider_service: ProviderService = Depends(get_provider)
+    provider_service: ProviderService = Depends(get_provider),
 ):
     # 1. Comprovar permisos
     if not await provider_service.is_product_manager(user.id):
@@ -452,7 +453,7 @@ async def delete_conte_mercat(
     conte_mercat_id: UUID,
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
-    service_provider: ProviderService=Depends(get_provider),
+    service_provider: ProviderService = Depends(get_provider),
 ):
     if not await service_provider.is_product_manager(user.id):
         raise HTTPException(

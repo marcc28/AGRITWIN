@@ -197,7 +197,7 @@ async def login_for_access_token(
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
-        "account_type": user.account_type
+        "account_type": user.account_type,
     }
 
 

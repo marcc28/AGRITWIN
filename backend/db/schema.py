@@ -89,6 +89,7 @@ class User(Base):
         passive_deletes=True,
     )
 
+
 class Provider(Base):
     __tablename__ = "providers"
     user_id: Mapped[PyUUID] = mapped_column(
@@ -126,6 +127,7 @@ class Provider(Base):
     user: Mapped["User"] = relationship(
         back_populates="provider_profile",
     )
+
 
 class UserProfile(Base):
     __tablename__ = "user_profile"

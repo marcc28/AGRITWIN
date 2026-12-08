@@ -43,12 +43,7 @@ class ProviderService:
             )
 
         # Normalitzar i validar NIF
-        tax_id = (
-            data.tax_id.strip()
-            .upper()
-            .replace(" ", "")
-            .replace("-", "")
-        )
+        tax_id = data.tax_id.strip().upper().replace(" ", "").replace("-", "")
 
         nif_error = identificar_nif(tax_id)
 
@@ -60,9 +55,7 @@ class ProviderService:
 
         try:
             # Comprovar email
-            result = await self._db.execute(
-                select(User).where(User.email == data.email)
-            )
+            result = await self._db.execute(select(User).where(User.email == data.email))
             if result.scalar_one_or_none():
                 raise HTTPException(
                     status_code=409,
@@ -70,9 +63,7 @@ class ProviderService:
                 )
 
             # Comprovar username
-            result = await self._db.execute(
-                select(User).where(User.username == data.username)
-            )
+            result = await self._db.execute(select(User).where(User.username == data.username))
             if result.scalar_one_or_none():
                 raise HTTPException(
                     status_code=409,
@@ -80,9 +71,7 @@ class ProviderService:
                 )
 
             # Comprovar NIF
-            result = await self._db.execute(
-                select(Provider).where(Provider.tax_id == tax_id)
-            )
+            result = await self._db.execute(select(Provider).where(Provider.tax_id == tax_id))
             if result.scalar_one_or_none():
                 raise HTTPException(
                     status_code=409,
