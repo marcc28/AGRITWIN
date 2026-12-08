@@ -26,11 +26,6 @@ class ConteMercatService:
 
         return or_(public_products, own_hidden_products)
 
-    async def is_product_manager(self, user_id: UUID) -> bool:
-        result = await self._db.execute(
-            select(ProductManager.user_id).where(ProductManager.user_id == user_id).limit(1)
-        )
-        return result.scalar_one_or_none() is not None
 
     async def list_conte_mercat(
         self,

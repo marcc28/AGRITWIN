@@ -8,6 +8,7 @@ class UserCreate(BaseModel):
     password_conf: str
     privacy_terms_accepted: bool
     security_terms_accepted: bool
+    account_type: str
 
 
 class UserRead(BaseModel):
@@ -15,3 +16,5 @@ class UserRead(BaseModel):
 
     username: str
     email: EmailStr
+    account_type: str
+    
