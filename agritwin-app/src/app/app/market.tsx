@@ -733,7 +733,7 @@ export default function MarketScreen() {
       }
     }
 
-    loadData();
+    void loadData();
 
     return () => {
       active = false;
