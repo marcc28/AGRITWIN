@@ -267,7 +267,7 @@ async def test_update_image_url(service, db):
 
     conte_mercat_id = uuid4()
     conte_mercat = MagicMock()
-    conte_mercat.image_url = None
+    conte_mercat.image_urls = []
 
     service.get_conte_mercat_by_id = AsyncMock(return_value=conte_mercat)
 
@@ -279,7 +279,7 @@ async def test_update_image_url(service, db):
     )
 
     assert result is conte_mercat
-    assert result.image_url == image_url
+    assert result.image_urls == [image_url]
 
     service.get_conte_mercat_by_id.assert_awaited_once_with(conte_mercat_id)
     db.commit.assert_awaited_once()
@@ -311,15 +311,19 @@ async def test_update_image_url_not_found(service, db):
 
 
 @pytest.mark.asyncio
-async def test_product_manager_lookup_returns_true_or_false(service, db):
+async def test_get_my_product_by_id_filters_by_owner(service, db):
     result = MagicMock()
-    result.scalar_one_or_none.return_value = "manager-id"
+    product = MagicMock()
+    result.scalar_one_or_none.return_value = product
     db.execute.return_value = result
-    assert await service.is_product_manager(uuid4()) is True
+    product_id = uuid4()
+    user_id = uuid4()
 
-    result.scalar_one_or_none.return_value = None
-    assert await service.is_product_manager(uuid4()) is False
-    assert db.execute.await_count == 2
+    assert await service.get_my_conte_mercat_by_id(product_id, user_id) is product
+    statement = db.execute.await_args.args[0]
+    assert "conte_mercat.created_by" in str(statement)
+    assert product_id in statement.compile().params.values()
+    assert user_id in statement.compile().params.values()
 
 
 @pytest.mark.asyncio

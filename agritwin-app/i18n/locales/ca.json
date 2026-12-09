@@ -128,6 +128,7 @@
     "creatingAccount": "Creant compte...",
     "alreadyHaveAccount": "Ja tens un compte?",
     "success": "El compte s'ha creat correctament",
+    "createProviderAccount": "Registra't com a proveïdor",
     "errors": {
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",
@@ -144,6 +145,73 @@
       "loading": "Carregant document...",
       "close": "Tancar",
       "loadError": "No s'ha pogut carregar el document"
+    }
+  },
+  "providerSignup": {
+    "title": "Registre de proveïdor",
+    "intro": "Crea el teu compte per començar a oferir els teus productes a AgriTwin.",
+    "sections": {
+      "account": "Dades del compte",
+      "provider": "Dades del proveïdor"
+    },
+    "fields": {
+      "username": "Nom d'usuari *",
+      "email": "Correu electrònic *",
+      "password": "Contrasenya *",
+      "passwordConfirmation": "Confirma la contrasenya *",
+      "taxIdHint": "DNI, NIE o NIF de l'empresa",
+      "taxId": "DNI / NIE / NIF *",
+      "businessName": "Nom de l'empresa o explotació",
+      "description": "Descripció de l'activitat",
+      "phone": "Telèfon",
+      "address": "Adreça"
+    },
+    "legal": {
+      "sectionTitle": "Documents legals",
+      "privacy": "Política de privacitat",
+      "security": "Política de seguretat",
+      "acceptPrefix": "He llegit i accepto:",
+      "acceptJoin": "i",
+      "accessibility": "Acceptar la política de privacitat i la política de seguretat",
+      "version": "Versió {{version}}",
+      "loadError": "No s'ha pogut carregar el document.",
+      "closeDocument": "Tancar document",
+      "loading": "Carregant document...",
+      "close": "Tancar"
+    },
+    "accountType": {
+      "title": "Tipus de compte",
+      "alsoClient": "També vull tenir un compte de client",
+      "clientProviderHint": "Podràs oferir els teus productes i també comprar a AgriTwin.",
+      "providerOnlyHint": "Crearàs un compte només per oferir els teus productes.",
+      "selectedClientProvider": "Tipus seleccionat: Client i proveïdor",
+      "selectedProvider": "Tipus seleccionat: Només proveïdor",
+      "infoButton": "Més informació sobre el tipus de compte",
+      "providerInfoTitle": "Proveïdor",
+      "providerInfo": "Un proveïdor publica i gestiona els seus productes al mercat d’AgriTwin perquè els clients els puguin comprar.",
+      "clientProviderInfoTitle": "Client i proveïdor",
+      "clientProviderInfo": "Aquest compte combina les dues funcions: pots publicar productes al mercat i també comprar productes d’altres proveïdors."
+    },
+    "errorTitle": "Error",
+    "submit": "Crear compte de proveïdor",
+    "successTitle": "Registre completat",
+    "successMessage": "El compte s'ha creat correctament. Ja pots iniciar sessió.",
+    "continue": "Continuar",
+    "alreadyHaveAccount": "Ja tens un compte?",
+    "login": "Inicia sessió",
+    "errors": {
+      "requiredFields": "Omple tots els camps obligatoris.",
+      "passwordMismatch": "Les contrasenyes no coincideixen.",
+      "passwordMinLength": "La contrasenya ha de tenir almenys 8 caràcters.",
+      "invalidEmail": "Introdueix una adreça electrònica vàlida.",
+      "legalRequired": "Has d'acceptar la política de privacitat i la política de seguretat.",
+      "phoneLength": "El telèfon ha de tenir exactament 9 dígits.",
+      "taxIdInvalid": "El DNI, NIE o NIF no és vàlid.",
+      "emailTaken": "Aquest correu electrònic ja està registrat.",
+      "usernameTaken": "Aquest nom d'usuari ja està registrat.",
+      "taxIdTaken": "Aquest identificador fiscal ja està registrat.",
+      "registrationConflict": "Ja existeix un compte amb aquestes dades.",
+      "createFailed": "No s'ha pogut crear el compte de proveïdor."
     }
   },
   "settings": {

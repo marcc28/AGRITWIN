@@ -1,0 +1,29 @@
+ALTER TABLE users
+ADD COLUMN account_type VARCHAR(20) NOT NULL DEFAULT 'client';
+
+ALTER TABLE users
+ADD CONSTRAINT chk_users_account_type
+CHECK (
+    account_type IN ('client', 'provider', 'client_provider')
+);
+
+-- 6. Crear la taula providers
+CREATE TABLE providers (
+    user_id UUID PRIMARY KEY,
+
+    tax_id VARCHAR(20) NOT NULL UNIQUE,
+
+    business_name VARCHAR(255),
+    description TEXT,
+    phone VARCHAR(30),
+    address TEXT,
+
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_provider_user
+        FOREIGN KEY (user_id)
+        REFERENCES public.users(id)
+        ON DELETE CASCADE
+);
+
+DROP TABLE IF EXISTS public.product_managers;

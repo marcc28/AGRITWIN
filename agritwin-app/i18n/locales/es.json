@@ -125,6 +125,7 @@
     "socialLogin": "O inicia sesión con",
     "logIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
+    "createProviderAccount": "Regístrate como proveedor",
     "creatingAccount": "Creando cuenta...",
     "alreadyHaveAccount": "¿Ya tienes una cuenta?",
     "success": "La cuenta se ha creado correctamente",
@@ -142,6 +143,73 @@
       "loading": "Cargando documento...",
       "close": "Cerrar",
       "loadError": "No se ha podido cargar el documento"
+    }
+  },
+  "providerSignup": {
+    "title": "Registro de proveedor",
+    "intro": "Crea tu cuenta para empezar a ofrecer tus productos en AgriTwin.",
+    "sections": {
+      "account": "Datos de la cuenta",
+      "provider": "Datos del proveedor"
+    },
+    "fields": {
+      "username": "Nombre de usuario *",
+      "email": "Correo electrónico *",
+      "password": "Contraseña *",
+      "passwordConfirmation": "Confirma la contraseña *",
+      "taxIdHint": "DNI, NIE o NIF de la empresa",
+      "taxId": "DNI / NIE / NIF *",
+      "businessName": "Nombre de la empresa o explotación",
+      "description": "Descripción de la actividad",
+      "phone": "Teléfono",
+      "address": "Dirección"
+    },
+    "legal": {
+      "sectionTitle": "Documentos legales",
+      "privacy": "Política de privacidad",
+      "security": "Política de seguridad",
+      "acceptPrefix": "He leído y acepto:",
+      "acceptJoin": "y",
+      "accessibility": "Aceptar la política de privacidad y la política de seguridad",
+      "version": "Versión {{version}}",
+      "loadError": "No se pudo cargar el documento.",
+      "closeDocument": "Cerrar documento",
+      "loading": "Cargando documento...",
+      "close": "Cerrar"
+    },
+    "accountType": {
+      "title": "Tipo de cuenta",
+      "alsoClient": "También quiero tener una cuenta de cliente",
+      "clientProviderHint": "Podrás ofrecer tus productos y también comprar en AgriTwin.",
+      "providerOnlyHint": "Crearás una cuenta solo para ofrecer tus productos.",
+      "selectedClientProvider": "Tipo seleccionado: Cliente y proveedor",
+      "selectedProvider": "Tipo seleccionado: Solo proveedor",
+      "infoButton": "Más información sobre el tipo de cuenta",
+      "providerInfoTitle": "Proveedor",
+      "providerInfo": "Un proveedor publica y gestiona sus productos en el mercado de AgriTwin para que los clientes puedan comprarlos.",
+      "clientProviderInfoTitle": "Cliente y proveedor",
+      "clientProviderInfo": "Esta cuenta combina ambas funciones: puedes publicar productos en el mercado y también comprar productos de otros proveedores."
+    },
+    "errorTitle": "Error",
+    "submit": "Crear cuenta de proveedor",
+    "successTitle": "Registro completado",
+    "successMessage": "La cuenta se ha creado correctamente. Ya puedes iniciar sesión.",
+    "continue": "Continuar",
+    "alreadyHaveAccount": "¿Ya tienes una cuenta?",
+    "login": "Inicia sesión",
+    "errors": {
+      "requiredFields": "Completa todos los campos obligatorios.",
+      "passwordMismatch": "Las contraseñas no coinciden.",
+      "passwordMinLength": "La contraseña debe tener al menos 8 caracteres.",
+      "invalidEmail": "Introduce una dirección de correo electrónico válida.",
+      "legalRequired": "Debes aceptar la política de privacidad y la política de seguridad.",
+      "phoneLength": "El teléfono debe tener exactamente 9 dígitos.",
+      "taxIdInvalid": "El DNI, NIE o NIF no es válido.",
+      "emailTaken": "Este correo electrónico ya está registrado.",
+      "usernameTaken": "Este nombre de usuario ya está registrado.",
+      "taxIdTaken": "Este identificador fiscal ya está registrado.",
+      "registrationConflict": "Ya existe una cuenta con estos datos.",
+      "createFailed": "No se pudo crear la cuenta de proveedor."
     }
   },
   "settings": {

@@ -12,13 +12,18 @@ import {
   signup,
   getPrivacyPolicy,
   getSecurityPolicy,
+  login,
 } from '../../../src/services/api';
+import { setAuth } from '../../../src/services/auth';
+import { keepLanguageInNewAccount } from '../../../src/services/language';
+import { routeAfterAuth } from '../../../src/services/routeAfterAuth';
 
 import SignupScreen from '../../../src/app/auth/signup';
 
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
+    replace: jest.fn(),
   },
 }));
 
@@ -26,6 +31,15 @@ jest.mock('../../../src/services/api', () => ({
   signup: jest.fn(),
   getPrivacyPolicy: jest.fn(),
   getSecurityPolicy: jest.fn(),
+  login: jest.fn(),
+}));
+
+jest.mock('../../../src/services/auth', () => ({ setAuth: jest.fn() }));
+jest.mock('../../../src/services/language', () => ({
+  keepLanguageInNewAccount: jest.fn(),
+}));
+jest.mock('../../../src/services/routeAfterAuth', () => ({
+  routeAfterAuth: jest.fn(),
 }));
 
 jest.mock('expo-linear-gradient', () => ({
@@ -77,6 +91,17 @@ const mockedGetSecurityPolicy = getSecurityPolicy as jest.MockedFunction<
 >;
 
 const mockedRouterPush = router.push as jest.MockedFunction<typeof router.push>;
+const mockedRouterReplace = router.replace as jest.MockedFunction<
+  typeof router.replace
+>;
+const mockedLogin = login as jest.MockedFunction<typeof login>;
+const mockedSetAuth = setAuth as jest.MockedFunction<typeof setAuth>;
+const mockedKeepLanguage = keepLanguageInNewAccount as jest.MockedFunction<
+  typeof keepLanguageInNewAccount
+>;
+const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<
+  typeof routeAfterAuth
+>;
 
 const getLegalCheckbox = () => screen.getByTestId('legal-checkbox');
 
@@ -108,6 +133,14 @@ const fillValidSignupForm = () => {
 describe('SignupScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedLogin.mockResolvedValue({
+      access_token: 'signup-access',
+      refresh_token: 'signup-refresh',
+      account_type: 'client',
+    } as never);
+    mockedSetAuth.mockResolvedValue(undefined);
+    mockedKeepLanguage.mockResolvedValue(undefined);
+    mockedRouteAfterAuth.mockResolvedValue(undefined);
   });
 
   describe('rendering', () => {
@@ -279,6 +312,41 @@ describe('SignupScreen', () => {
       });
       expect(mockedRouterPush).not.toHaveBeenCalled();
     });
+
+    it('logs the new user in, stores the session and routes into the app', async () => {
+      mockedSignup.mockResolvedValue({} as never);
+      render(<SignupScreen />);
+
+      fillValidSignupForm();
+      acceptBothPolicies();
+      fireEvent.press(screen.getByTestId('signup-button'));
+
+      await waitFor(() =>
+        expect(mockedRouteAfterAuth).toHaveBeenCalledTimes(1),
+      );
+      expect(mockedLogin).toHaveBeenCalledWith('testuser', 'Password123');
+      expect(mockedSetAuth).toHaveBeenCalledWith(
+        'testuser',
+        'signup-access',
+        'signup-refresh',
+        'client',
+      );
+      expect(mockedKeepLanguage).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows an error when the automatic login after signup fails', async () => {
+      mockedSignup.mockResolvedValue({} as never);
+      mockedLogin.mockRejectedValue(new Error('Automatic login failed'));
+      render(<SignupScreen />);
+
+      fillValidSignupForm();
+      acceptBothPolicies();
+      fireEvent.press(screen.getByTestId('signup-button'));
+
+      expect(await screen.findByText('Automatic login failed')).toBeTruthy();
+      expect(mockedSetAuth).not.toHaveBeenCalled();
+      expect(mockedRouteAfterAuth).not.toHaveBeenCalled();
+    });
   });
 
   describe('signup errors', () => {
@@ -315,6 +383,12 @@ describe('SignupScreen', () => {
 
       expect(mockedRouterPush).toHaveBeenCalledWith('/auth/login');
     });
+
+    it('opens the provider registration screen', () => {
+      render(<SignupScreen />);
+      fireEvent.press(screen.getByTestId('provider-login-link'));
+      expect(mockedRouterReplace).toHaveBeenCalledWith('/auth/provider_signup');
+    });
   });
 
   describe('legal documents', () => {
@@ -348,6 +422,21 @@ describe('SignupScreen', () => {
       expect(await screen.findByText('Security policy content')).toBeTruthy();
       expect(screen.getByText('Version 2.0')).toBeTruthy();
       expect(mockedGetSecurityPolicy).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a generic message when loading a legal document rejects without an Error', async () => {
+      mockedGetPrivacyPolicy.mockRejectedValue('document unavailable');
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      render(<SignupScreen />);
+      fireEvent.press(screen.getByTestId('privacy-checkbox-open'));
+
+      expect(
+        await screen.findByText('No s’ha pogut carregar el document'),
+      ).toBeTruthy();
+      consoleErrorSpy.mockRestore();
     });
 
     it('shows an error when the privacy policy cannot be loaded', async () => {
@@ -422,6 +511,32 @@ describe('SignupScreen', () => {
       expect(getLegalCheckbox().props.accessibilityState).toMatchObject({
         checked: false,
       });
+    });
+
+    it.each([
+      ['signup-email', 'test@example.com'],
+      ['signup-password', 'Password123'],
+      ['signup-password-confirm', 'Password123'],
+    ])('clears an error when %s changes', async (testId, value) => {
+      render(<SignupScreen />);
+      fireEvent.press(screen.getByTestId('signup-button'));
+      expect(await screen.findByTestId('signup-error')).toBeTruthy();
+      fireEvent.changeText(screen.getByTestId(testId), value);
+      await waitFor(() =>
+        expect(screen.queryByTestId('signup-error')).toBeNull(),
+      );
+    });
+
+    it('uses the fallback when the signup flow throws a non-Error value', async () => {
+      mockedSignup.mockRejectedValue('network failure');
+      render(<SignupScreen />);
+      fillValidSignupForm();
+      acceptBothPolicies();
+      fireEvent.press(screen.getByTestId('signup-button'));
+
+      expect(
+        await screen.findByText('signup.errors.createFailed'),
+      ).toBeTruthy();
     });
   });
 });

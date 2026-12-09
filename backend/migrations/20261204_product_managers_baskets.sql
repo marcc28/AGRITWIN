@@ -52,3 +52,4 @@ CREATE TABLE IF NOT EXISTS public.basket_items (
 
 CREATE INDEX IF NOT EXISTS idx_basket_items_basket_id
     ON public.basket_items(basket_id);
+

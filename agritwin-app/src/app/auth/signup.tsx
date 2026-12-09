@@ -145,7 +145,12 @@ export default function SignupScreen() {
 
       setSuccessMessage(t('signup.success'));
       const data = await login(trimmedUsername, trimmedPassword);
-      await setAuth(trimmedUsername, data.access_token, data.refresh_token);
+      await setAuth(
+        trimmedUsername,
+        data.access_token,
+        data.refresh_token,
+        data.account_type,
+      );
       await keepLanguageInNewAccount();
       await routeAfterAuth();
     } catch (error) {
@@ -209,6 +214,17 @@ export default function SignupScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.container}>
+        <Pressable
+          testID="provider-login-link"
+          style={styles.providerLink}
+          onPress={() => router.replace('/auth/provider_signup')}
+          disabled={loading}
+        >
+          <Text style={styles.providerLinkText}>
+            {t('signup.createProviderAccount')}
+          </Text>
+        </Pressable>
+
         {/* Títol */}
         <Text style={styles.heading}>AgriTwin</Text>
 

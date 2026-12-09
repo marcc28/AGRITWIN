@@ -124,6 +124,7 @@ const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<
 const successfulLoginResponse = {
   access_token: 'access-token',
   refresh_token: 'refresh-token',
+  account_type: 'client',
 };
 
 describe('LoginScreen', () => {
@@ -275,6 +276,7 @@ describe('LoginScreen', () => {
           'testuser',
           'access-token',
           'refresh-token',
+          'client',
         );
       });
     });
@@ -403,6 +405,14 @@ describe('LoginScreen', () => {
   });
 
   describe('navigation', () => {
+    it('opens the provider registration form', () => {
+      render(<LoginScreen />);
+
+      fireEvent.press(screen.getByTestId('provider-login-link'));
+
+      expect(router.replace).toHaveBeenCalledWith('/auth/provider_signup');
+    });
+
     it('navigates to Sign Up when pressed', () => {
       render(<LoginScreen />);
 

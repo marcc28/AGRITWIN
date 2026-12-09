@@ -22,9 +22,9 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.light.surface,
     borderRadius: 40,
     padding: 30,
+    paddingTop: 15,
     borderWidth: 5,
     borderColor: Colors.light.surface,
-
     shadowColor: Colors.light.shadow,
     shadowOffset: {
       width: 0,
@@ -302,5 +302,15 @@ export const styles = StyleSheet.create({
     color: Colors.light.link,
     fontSize: 14,
     fontWeight: 'bold',
+  },
+  providerLink: {
+    alignSelf: 'flex-end',
+    paddingVertical: 5,
+    paddingHorizontal: 2,
+  },
+  providerLinkText: {
+    color: Colors.light.link,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

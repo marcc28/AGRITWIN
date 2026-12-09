@@ -25,6 +25,7 @@ def test_schema_registers_all_expected_tables():
         "anunces",
         "conte_mercat",
         "product_managers",
+        "providers",
         "baskets",
         "basket_items",
         "fields",
