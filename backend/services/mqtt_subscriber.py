@@ -20,7 +20,7 @@ import uuid
 
 import paho.mqtt.client as mqtt
 
-from db.database import save_telemetry
+from db.database import get_device_field_id, save_telemetry
 from services.device_status_monitor import DeviceStatusMonitor
 
 # MQTT CONFIGURATION
@@ -80,11 +80,34 @@ def on_disconnect(client, userdata, rc):
         )
 
 
+def expected_topic(field_id: int) -> str:
+    """Topic a board of this garden is allowed to publish on."""
+    return f"agritwin/sensors/field_{field_id}"
+
+
 def on_message(client, userdata, msg):
     """Callback triggered when a new message is received from the broker."""
     try:
         # Decode the JSON payload received from the ESP32 (or simulator)
         payload = json.loads(msg.payload.decode("utf-8"))
+        if not isinstance(payload, dict):
+            print("[BACKEND-ERROR] Received message is not a JSON object.")
+            return
+
+        device_id = payload.get("device_id")
+        if not isinstance(device_id, str) or not device_id:
+            print("[BACKEND-ERROR] Received message has no device_id.")
+            return
+
+        # A public broker accepts any publisher. Keep only a board that is
+        # registered to a garden and that published on that garden's topic.
+        field_id = get_device_field_id(device_id)
+        if field_id is None:
+            print(f"[BACKEND-WARNING] Ignored message from unregistered device {device_id}.")
+            return
+        if msg.topic != expected_topic(field_id):
+            print(f"[BACKEND-WARNING] Ignored message from {device_id} on topic {msg.topic}.")
+            return
 
         print(f"\n[BACKEND-RECEIVE] New data intercepted on topic: {msg.topic}")
         # Pretty-print the JSON data
@@ -96,8 +119,8 @@ def on_message(client, userdata, msg):
 
         # --- DEVICE STATUS (battery_status) ---
         # 'userdata' is the DeviceStatusMonitor passed to the MQTT client
-        if userdata is not None and isinstance(payload, dict):
-            userdata.register_message(payload.get("device_id"))
+        if userdata is not None:
+            userdata.register_message(device_id)
 
     except json.JSONDecodeError:
         print("[BACKEND-ERROR] Received message is not a valid JSON.")
