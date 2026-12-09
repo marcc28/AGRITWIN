@@ -1,7 +1,9 @@
 #include "provisioning.h"
 
 #include <NimBLEDevice.h>
+#include <PubSubClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 
 #include <mutex>
 #include <string>
@@ -19,6 +21,8 @@ std::mutex dataMutex;
 std::string pendingSsid;
 std::string pendingPassword;
 std::string pendingFieldId;
+std::string pendingMqttUser;
+std::string pendingMqttPassword;
 volatile bool connectRequested = false;
 
 NimBLECharacteristic* statusChar = nullptr;
@@ -67,6 +71,13 @@ class WriteCallbacks : public NimBLECharacteristicCallbacks {
     } else if (uuid == NimBLEUUID(BLE_CHAR_FIELD_UUID)) {
       pendingFieldId = value;
       Serial.printf("[SETUP] field id received: %s\n", value.c_str());
+    } else if (uuid == NimBLEUUID(BLE_CHAR_MQTT_USER_UUID)) {
+      pendingMqttUser = value;
+      Serial.printf("[SETUP] mqtt user received: %s\n", value.c_str());
+    } else if (uuid == NimBLEUUID(BLE_CHAR_MQTT_PASSWORD_UUID)) {
+      pendingMqttPassword = value;
+      Serial.printf("[SETUP] mqtt password received (%u chars)\n",
+                    static_cast<unsigned>(value.length()));
     } else if (uuid == NimBLEUUID(BLE_CHAR_COMMAND_UUID)) {
       if (value == "connect") {
         connectRequested = true;
@@ -141,12 +152,20 @@ const char* testWifi(const String& ssid, const String& password) {
   return "error:wifi_timeout";
 }
 
-// Wi-Fi connected is not enough: checks that the MQTT broker is reachable.
-bool testInternet() {
-  WiFiClient client;
-  const bool reachable = client.connect(MQTT_BROKER_HOST, MQTT_BROKER_PORT, 5000);
-  client.stop();
-  return reachable;
+// Wi-Fi connected is not enough: the broker must accept this board's password.
+bool testMqtt(const String& user, const String& password) {
+  WiFiClientSecure secure;
+  secure.setInsecure();
+  PubSubClient trial(secure);
+  trial.setServer(MQTT_BROKER_HOST, MQTT_BROKER_PORT);
+  trial.setSocketTimeout(8);
+  const bool ok =
+      trial.connect(deviceId().c_str(), user.c_str(), password.c_str());
+  if (ok) {
+    trial.disconnect();
+  }
+  secure.stop();
+  return ok;
 }
 
 void handleConnectCommand() {
@@ -156,10 +175,13 @@ void handleConnectCommand() {
     std::lock_guard<std::mutex> lock(dataMutex);
     settings.wifiSsid = pendingSsid.c_str();
     settings.wifiPassword = pendingPassword.c_str();
+    settings.mqttUsername = pendingMqttUser.c_str();
+    settings.mqttPassword = pendingMqttPassword.c_str();
     fieldText = pendingFieldId;
   }
 
-  if (settings.wifiSsid.isEmpty() || fieldText.empty()) {
+  if (settings.wifiSsid.isEmpty() || fieldText.empty() ||
+      settings.mqttUsername.isEmpty() || settings.mqttPassword.isEmpty()) {
     setStatus("error:missing_data");
     return;
   }
@@ -178,9 +200,9 @@ void handleConnectCommand() {
     setLedMode(LedMode::Setup);
     return;
   }
-  if (!testInternet()) {
+  if (!testMqtt(settings.mqttUsername, settings.mqttPassword)) {
     WiFi.disconnect(true);
-    setStatus("error:no_internet");
+    setStatus("error:mqtt_rejected");
     setLedMode(LedMode::Setup);
     return;
   }
@@ -221,6 +243,11 @@ void provisioningBegin() {
   service->createCharacteristic(BLE_CHAR_PASSWORD_UUID, NIMBLE_PROPERTY::WRITE)
       ->setCallbacks(&writeCallbacks);
   service->createCharacteristic(BLE_CHAR_FIELD_UUID, NIMBLE_PROPERTY::WRITE)
+      ->setCallbacks(&writeCallbacks);
+  service->createCharacteristic(BLE_CHAR_MQTT_USER_UUID, NIMBLE_PROPERTY::WRITE)
+      ->setCallbacks(&writeCallbacks);
+  service
+      ->createCharacteristic(BLE_CHAR_MQTT_PASSWORD_UUID, NIMBLE_PROPERTY::WRITE)
       ->setCallbacks(&writeCallbacks);
   service->createCharacteristic(BLE_CHAR_COMMAND_UUID, NIMBLE_PROPERTY::WRITE)
       ->setCallbacks(&writeCallbacks);

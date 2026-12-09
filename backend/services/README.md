@@ -12,7 +12,7 @@ This directory contains the Python background service responsible for intercepti
 
 ## How it works
 
-1. **Broker Connection:** The `mqtt_subscriber.py` script connects to the public MQTT broker (`broker.hivemq.com`) on port `1883`.
+1. **Broker Connection:** The `mqtt_subscriber.py` script connects with TLS to the private broker on port `8883`, using `MQTT_USERNAME` and `MQTT_PASSWORD`. It does not use the public HiveMQ broker.
 2. **Topic Subscription:** It subscribes to the wildcard topic `agritwin/sensors/#`, allowing it to capture telemetry data concurrently from all simulated fields and devices.
 3. **Processing & Persistence:** When a JSON message is intercepted, the `on_message` callback decodes the payload and passes it directly to the `save_telemetry` database function, which inserts the live sensor data into the `telemetry` table on the Supabase cloud database (PostgreSQL).
 4. **Device Status:** After saving the data, `on_message` tells the `DeviceStatusMonitor` which board sent it (`register_message(device_id)`). The monitor runs in a background thread and updates `devices.battery_status` (see below).
@@ -55,9 +55,14 @@ The `.env` file must contain `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 | Variable | Default | Meaning |
 |---|---|---|
 | `MQTT_ENABLED` | `false` | `true` starts the subscriber together with the API |
-| `MQTT_BROKER` | `broker.hivemq.com` | MQTT broker host |
-| `MQTT_PORT` | `1883` | MQTT broker port |
+| `MQTT_BROKER` |  | Private broker host. Required |
+| `MQTT_PORT` | `8883` | TLS port |
+| `MQTT_USERNAME` |  | Backend account. Required. Not a board |
+| `MQTT_PASSWORD` |  | Password of that account. Required |
+| `MQTT_TLS_INSECURE` | `false` | `true` for the local self-signed certificate |
 | `MQTT_TOPIC` | `agritwin/sensors/#` | Topic the backend listens to |
+
+The local broker is the `mqtt` service in `docker-compose.yaml`. It listens on port 8883 and asks this API whether each username and password is allowed. A board's username is its device id. It can publish only on `agritwin/sensors/field_<id>`.
 
 Every process uses a unique client id (`AgriTwin_FastAPI_Backend_<host>_<random>`), so Render and a local backend never disconnect each other.
 
@@ -98,7 +103,7 @@ Expected output when it works:
 
 ```text
 [DEVICE-STATUS] Monitor started (offline after 15s without data, check every 5s)
-[BACKEND-SUCCESS] Connected to MQTT broker: broker.hivemq.com
+[BACKEND-SUCCESS] Connected to MQTT broker: mqtt.example.com
 [BACKEND-INFO] Subscribed and listening on topic: agritwin/sensors/#
 [DATABASE-SUCCESS] Telemetry data from esp32_sim_01 saved to Supabase!
 [DEVICE-STATUS] esp32_sim_01 -> ONLINE

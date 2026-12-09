@@ -60,10 +60,12 @@ constexpr int SOIL_RAW_WET = 998;
 constexpr int SOIL_RAW_MIN_VALID = 100;
 
 // ---------------------------------------------------------------------------
-// Backend (must match backend/services/mqtt_subscriber.py)
+// Private MQTT broker. TLS on 8883. Not the public HiveMQ broker.
+// MQTT_BROKER_HOST is a public name, the same on every board and every Wi-Fi.
+// It is not the IP of this computer. Leave mqtt.invalid until that name exists.
 // ---------------------------------------------------------------------------
-#define MQTT_BROKER_HOST "broker.hivemq.com"
-constexpr uint16_t MQTT_BROKER_PORT = 1883;
+#define MQTT_BROKER_HOST "mqtt.invalid"
+constexpr uint16_t MQTT_BROKER_PORT = 8883;
 // Final topic: agritwin/sensors/field_<field_id>
 #define MQTT_TOPIC_PREFIX "agritwin/sensors/field_"
 
@@ -87,6 +89,8 @@ constexpr uint32_t WIFI_RETRY_INTERVAL_MS = 10000;
 #define BLE_CHAR_FIELD_UUID    "422285f2-0004-4631-a335-64b1ab75567c"  // write
 #define BLE_CHAR_COMMAND_UUID  "422285f2-0005-4631-a335-64b1ab75567c"  // write
 #define BLE_CHAR_STATUS_UUID   "422285f2-0006-4631-a335-64b1ab75567c"  // read + notify
+#define BLE_CHAR_MQTT_USER_UUID "422285f2-0007-4631-a335-64b1ab75567c"  // write
+#define BLE_CHAR_MQTT_PASSWORD_UUID "422285f2-0008-4631-a335-64b1ab75567c"  // write
 
 // How long the board tries the Wi-Fi during setup, with a new attempt every
 // WIFI_ATTEMPT_MS (phone hotspots often need more than one attempt).

@@ -877,9 +877,10 @@
       "wrong_password": "Contraseña incorrecta.",
       "wifi_timeout": "El router no responde. Acerca la placa e inténtalo de nuevo.",
       "no_internet": "WiFi conectado pero sin internet.",
+      "mqtt_rejected": "El broker ha rechazado la placa. Vuelve a configurarla.",
       "session_expired": "La sesión ha caducado. Inicia sesión de nuevo e inténtalo otra vez.",
       "already_registered_elsewhere": "Esta placa ya está vinculada a otro campo.",
-      "registration_failed": "Placa conectada, pero no se ha podido guardar. Inténtalo de nuevo.",
+      "registration_failed": "No se ha podido guardar la placa. Inténtalo de nuevo.",
       "unknown": "Algo ha ido mal. Inténtalo de nuevo."
     }
   },

@@ -21,6 +21,7 @@ const GROUP_BY_CODE: Record<ProvisioningErrorCode, ErrorGroup> = {
   wifi_timeout: 'timeout',
   no_answer: 'timeout',
   no_internet: 'noInternet',
+  mqtt_rejected: 'noInternet',
   bluetooth_off: 'bluetoothOff',
   permission_denied: 'permission',
   scan_failed: 'link',

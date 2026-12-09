@@ -488,6 +488,9 @@ class Device(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("FALSE")
     )
+    # Hash of the password this board uses to publish. Null for a simulated
+    # device, which never connects to the broker. The plain password is not stored.
+    mqtt_password_hash: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

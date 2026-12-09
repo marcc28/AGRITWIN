@@ -27,6 +27,8 @@ CHAR_WIFI_PSK = "422285f2-0003-4631-a335-64b1ab75567c"  # Wi-Fi pre-shared key
 CHAR_FIELD = "422285f2-0004-4631-a335-64b1ab75567c"
 CHAR_COMMAND = "422285f2-0005-4631-a335-64b1ab75567c"
 CHAR_STATUS = "422285f2-0006-4631-a335-64b1ab75567c"
+CHAR_MQTT_USER = "422285f2-0007-4631-a335-64b1ab75567c"
+CHAR_MQTT_PASSWORD = "422285f2-0008-4631-a335-64b1ab75567c"
 
 FINAL_STATUSES = ("connected", "error:")
 
@@ -37,6 +39,7 @@ ERROR_HELP = {
     "error:wrong_password": "Wrong Wi-Fi password.",
     "error:wifi_timeout": "Wi-Fi did not answer in time. Retry closer to the router.",
     "error:no_internet": "Wi-Fi OK but the MQTT broker is not reachable (no Internet?).",
+    "error:mqtt_rejected": "The broker rejected the username or password.",
 }
 
 
@@ -57,7 +60,14 @@ async def find_board(scan_seconds: float):
     return devices[0]
 
 
-async def provision(ssid: str, password: str, field_id: int, scan_timeout: float) -> int:
+async def provision(
+    ssid: str,
+    password: str,
+    field_id: int,
+    mqtt_user: str,
+    mqtt_password: str,
+    scan_timeout: float,
+) -> int:
     board = await find_board(scan_timeout)
     if board is None:
         print("[ERROR] No board found. Is the blue LED blinking slowly (setup mode)?")
@@ -80,6 +90,10 @@ async def provision(ssid: str, password: str, field_id: int, scan_timeout: float
         await client.write_gatt_char(CHAR_SSID, ssid.encode("utf-8"), response=True)
         await client.write_gatt_char(CHAR_WIFI_PSK, password.encode("utf-8"), response=True)
         await client.write_gatt_char(CHAR_FIELD, str(field_id).encode("utf-8"), response=True)
+        await client.write_gatt_char(CHAR_MQTT_USER, mqtt_user.encode("utf-8"), response=True)
+        await client.write_gatt_char(
+            CHAR_MQTT_PASSWORD, mqtt_password.encode("utf-8"), response=True
+        )
         await client.write_gatt_char(CHAR_COMMAND, b"connect", response=True)
         print("[BLE] settings sent, waiting for the board to test the Wi-Fi ...")
 
@@ -104,9 +118,20 @@ def main() -> int:
     parser.add_argument("--ssid", required=True, help="Wi-Fi network name (2.4 GHz)")
     parser.add_argument("--password", default="", help="Wi-Fi password")
     parser.add_argument("--field", type=int, required=True, help="field id in the backend")
+    parser.add_argument("--mqtt-user", required=True, help="MQTT username, the device id")
+    parser.add_argument("--mqtt-password", required=True, help="MQTT password from the backend")
     parser.add_argument("--scan-timeout", type=float, default=8.0)
     args = parser.parse_args()
-    return asyncio.run(provision(args.ssid, args.password, args.field, args.scan_timeout))
+    return asyncio.run(
+        provision(
+            args.ssid,
+            args.password,
+            args.field,
+            args.mqtt_user,
+            args.mqtt_password,
+            args.scan_timeout,
+        )
+    )
 
 
 if __name__ == "__main__":

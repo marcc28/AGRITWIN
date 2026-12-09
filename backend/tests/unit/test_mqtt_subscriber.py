@@ -167,8 +167,16 @@ def test_subscriber_on_message_registers_device(monkeypatch):
     mock_monitor.register_message.assert_not_called()
 
 
+def _private_broker(monkeypatch):
+    monkeypatch.setenv("MQTT_BROKER", "mqtt.example.com")
+    monkeypatch.setenv("MQTT_PORT", "8883")
+    monkeypatch.setenv("MQTT_USERNAME", "agritwin-backend")
+    monkeypatch.setenv("MQTT_PASSWORD", "backend-secret")
+
+
 def test_start_mqtt_listener(monkeypatch):
     """Verify MQTT subscriber client initialization, device monitor start and loop_forever."""
+    _private_broker(monkeypatch)
     mock_mqtt_client_cls = MagicMock()
     monkeypatch.setattr(mqtt_subscriber.mqtt, "Client", mock_mqtt_client_cls)
     mock_monitor_cls = MagicMock()
@@ -180,9 +188,9 @@ def test_start_mqtt_listener(monkeypatch):
     assert mock_mqtt_client_cls.call_args.kwargs["userdata"] is mock_monitor_cls.return_value
 
     client_instance = mock_mqtt_client_cls.return_value
-    client_instance.connect.assert_called_once_with(
-        mqtt_subscriber.MQTT_BROKER, mqtt_subscriber.MQTT_PORT, 60
-    )
+    client_instance.tls_set.assert_called_once()
+    client_instance.username_pw_set.assert_called_once_with("agritwin-backend", "backend-secret")
+    client_instance.connect.assert_called_once_with("mqtt.example.com", 8883, 60)
     client_instance.loop_forever.assert_called_once()
 
 
@@ -268,8 +276,23 @@ def _mock_client_and_monitor(monkeypatch):
     return mock_mqtt_client_cls, mock_monitor_cls
 
 
+def test_background_service_does_not_start_without_a_broker(monkeypatch):
+    """Missing broker settings must not open a connection, and never the public broker."""
+    monkeypatch.delenv("MQTT_BROKER", raising=False)
+    monkeypatch.delenv("MQTT_USERNAME", raising=False)
+    monkeypatch.delenv("MQTT_PASSWORD", raising=False)
+    mock_mqtt_client_cls, _mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
+
+    service = mqtt_subscriber.MqttBackgroundService()
+    service.start()
+
+    mock_mqtt_client_cls.assert_not_called()
+    assert service.is_running is False
+
+
 def test_background_service_start_and_stop(monkeypatch):
     """The background service connects without blocking and stops both threads."""
+    _private_broker(monkeypatch)
     mock_mqtt_client_cls, mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
     client_instance = mock_mqtt_client_cls.return_value
     monitor_instance = mock_monitor_cls.return_value
@@ -282,9 +305,9 @@ def test_background_service_start_and_stop(monkeypatch):
 
     monitor_instance.start.assert_called_once()
     assert mock_mqtt_client_cls.call_args.kwargs["userdata"] is monitor_instance
-    client_instance.connect_async.assert_called_once_with(
-        mqtt_subscriber.MQTT_BROKER, mqtt_subscriber.MQTT_PORT, 60
-    )
+    client_instance.tls_set.assert_called_once()
+    client_instance.username_pw_set.assert_called_once_with("agritwin-backend", "backend-secret")
+    client_instance.connect_async.assert_called_once_with("mqtt.example.com", 8883, 60)
     client_instance.loop_start.assert_called_once()
     client_instance.connect.assert_not_called()
     client_instance.loop_forever.assert_not_called()
@@ -312,6 +335,7 @@ def test_background_service_stop_without_start():
 
 def test_background_service_stop_survives_client_error(monkeypatch):
     """An error while disconnecting still stops the device monitor."""
+    _private_broker(monkeypatch)
     mock_mqtt_client_cls, mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
     mock_mqtt_client_cls.return_value.disconnect.side_effect = RuntimeError("socket closed")
 

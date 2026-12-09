@@ -362,6 +362,11 @@ export type DevicePayload = {
   serial_number: string;
 };
 
+export type DeviceMqttCredentials = {
+  mqtt_username: string;
+  mqtt_password: string;
+};
+
 export type FieldDetail = Field & {
   devices: FieldDevice[];
 };
@@ -502,10 +507,38 @@ export async function deleteDevice(
   invalidateField(fieldId);
 }
 
+export async function renewDeviceMqttPassword(
+  fieldId: number,
+  deviceId: string,
+): Promise<DeviceMqttCredentials> {
+  const auth = await getAuth();
+
+  if (!auth?.token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/fields/${fieldId}/devices/${encodeURIComponent(deviceId)}/mqtt-password`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${auth.token}`,
+      },
+    },
+  );
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(errorDetail(data, 'No s’ha pogut enllaçar el dispositiu'));
+  }
+
+  return data as DeviceMqttCredentials;
+}
+
 export async function createDevice(
   fieldId: number,
   payload: DevicePayload,
-): Promise<FieldDevice> {
+): Promise<FieldDevice & DeviceMqttCredentials> {
   const auth = await getAuth();
 
   if (!auth?.token) {
@@ -531,7 +564,7 @@ export async function createDevice(
   }
 
   invalidateField(fieldId);
-  return data as FieldDevice;
+  return data as FieldDevice & DeviceMqttCredentials;
 }
 
 export async function createField(payload: FieldPayload): Promise<Field> {

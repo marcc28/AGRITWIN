@@ -21,6 +21,7 @@ from api.v1 import (
     forgot_password,
     google_auth,
     legal,
+    mqtt_auth,
     payments,
     product_manager,
     social_auth,
@@ -114,6 +115,7 @@ app.include_router(
 app.include_router(crops_field.router, prefix="/api/v1/crops")
 app.include_router(crops.router, prefix="/api/v1")
 app.include_router(forgot_password.router, prefix="/api/v1")
+app.include_router(mqtt_auth.router, prefix="/api/v1")
 app.include_router(health_router)
 
 

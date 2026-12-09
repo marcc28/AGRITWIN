@@ -92,6 +92,7 @@ export function useBleProvisioning(fieldId: number) {
   const failedStage = useRef<FailedStage | null>(null);
   const boardRef = useRef<BleBoard | null>(null);
   const infoRef = useRef<BoardInfo | null>(null);
+  const wifiRef = useRef<{ ssid: string; password: string } | null>(null);
   const finished = useRef(false);
   // Id of the scan whose results may still change the screen. The user can
   // tap a board before the scan ends: the scan keeps running until its
@@ -184,29 +185,25 @@ export function useBleProvisioning(fieldId: number) {
     [fail, update],
   );
 
-  /** Saves the board in the backend (also used to retry only this part). */
-  const register = useCallback(async () => {
-    const info = infoRef.current;
-    if (!info) {
-      fail('scan', toProvisioningError(null, 'connection_failed'));
-      return;
-    }
-    update({ ...CLEAR_ERROR, step: 'registering' });
-    try {
-      const registration = await registerBoard(fieldId, info);
-      finished.current = true;
-      update({ step: 'success', registration });
-    } catch (error) {
-      fail('register', error);
-    }
-  }, [fail, fieldId, update]);
-
   /** Screen 4 → 5: the `onConnect(ssid, password)` of the Wi-Fi form. */
   const submitWifi = useCallback(
     async (ssid: string, password: string) => {
+      wifiRef.current = { ssid, password };
       const board = boardRef.current;
+      const info = infoRef.current;
       const manager = getBleManager();
-      update({ ...CLEAR_ERROR, step: 'provisioning', boardStatus: null });
+      update({ ...CLEAR_ERROR, step: 'registering', boardStatus: null });
+      let prepared;
+      try {
+        if (!info) {
+          throw toProvisioningError(null, 'connection_failed');
+        }
+        prepared = await registerBoard(fieldId, info);
+      } catch (error) {
+        fail('register', error);
+        return;
+      }
+      update({ step: 'provisioning', boardStatus: null });
       try {
         if (!board) {
           throw toProvisioningError(null, 'connection_failed');
@@ -218,7 +215,13 @@ export function useBleProvisioning(fieldId: number) {
         await sendWifiSettings(
           manager,
           board.id,
-          { ssid, password, fieldId },
+          {
+            ssid,
+            password,
+            fieldId,
+            mqttUsername: prepared.mqttUsername,
+            mqttPassword: prepared.mqttPassword,
+          },
           { onStatus: (status) => update({ boardStatus: status }) },
         );
       } catch (error) {
@@ -227,9 +230,10 @@ export function useBleProvisioning(fieldId: number) {
       }
       // The board saves the settings and reboots: close our side too.
       await disconnectBoard(manager, board.id);
-      await register();
+      finished.current = true;
+      update({ step: 'success', registration: prepared.status });
     },
-    [fail, fieldId, register, update],
+    [fail, fieldId, update],
   );
 
   /** Screen 7: "Retry" goes back to the part that failed. */
@@ -238,13 +242,19 @@ export function useBleProvisioning(fieldId: number) {
       case 'wifi':
         update({ ...CLEAR_ERROR, step: 'wifiForm', boardStatus: null });
         return;
-      case 'register':
-        await register();
+      case 'register': {
+        const wifi = wifiRef.current;
+        if (!wifi) {
+          await startScan();
+          return;
+        }
+        await submitWifi(wifi.ssid, wifi.password);
         return;
+      }
       default:
         await startScan();
     }
-  }, [register, startScan, update]);
+  }, [startScan, submitWifi, update]);
 
   /** Starts again from scratch (e.g. "Add another device"). */
   const reset = useCallback(async () => {

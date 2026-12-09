@@ -397,7 +397,7 @@ In the Serial Monitor, after the reboot:
 [BOOT] normal mode, field 1
 [WIFI] connecting to "WiFiName"
 [WIFI] connected, IP 192.168.1.23
-[MQTT] connecting to broker.hivemq.com:1883 ...
+[MQTT] connecting to mqtt.example.com:8883 ...
 [MQTT] connected, publishing on agritwin/sensors/field_1
 [SENSORS] air 21.4 | hum 55.2 | soil 43.0 (raw 2269) | light 312
 [MQTT] -> {"device_id":"esp32_A1B2C3D4E5F6","timestamp":"2026-11-04T15:20:00Z",...}
@@ -429,7 +429,7 @@ script again. The `[WIFI] disconnected, reason …` lines tell why (section 10).
 
 ```bash
 brew install mosquitto
-mosquitto_sub -h broker.hivemq.com -t "agritwin/sensors/#" -v
+mosquitto_sub -h mqtt.example.com -p 8883 --insecure -t "agritwin/sensors/#" -v -u agritwin-backend -P "the-password"
 ```
 
 ---
@@ -510,7 +510,7 @@ After every change increase `FIRMWARE_VERSION` in `config.h` and upload again.
 | `error:wifi_not_found` | 5 GHz network, wrong name or too far | use the 2.4 GHz network, check the exact name, move the board closer |
 | `error:wifi_not_found` with an **iPhone hotspot** | "Maximize Compatibility" is off, so the hotspot uses 5 GHz | iPhone: **Settings → Personal Hotspot → Maximize Compatibility ON**, switch "Allow Others to Join" off and on, keep that screen open while the board connects |
 | The board finds the hotspot only sometimes | phone hotspots hide themselves when the phone is locked or nobody is connected | keep the hotspot screen open; for demos prefer a router or an Android hotspot set to 2.4 GHz |
-| `error:no_internet` | the Wi-Fi blocks port 1883 (university/company networks) | try the phone hotspot |
+| `error:mqtt_rejected` | the broker refused the board's username or password | set the board up again from the app |
 | Data sent but `[DATABASE-ERROR]` in the subscriber | board not registered in `devices` | register it from the app (7.1, point 2) |
 | University networks (e.g. eduroam) | they need a personal username and password (WPA2-Enterprise) | not supported: use a router or a phone hotspot |
 

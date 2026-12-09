@@ -877,9 +877,10 @@
       "wrong_password": "Password errata.",
       "wifi_timeout": "Il router non risponde. Avvicina la scheda e riprova.",
       "no_internet": "Wi-Fi collegato ma senza internet.",
+      "mqtt_rejected": "Il broker ha rifiutato la scheda. Configurala di nuovo.",
       "session_expired": "Sessione scaduta. Accedi di nuovo e riprova.",
       "already_registered_elsewhere": "Questa scheda è già collegata a un altro campo.",
-      "registration_failed": "Scheda collegata, ma non è stato possibile salvarla. Riprova.",
+      "registration_failed": "Non è stato possibile salvare la scheda. Riprova.",
       "unknown": "Qualcosa è andato storto. Riprova."
     }
   },
