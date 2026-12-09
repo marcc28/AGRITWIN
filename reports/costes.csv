@@ -63,7 +63,7 @@ SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0
 SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
-SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,0,0%,75,0,0,75,,,,,,,,
+SPRINT 3,"Security of the API, the broker and the code",5,,0,0%,75,0,0,75,,,,,,,,
 SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
