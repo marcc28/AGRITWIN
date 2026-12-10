@@ -112,6 +112,9 @@ class ProviderService:
                 description=data.description,
                 phone=data.phone,
                 address=data.address,
+                postal_code=data.postal_code,
+                city=data.city,
+                province=data.province,
             )
             self._db.add(provider)
 

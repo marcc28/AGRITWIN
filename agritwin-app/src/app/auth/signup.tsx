@@ -27,6 +27,10 @@ import SocialLoginButtons from '@/components/SocialLoginButtons';
 import { setAuth } from '@/services/auth';
 import { keepLanguageInNewAccount } from '@/services/language';
 import { routeAfterAuth } from '@/services/routeAfterAuth';
+import {
+  clearProviderSignupDraft,
+  setProviderSignupDraft,
+} from '@/services/providerSignupDraft';
 
 export default function SignupScreen() {
   const { t } = useTranslation();
@@ -39,6 +43,7 @@ export default function SignupScreen() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [legalAccepted, setLegalAccepted] = useState(false);
+  const [providerSelected, setProviderSelected] = useState(false);
 
   // -----------------------------
   // Legal document modal
@@ -131,6 +136,21 @@ export default function SignupScreen() {
       return;
     }
 
+    if (providerSelected) {
+      setProviderSignupDraft({
+        username: trimmedUsername,
+        email: trimmedEmail,
+        password: trimmedPassword,
+        passwordConf: trimmedPasswordConf,
+        privacyAccepted: true,
+        securityAccepted: true,
+      });
+      router.push('/auth/provider_signup');
+      return;
+    }
+
+    clearProviderSignupDraft();
+
     try {
       setLoading(true);
 
@@ -214,17 +234,6 @@ export default function SignupScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.container}>
-        <Pressable
-          testID="provider-login-link"
-          style={styles.providerLink}
-          onPress={() => router.replace('/auth/provider_signup')}
-          disabled={loading}
-        >
-          <Text style={styles.providerLinkText}>
-            {t('signup.createProviderAccount')}
-          </Text>
-        </Pressable>
-
         {/* Títol */}
         <Text style={styles.heading}>AgriTwin</Text>
 
@@ -348,6 +357,34 @@ export default function SignupScreen() {
             </Text>
           </View>
         </View>
+        <View style={styles.providerContainer}>
+          <View style={styles.checkboxRow}>
+            <Pressable
+              testID="provider-account-checkbox"
+              onPress={() => setProviderSelected((current) => !current)}
+              disabled={loading}
+              accessibilityRole="checkbox"
+              accessibilityLabel={t('signup.createProviderAccount')}
+              accessibilityState={{
+                checked: providerSelected,
+                disabled: loading,
+              }}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  providerSelected && styles.checkboxChecked,
+                ]}
+              >
+                {providerSelected && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+            </Pressable>
+            <Text style={styles.legalText}>
+              {t('signup.createProviderAccount')}
+            </Text>
+          </View>
+        </View>
+
         {/* Botó principal Sign Up */}
         <View style={styles.buttonsContainer}>
           <Pressable
@@ -378,6 +415,17 @@ export default function SignupScreen() {
         {/* Enllaç per iniciar sessió */}
 
         <View style={styles.signUpTextContainer}>
+          <Pressable
+            testID="provider-login-link"
+            onPress={() => router.replace('/auth/provider_signup')}
+            disabled={loading}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signUpLinkText}>
+              {t('signup.createProviderAccount')}
+            </Text>
+          </Pressable>
+
           <Text style={styles.signUpNormalText}>
             {t('signup.alreadyHaveAccount')}
           </Text>

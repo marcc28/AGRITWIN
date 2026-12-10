@@ -12,6 +12,11 @@ const payload: ProviderSignupPayload = {
   privacy_terms_accepted: true,
   security_terms_accepted: true,
   tax_id: ' 12345678-l ',
+  phone: '123456789',
+  address: 'Carrer Major 1',
+  postal_code: '08001',
+  province: 'Barcelona',
+  city: null,
 };
 
 describe('signupProvider API', () => {

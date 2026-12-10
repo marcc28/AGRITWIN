@@ -148,9 +148,33 @@
   "providerSignup": {
     "title": "Provider registration",
     "intro": "Create your account to start offering your products on AgriTwin.",
+    "backToAccount": "Back to account details",
+    "steps": {
+      "account": {
+        "title": "Account details",
+        "hint": "Enter the details you will use to access AgriTwin."
+      },
+      "provider": {
+        "title": "Provider details",
+        "hint": "Add your business tax and company information."
+      },
+      "contact": {
+        "title": "Contact details",
+        "hint": "Add your business phone number and address."
+      },
+      "accountType": {
+        "title": "Account type",
+        "hint": "Choose whether you want to offer products only or also shop on AgriTwin."
+      },
+      "legal": {
+        "title": "Legal terms",
+        "hint": "Review and accept the documents to complete registration."
+      }
+    },
     "sections": {
       "account": "Account details",
-      "provider": "Provider details"
+      "provider": "Provider details",
+      "contact": "Contact details"
     },
     "fields": {
       "username": "Username *",
@@ -161,8 +185,11 @@
       "taxId": "DNI / NIE / tax ID *",
       "businessName": "Business or farm name",
       "description": "Business description",
-      "phone": "Phone",
-      "address": "Address"
+      "phone": "Phone *",
+      "address": "Address *",
+      "postalCode": "Postal code *",
+      "city": "City",
+      "province": "Province *"
     },
     "legal": {
       "sectionTitle": "Legal documents",
@@ -203,7 +230,7 @@
       "passwordMinLength": "The password must contain at least 8 characters.",
       "invalidEmail": "Enter a valid email address.",
       "legalRequired": "You must accept the privacy and security policies.",
-      "phoneLength": "The phone number must contain exactly 9 digits.",
+      "phoneLength": "The phone number must contain 9 to 14 digits.",
       "taxIdInvalid": "The DNI, NIE or tax ID is not valid.",
       "emailTaken": "This email is already registered.",
       "usernameTaken": "This username is already registered.",

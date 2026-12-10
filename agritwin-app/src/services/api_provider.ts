@@ -15,8 +15,11 @@ export type ProviderSignupPayload = {
   tax_id: string;
   business_name?: string | null;
   description?: string | null;
-  phone?: string | null;
-  address?: string | null;
+  phone: string;
+  address: string;
+  postal_code: string;
+  city?: string | null;
+  province: string;
 };
 
 export type ProviderSignupResponse = {
@@ -26,6 +29,9 @@ export type ProviderSignupResponse = {
   description: string | null;
   phone: string | null;
   address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  province: string | null;
   created_at: string;
 };
 
@@ -43,6 +49,11 @@ export async function signupProvider(
       username: payload.username.trim(),
       email: payload.email.trim().toLowerCase(),
       tax_id: payload.tax_id.trim().toUpperCase().replace(/[\s-]/g, ''),
+      phone: payload.phone.trim(),
+      address: payload.address.trim(),
+      postal_code: payload.postal_code.trim(),
+      city: payload.city?.trim() || null,
+      province: payload.province.trim(),
     }),
   });
 
