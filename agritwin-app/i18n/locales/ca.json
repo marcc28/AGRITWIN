@@ -150,21 +150,47 @@
   "providerSignup": {
     "title": "Registre de proveïdor",
     "intro": "Crea el teu compte per començar a oferir els teus productes a AgriTwin.",
+    "backToAccount": "Torna a les dades del compte",
+    "steps": {
+      "account": {
+        "title": "Dades del compte",
+        "hint": "Introdueix les dades per crear el teu accés a AgriTwin."
+      },
+      "provider": {
+        "title": "Dades del proveïdor",
+        "hint": "Afegeix la informació fiscal i empresarial del teu negoci."
+      },
+      "contact": {
+        "title": "Dades de contacte",
+        "hint": "Afegeix el telèfon i l’adreça del teu negoci."
+      },
+      "accountType": {
+        "title": "Tipus de compte",
+        "hint": "Tria si només vols oferir productes o també comprar a AgriTwin."
+      },
+      "legal": {
+        "title": "Condicions legals",
+        "hint": "Revisa i accepta els documents per acabar el registre."
+      }
+    },
     "sections": {
       "account": "Dades del compte",
-      "provider": "Dades del proveïdor"
+      "provider": "Dades del proveïdor",
+      "contact": "Dades de contacte"
     },
     "fields": {
       "username": "Nom d'usuari *",
       "email": "Correu electrònic *",
       "password": "Contrasenya *",
       "passwordConfirmation": "Confirma la contrasenya *",
-      "taxIdHint": "DNI, NIE o NIF de l'empresa",
       "taxId": "DNI / NIE / NIF *",
       "businessName": "Nom de l'empresa o explotació",
       "description": "Descripció de l'activitat",
-      "phone": "Telèfon",
-      "address": "Adreça"
+      "phone": "Telèfon *",
+      "address": "Adreça *",
+      "postalCode": "Codi postal *",
+      "city": "Ciutat",
+      "province": "Província *"
     },
     "legal": {
       "sectionTitle": "Documents legals",
@@ -205,7 +231,7 @@
       "passwordMinLength": "La contrasenya ha de tenir almenys 8 caràcters.",
       "invalidEmail": "Introdueix una adreça electrònica vàlida.",
       "legalRequired": "Has d'acceptar la política de privacitat i la política de seguretat.",
-      "phoneLength": "El telèfon ha de tenir exactament 9 dígits.",
+      "phoneLength": "El telèfon ha de tenir entre 9 i 14 dígits.",
       "taxIdInvalid": "El DNI, NIE o NIF no és vàlid.",
       "emailTaken": "Aquest correu electrònic ja està registrat.",
       "usernameTaken": "Aquest nom d'usuari ja està registrat.",

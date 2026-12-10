@@ -148,9 +148,33 @@
   "providerSignup": {
     "title": "Registro de proveedor",
     "intro": "Crea tu cuenta para empezar a ofrecer tus productos en AgriTwin.",
+    "backToAccount": "Volver a los datos de la cuenta",
+    "steps": {
+      "account": {
+        "title": "Datos de la cuenta",
+        "hint": "Introduce los datos para crear tu acceso a AgriTwin."
+      },
+      "provider": {
+        "title": "Datos del proveedor",
+        "hint": "Añade la información fiscal y empresarial de tu negocio."
+      },
+      "contact": {
+        "title": "Datos de contacto",
+        "hint": "Añade el teléfono y la dirección de tu negocio."
+      },
+      "accountType": {
+        "title": "Tipo de cuenta",
+        "hint": "Elige si solo quieres ofrecer productos o también comprar en AgriTwin."
+      },
+      "legal": {
+        "title": "Condiciones legales",
+        "hint": "Revisa y acepta los documentos para terminar el registro."
+      }
+    },
     "sections": {
       "account": "Datos de la cuenta",
-      "provider": "Datos del proveedor"
+      "provider": "Datos del proveedor",
+      "contact": "Datos de contacto"
     },
     "fields": {
       "username": "Nombre de usuario *",
@@ -161,8 +185,11 @@
       "taxId": "DNI / NIE / NIF *",
       "businessName": "Nombre de la empresa o explotación",
       "description": "Descripción de la actividad",
-      "phone": "Teléfono",
-      "address": "Dirección"
+      "phone": "Teléfono *",
+      "address": "Dirección *",
+      "postalCode": "Código postal *",
+      "city": "Ciudad",
+      "province": "Provincia *"
     },
     "legal": {
       "sectionTitle": "Documentos legales",
@@ -203,7 +230,7 @@
       "passwordMinLength": "La contraseña debe tener al menos 8 caracteres.",
       "invalidEmail": "Introduce una dirección de correo electrónico válida.",
       "legalRequired": "Debes aceptar la política de privacidad y la política de seguridad.",
-      "phoneLength": "El teléfono debe tener exactamente 9 dígitos.",
+      "phoneLength": "El teléfono debe tener entre 9 y 14 dígitos.",
       "taxIdInvalid": "El DNI, NIE o NIF no es válido.",
       "emailTaken": "Este correo electrónico ya está registrado.",
       "usernameTaken": "Este nombre de usuario ya está registrado.",

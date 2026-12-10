@@ -7,7 +7,6 @@ CHECK (
     account_type IN ('client', 'provider', 'client_provider')
 );
 
--- 6. Crear la taula providers
 CREATE TABLE providers (
     user_id UUID PRIMARY KEY,
 
@@ -15,8 +14,11 @@ CREATE TABLE providers (
 
     business_name VARCHAR(255),
     description TEXT,
-    phone VARCHAR(30),
-    address TEXT,
+    phone VARCHAR(30) NOT NULL,
+    address TEXT NOT NULL,
+    postal_code VARCHAR(10) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    province VARCHAR(100) NOT NULL,
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -24,6 +26,7 @@ CREATE TABLE providers (
         FOREIGN KEY (user_id)
         REFERENCES public.users(id)
         ON DELETE CASCADE
+
 );
 
 DROP TABLE IF EXISTS public.product_managers;

@@ -17,6 +17,10 @@ import {
 import { setAuth } from '../../../src/services/auth';
 import { keepLanguageInNewAccount } from '../../../src/services/language';
 import { routeAfterAuth } from '../../../src/services/routeAfterAuth';
+import {
+  clearProviderSignupDraft,
+  getProviderSignupDraft,
+} from '../../../src/services/providerSignupDraft';
 
 import SignupScreen from '../../../src/app/auth/signup';
 
@@ -133,6 +137,7 @@ const fillValidSignupForm = () => {
 describe('SignupScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearProviderSignupDraft();
     mockedLogin.mockResolvedValue({
       access_token: 'signup-access',
       refresh_token: 'signup-refresh',
@@ -384,10 +389,54 @@ describe('SignupScreen', () => {
       expect(mockedRouterPush).toHaveBeenCalledWith('/auth/login');
     });
 
-    it('opens the provider registration screen', () => {
+    it('toggles the provider account selection', () => {
+      render(<SignupScreen />);
+      fireEvent.press(screen.getByTestId('provider-account-checkbox'));
+      expect(
+        screen.getByTestId('provider-account-checkbox').props
+          .accessibilityState,
+      ).toMatchObject({ checked: true });
+    });
+
+    it('keeps the direct provider registration link working', () => {
       render(<SignupScreen />);
       fireEvent.press(screen.getByTestId('provider-login-link'));
       expect(mockedRouterReplace).toHaveBeenCalledWith('/auth/provider_signup');
+    });
+
+    it('sends provider selections to the provider form with the first-step data', async () => {
+      render(<SignupScreen />);
+      fillValidSignupForm();
+      acceptBothPolicies();
+      fireEvent.press(screen.getByTestId('provider-account-checkbox'));
+      fireEvent.press(screen.getByTestId('signup-button'));
+
+      await waitFor(() =>
+        expect(mockedRouterPush).toHaveBeenCalledWith('/auth/provider_signup'),
+      );
+      expect(mockedSignup).not.toHaveBeenCalled();
+      expect(getProviderSignupDraft()).toEqual({
+        username: 'testuser',
+        email: 'test@example.com',
+        password: 'Password123',
+        passwordConf: 'Password123',
+        privacyAccepted: true,
+        securityAccepted: true,
+      });
+    });
+
+    it('keeps client registration on the normal signup endpoint', async () => {
+      mockedSignup.mockResolvedValue({} as never);
+      render(<SignupScreen />);
+      fillValidSignupForm();
+      acceptBothPolicies();
+      fireEvent.press(screen.getByTestId('signup-button'));
+
+      await waitFor(() => expect(mockedSignup).toHaveBeenCalledTimes(1));
+      expect(mockedRouterPush).not.toHaveBeenCalledWith(
+        '/auth/provider_signup',
+      );
+      expect(getProviderSignupDraft()).toBeNull();
     });
   });
 

@@ -148,6 +148,8 @@ export const styles = StyleSheet.create({
 
   legalContainer: {
     marginTop: 10,
+  },
+  providerContainer: {
     marginBottom: 20,
   },
 
