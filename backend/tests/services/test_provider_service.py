@@ -25,6 +25,8 @@ def provider_data():
         description="Test description",
         phone="123456789",
         address="Test address",
+        postal_code="08001",
+        province="Barcelona",
     )
 
 

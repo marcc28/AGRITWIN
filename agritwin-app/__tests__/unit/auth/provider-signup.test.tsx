@@ -91,7 +91,11 @@ const mockedRouteAfterAuth = routeAfterAuth as jest.MockedFunction<
   typeof routeAfterAuth
 >;
 
-const fillForm = () => {
+const goToNextStep = () => {
+  fireEvent.press(screen.getByText('settings.fieldForm.next'));
+};
+
+const fillAccountStep = () => {
   fireEvent.changeText(
     screen.getByTestId('provider-username-input'),
     '  proveidor_test  ',
@@ -108,6 +112,11 @@ const fillForm = () => {
     screen.getByTestId('provider-password-confirm-input'),
     'Test123456!',
   );
+  fireEvent.press(screen.getByTestId('legal-checkbox'));
+  goToNextStep();
+};
+
+const fillProviderStep = () => {
   fireEvent.changeText(
     screen.getByTestId('provider-tax-id-input'),
     ' 12345678-l ',
@@ -120,12 +129,28 @@ const fillForm = () => {
     screen.getByTestId('provider-description-input'),
     ' Fruita i verdura ',
   );
-  fireEvent.changeText(screen.getByTestId('provider-phone-input'), '600123456');
+  goToNextStep();
+};
+
+const fillContactStep = (phone = '600123456') => {
+  fireEvent.changeText(screen.getByTestId('provider-phone-input'), phone);
   fireEvent.changeText(
     screen.getByTestId('provider-address-input'),
     ' Tàrrega, Lleida ',
   );
-  fireEvent.press(screen.getByTestId('legal-checkbox'));
+  fireEvent.changeText(
+    screen.getByTestId('provider-postal-code-input'),
+    '25300',
+  );
+  fireEvent.changeText(screen.getByTestId('provider-city-input'), 'Tàrrega');
+  fireEvent.changeText(screen.getByTestId('provider-province-input'), 'Lleida');
+};
+
+const fillForm = (phone = '600123456') => {
+  fillAccountStep();
+  fillProviderStep();
+  fillContactStep(phone);
+  goToNextStep();
 };
 
 describe('ProviderSignupScreen', () => {
@@ -143,20 +168,20 @@ describe('ProviderSignupScreen', () => {
     mockedRouteAfterAuth.mockResolvedValue(undefined);
   });
 
-  it('renders the provider registration fields and navigation', () => {
+  it('renders the account step and returns to the initial signup form', () => {
     render(<ProviderSignupScreen />);
 
     expect(screen.getByTestId('provider-username-input')).toBeTruthy();
-    expect(screen.getByTestId('provider-tax-id-input')).toBeTruthy();
-    expect(screen.getByTestId('provider-phone-input')).toBeTruthy();
-    expect(screen.getByTestId('provider-signup-button')).toBeTruthy();
+    expect(screen.queryByTestId('provider-tax-id-input')).toBeNull();
+    expect(screen.getByText('settings.fieldForm.next')).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId('provider-back-to-login'));
-    expect(router.replace).toHaveBeenCalledWith('/auth/login');
+    fireEvent.press(screen.getByTestId('provider-back-to-signup'));
+    expect(router.replace).toHaveBeenCalledWith('/auth/signup');
   });
 
   it('shows account type information for provider and client-provider roles', () => {
     render(<ProviderSignupScreen />);
+    fillForm();
 
     fireEvent.press(screen.getByTestId('provider-account-type-info'));
     expect(screen.getByTestId('provider-account-type-popover')).toBeTruthy();
@@ -172,6 +197,7 @@ describe('ProviderSignupScreen', () => {
 
   it('opens the account information popover on hover and on touch', () => {
     render(<ProviderSignupScreen />);
+    fillForm();
     const infoButton = screen.getByTestId('provider-account-type-info');
 
     fireEvent(infoButton, 'hoverIn');
@@ -185,12 +211,10 @@ describe('ProviderSignupScreen', () => {
 
   it('validates the phone length before calling the registration API', async () => {
     render(<ProviderSignupScreen />);
-    fillForm();
-    fireEvent.changeText(
-      screen.getByTestId('provider-phone-input'),
-      '60012345',
-    );
-    fireEvent.press(screen.getByTestId('provider-signup-button'));
+    fillAccountStep();
+    fillProviderStep();
+    fillContactStep('60012345');
+    goToNextStep();
 
     expect(
       await screen.findByText('providerSignup.errors.phoneLength'),
@@ -217,6 +241,9 @@ describe('ProviderSignupScreen', () => {
         description: 'Fruita i verdura',
         phone: '600123456',
         address: 'Tàrrega, Lleida',
+        postal_code: '25300',
+        city: 'Tàrrega',
+        province: 'Lleida',
       }),
     );
     expect(mockedLogin).toHaveBeenCalledWith('proveidor_test', 'Test123456!');
@@ -243,16 +270,31 @@ describe('ProviderSignupScreen', () => {
 
     expect(screen.queryByTestId('provider-username-input')).toBeNull();
     expect(screen.queryByTestId('provider-email-input')).toBeNull();
-    expect(screen.queryByTestId('also-client-checkbox')).toBeNull();
     fireEvent.press(screen.getByTestId('provider-back-to-signup'));
     expect(router.back).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByTestId('legal-checkbox').props.accessibilityState.checked,
-    ).toBe(true);
     fireEvent.changeText(
       screen.getByTestId('provider-tax-id-input'),
       '12345678L',
     );
+    goToNextStep();
+    fireEvent.changeText(
+      screen.getByTestId('provider-phone-input'),
+      '600123456',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('provider-address-input'),
+      'Test address',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('provider-postal-code-input'),
+      '08001',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('provider-province-input'),
+      'Barcelona',
+    );
+    goToNextStep();
+    expect(screen.getByTestId('also-client-checkbox')).toBeTruthy();
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
     await waitFor(() =>
@@ -271,8 +313,8 @@ describe('ProviderSignupScreen', () => {
 
   it('registers the combined client and provider account when selected', async () => {
     render(<ProviderSignupScreen />);
-    fireEvent.press(screen.getByTestId('also-client-checkbox'));
     fillForm();
+    fireEvent.press(screen.getByTestId('also-client-checkbox'));
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
     await waitFor(() =>

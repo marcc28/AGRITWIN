@@ -415,6 +415,17 @@ export default function SignupScreen() {
         {/* Enllaç per iniciar sessió */}
 
         <View style={styles.signUpTextContainer}>
+          <Pressable
+            testID="provider-login-link"
+            onPress={() => router.replace('/auth/provider_signup')}
+            disabled={loading}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signUpLinkText}>
+              {t('signup.createProviderAccount')}
+            </Text>
+          </Pressable>
+
           <Text style={styles.signUpNormalText}>
             {t('signup.alreadyHaveAccount')}
           </Text>

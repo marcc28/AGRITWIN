@@ -299,9 +299,7 @@ export default function ProviderSignupScreen() {
               testID="provider-back-to-signup"
               style={fieldStyles.backRow}
               onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/auth/signup')
+                signupDraft ? router.back() : router.replace('/auth/signup')
               }
               disabled={loading}
             >

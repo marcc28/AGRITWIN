@@ -27,9 +27,7 @@ class ProviderCreate(BaseModel):
     city: str | None = Field(default=None, max_length=100)
     province: str = Field(min_length=1, max_length=100)
 
-    @field_validator(
-        "phone", "address", "postal_code", "city", "province", mode="before"
-    )
+    @field_validator("phone", "address", "postal_code", "city", "province", mode="before")
     @classmethod
     def normalize_location_fields(cls, value: Any) -> Any:
         if isinstance(value, str):

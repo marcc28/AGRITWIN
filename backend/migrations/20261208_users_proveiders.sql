@@ -14,11 +14,11 @@ CREATE TABLE providers (
 
     business_name VARCHAR(255),
     description TEXT,
-    phone VARCHAR(30),
-    address TEXT,
-    postal_code VARCHAR(10),
-    city VARCHAR(100),
-    province VARCHAR(100),
+    phone VARCHAR(30) NOT NULL,
+    address TEXT NOT NULL,
+    postal_code VARCHAR(10) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    province VARCHAR(100) NOT NULL,
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

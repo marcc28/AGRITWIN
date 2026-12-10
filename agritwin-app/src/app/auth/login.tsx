@@ -195,6 +195,15 @@ export default function LoginScreen() {
           >
             <Text style={styles.signUpLinkText}>{t('login.signUp')}</Text>
           </Pressable>
+          <Pressable
+            testID="provider-login-link"
+            onPress={() => router.replace('/auth/provider_signup')}
+            disabled={loading}
+          >
+            <Text style={styles.signUpLinkText}>
+              {t('signup.createProviderAccount')}
+            </Text>
+          </Pressable>
         </View>
       </View>
     </View>
