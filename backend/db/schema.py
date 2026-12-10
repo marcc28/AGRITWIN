@@ -286,6 +286,9 @@ class ConteMercat(Base):
 
     tecnical_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # Optional free text written by the provider. An empty value is stored as NULL.
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
     price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)

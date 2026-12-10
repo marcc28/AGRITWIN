@@ -26,7 +26,9 @@ def test_content_market_create_and_read_models():
         image_url=None,
     )
 
-    created = ConteMercatCreate(product="Tomata", price=Decimal("2.50"))
+    created = ConteMercatCreate(
+        product="Tomata", price=Decimal("2.50"), price_per_kg=Decimal("2.25")
+    )
     read = ConteMercatRead.model_validate(product)
 
     assert created.product == "Tomata"
