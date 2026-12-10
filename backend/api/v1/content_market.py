@@ -1,14 +1,11 @@
 import json
 import re
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
-from api.v1.auth import (
-    get_current_user,
-    get_optional_current_user,
-)
+from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.content_market import ConteMercatRead
 from services.content_market_service import ConteMercatService
@@ -58,6 +55,48 @@ async def _validate_product_images(images: list[UploadFile]) -> None:
         await image.seek(0)
 
 
+# Error codes the app translates into the user's language.
+PRODUCT_PHOTO_REQUIRED = "PRODUCT_PHOTO_REQUIRED"
+PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
+PRODUCT_NOT_OWNED = "PRODUCT_NOT_OWNED"
+PRODUCT_MANAGER_REQUIRED = "PRODUCT_MANAGER_REQUIRED"
+
+DESCRIPTION_MAX_LENGTH = 2000
+
+
+def _optional_text(value: str | None) -> str | None:
+    """An optional text left blank is stored as empty (NULL)."""
+    if value is None:
+        return None
+    return value.strip() or None
+
+
+async def _require_product_manager(provider_service: ProviderService, user) -> None:
+    # Only a provider or a client-provider can manage products. A client cannot.
+    if not await provider_service.is_product_manager(user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=PRODUCT_MANAGER_REQUIRED,
+        )
+
+
+async def _get_owned_product(service: "ConteMercatService", conte_mercat_id: UUID, user):
+    """Return the product if this user owns it, hidden or not."""
+    conte_mercat = await service.get_any_conte_mercat_by_id(conte_mercat_id)
+    if conte_mercat is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=PRODUCT_NOT_FOUND,
+        )
+    if conte_mercat.created_by != user.id:
+        # Another provider's product is rejected.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=PRODUCT_NOT_OWNED,
+        )
+    return conte_mercat
+
+
 async def get_conte_mercat_service():
     async with AsyncSessionLocal() as session:
         yield ConteMercatService(session=session)
@@ -73,13 +112,12 @@ async def get_conte_mercat(
     offset: int = 0,
     limit: int = 10,
     language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
-    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
+    # Every account type sees the same products: the ones that are on sale.
     products = await service.list_conte_mercat(
         offset=offset,
         limit=limit,
-        user_id=user.id if user else None,
     )
 
     return await _translate_products(products, language)
@@ -135,12 +173,9 @@ async def _translate_search_term(product: str, language: str) -> str:
 
 @router.get("/count")
 async def count_content_market(
-    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
-    total = await service.count_content_market(
-        user_id=user.id if user else None,
-    )
+    total = await service.count_content_market()
 
     return {"total": total}
 
@@ -159,15 +194,11 @@ async def product_manager_status(
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
     language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
-    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
     source_query = await _translate_search_term(product, language)
 
-    products = await service.get_conte_mercat_by_product(
-        source_query,
-        user_id=user.id if user else None,
-    )
+    products = await service.get_conte_mercat_by_product(source_query)
 
     return await _translate_products(products, language)
 
@@ -178,14 +209,23 @@ async def get_my_conte_mercat(
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
 ):
-    # Només els product managers poden accedir al panell.
-    if not await provider_service.is_product_manager(user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tens permisos per gestionar productes",
-        )
+    # Only this provider's products, including the withdrawn ones.
+    await _require_product_manager(provider_service, user)
 
     return await service.get_my_conte_mercat(user.id)
+
+
+@router.get("/mine/{conte_mercat_id}", response_model=ConteMercatRead)
+async def get_my_conte_mercat_by_id(
+    conte_mercat_id: UUID,
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+    provider_service: ProviderService = Depends(get_provider),
+):
+    # The edit form also opens a withdrawn product, which the market hides.
+    await _require_product_manager(provider_service, user)
+
+    return await _get_owned_product(service, conte_mercat_id, user)
 
 
 @router.get(
@@ -195,13 +235,9 @@ async def get_my_conte_mercat(
 async def get_conte_mercat_by_id(
     conte_mercat_id: UUID,
     language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
-    user=Depends(get_optional_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
 ):
-    conte_mercat = await service.get_conte_mercat_by_id(
-        conte_mercat_id,
-        user_id=user.id if user else None,
-    )
+    conte_mercat = await service.get_conte_mercat_by_id(conte_mercat_id)
 
     if conte_mercat is None:
         raise HTTPException(
@@ -220,9 +256,10 @@ async def get_conte_mercat_by_id(
 async def create_conte_mercat(
     product: Annotated[str, Form(min_length=1, max_length=255)],
     price: Annotated[float, Form(gt=0)],
+    price_per_kg: Annotated[float, Form(gt=0)],
+    left_units: Annotated[int, Form(ge=0)],
     tecnical_name: Annotated[str | None, Form(max_length=255)] = None,
-    price_per_kg: Annotated[float | None, Form(gt=0)] = None,
-    left_units: Annotated[int, Form(ge=0)] = 0,
+    description: Annotated[str | None, Form(max_length=DESCRIPTION_MAX_LENGTH)] = None,
     is_hidden: Annotated[bool, Form()] = False,
     images: list[UploadFile] = File(default=[]),
     # Keep accepting the old singular field while clients migrate to `images`.
@@ -231,14 +268,10 @@ async def create_conte_mercat(
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
 ):
-    # 1. Comprovar permisos
-    if not await provider_service.is_product_manager(user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Només els product managers poden crear productes",
-        )
+    # 1. Only a provider or a client-provider can create a product
+    await _require_product_manager(provider_service, user)
 
-    # 2. Validar el nom del producte
+    # 2. Required name
     product = product.strip()
 
     if not product:
@@ -247,51 +280,45 @@ async def create_conte_mercat(
             detail="El nom del producte és obligatori",
         )
 
-    # 3. Validar el nom tècnic
-    if tecnical_name is not None:
-        tecnical_name = tecnical_name.strip() or None
-
+    # 3. Required photo
     images_to_upload = [*images, *([image] if image is not None else [])]
+    if not images_to_upload:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=PRODUCT_PHOTO_REQUIRED,
+        )
     await _validate_product_images(images_to_upload)
 
-    # 5. Crear el producte
-    conte_mercat = await service.create_conte_mercat(
+    # 4. Upload the photos first, so a product is never saved without one
+    product_id = uuid4()
+    storage = SupabaseService()
+    try:
+        image_urls = []
+        for image_file in images_to_upload:
+            path = await storage.upload_product_image(
+                file=image_file,
+                product_id=product_id,
+            )
+            image_urls.append(storage.get_product_image_url(path))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error en pujar o guardar la imatge del producte",
+        ) from exc
+
+    # 5. Save the product with its owner
+    return await service.create_conte_mercat(
+        id=product_id,
         product=product,
-        tecnical_name=tecnical_name,
+        tecnical_name=_optional_text(tecnical_name),
+        description=_optional_text(description),
         price=price,
         price_per_kg=price_per_kg,
         left_units=left_units,
         is_hidden=is_hidden,
+        image_urls=image_urls,
         created_by=user.id,
     )
-
-    # 6. Pujar les imatges a Supabase
-    if images_to_upload:
-        storage = SupabaseService()
-
-        try:
-            image_urls = []
-            for image_file in images_to_upload:
-                path = await storage.upload_product_image(
-                    file=image_file,
-                    product_id=conte_mercat.id,
-                )
-                image_urls.append(storage.get_product_image_url(path))
-
-            conte_mercat.image_urls = image_urls
-
-            await service._db.commit()
-            await service._db.refresh(conte_mercat)
-
-        except Exception as exc:
-            await service._db.rollback()
-
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Error en pujar o guardar la imatge del producte",
-            ) from exc
-
-    return conte_mercat
 
 
 @router.patch(
@@ -302,6 +329,7 @@ async def update_conte_mercat(
     conte_mercat_id: UUID,
     product: str | None = Form(None),
     tecnical_name: str | None = Form(None),
+    description: Annotated[str | None, Form(max_length=DESCRIPTION_MAX_LENGTH)] = None,
     price: float | None = Form(None),
     price_per_kg: float | None = Form(None),
     left_units: int | None = Form(None),
@@ -314,14 +342,11 @@ async def update_conte_mercat(
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
 ):
-    # 1. Comprovar permisos
-    if not await provider_service.is_product_manager(user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tens permisos per gestionar productes",
-        )
+    # 1. Only the owner (a provider or a client-provider) can edit it
+    await _require_product_manager(provider_service, user)
+    owned_product = await _get_owned_product(service, conte_mercat_id, user)
 
-    # 2. Construir els canvis indicats
+    # 2. Build the requested changes
     changes = {}
 
     if product is not None:
@@ -336,7 +361,10 @@ async def update_conte_mercat(
         changes["product"] = product
 
     if tecnical_name is not None:
-        changes["tecnical_name"] = tecnical_name.strip() or None
+        changes["tecnical_name"] = _optional_text(tecnical_name)
+
+    if description is not None:
+        changes["description"] = _optional_text(description)
 
     if price is not None:
         if price <= 0:
@@ -369,16 +397,6 @@ async def update_conte_mercat(
     await _validate_product_images(images_to_upload)
 
     if images_to_upload or keep_image_urls is not None or remove_image:
-        owned_product = await service.get_my_conte_mercat_by_id(
-            conte_mercat_id=conte_mercat_id,
-            user_id=user.id,
-        )
-        if owned_product is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Producte no trobat o no tens permisos per modificar-lo",
-            )
-
         if keep_image_urls is not None:
             try:
                 kept_urls = json.loads(keep_image_urls)
@@ -407,7 +425,15 @@ async def update_conte_mercat(
             # previous image, while the new repeated `images` field appends.
             kept_urls = []
         else:
-            kept_urls = owned_product.image_urls or []
+            kept_urls = list(owned_product.image_urls or [])
+
+        # The photo is required: an edit cannot leave the product without one.
+        # Without a new photo the current one stays.
+        if not kept_urls and not images_to_upload:
+            raise HTTPException(
+                status_code=422,
+                detail=PRODUCT_PHOTO_REQUIRED,
+            )
 
         try:
             storage = SupabaseService()
@@ -425,14 +451,14 @@ async def update_conte_mercat(
 
         changes["image_urls"] = kept_urls
 
-    # 6. Comprovar que hi ha algun canvi
+    # 3. Check that something changes
     if not changes:
         raise HTTPException(
             status_code=400,
             detail="No has indicat cap camp per actualitzar",
         )
 
-    # 7. Actualitzar només si el producte pertany a aquest gestor
+    # 4. Update only if the product belongs to this owner
     conte_mercat = await service.update_conte_mercat(
         conte_mercat_id=conte_mercat_id,
         user_id=user.id,
@@ -442,28 +468,26 @@ async def update_conte_mercat(
     if conte_mercat is None:
         raise HTTPException(
             status_code=404,
-            detail="Producte no trobat o no tens permisos per modificar-lo",
+            detail=PRODUCT_NOT_FOUND,
         )
 
     return conte_mercat
 
 
 @router.delete("/{conte_mercat_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_conte_mercat(
+async def withdraw_conte_mercat(
     conte_mercat_id: UUID,
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
     service_provider: ProviderService = Depends(get_provider),
 ):
-    if not await service_provider.is_product_manager(user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tens permisos per gestionar productes",
-        )
+    """Withdraw a product: it is hidden from the market and its row is kept."""
+    await _require_product_manager(service_provider, user)
+    await _get_owned_product(service, conte_mercat_id, user)
 
-    deleted = await service.delete_my_conte_mercat(conte_mercat_id, user.id)
-    if not deleted:
+    withdrawn = await service.withdraw_my_conte_mercat(conte_mercat_id, user.id)
+    if withdrawn is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Producte no trobat o no tens permisos per eliminar-lo",
+            detail=PRODUCT_NOT_FOUND,
         )
