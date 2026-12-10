@@ -118,6 +118,18 @@ class Provider(Base):
         Text,
         nullable=True,
     )
+    postal_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+    )
+    city: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    province: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

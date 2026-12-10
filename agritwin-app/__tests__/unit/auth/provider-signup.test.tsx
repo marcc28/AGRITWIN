@@ -17,9 +17,13 @@ import { signupProvider } from '../../../src/services/api_provider';
 import { setAuth } from '../../../src/services/auth';
 import { keepLanguageInNewAccount } from '../../../src/services/language';
 import { routeAfterAuth } from '../../../src/services/routeAfterAuth';
+import {
+  clearProviderSignupDraft,
+  setProviderSignupDraft,
+} from '../../../src/services/providerSignupDraft';
 
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn() },
+  router: { back: jest.fn(), replace: jest.fn() },
 }));
 
 jest.mock('expo-linear-gradient', () => ({
@@ -127,6 +131,7 @@ const fillForm = () => {
 describe('ProviderSignupScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearProviderSignupDraft();
     mockedSignupProvider.mockResolvedValue({} as never);
     mockedLogin.mockResolvedValue({
       access_token: 'access-token',
@@ -223,6 +228,45 @@ describe('ProviderSignupScreen', () => {
     );
     expect(mockedKeepLanguage).toHaveBeenCalledTimes(1);
     expect(mockedRouteAfterAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the first-step account details and registers it as a provider', async () => {
+    setProviderSignupDraft({
+      username: 'step_one_user',
+      email: 'step-one@example.com',
+      password: 'Test123456!',
+      passwordConf: 'Test123456!',
+      privacyAccepted: true,
+      securityAccepted: true,
+    });
+    render(<ProviderSignupScreen />);
+
+    expect(screen.queryByTestId('provider-username-input')).toBeNull();
+    expect(screen.queryByTestId('provider-email-input')).toBeNull();
+    expect(screen.queryByTestId('also-client-checkbox')).toBeNull();
+    fireEvent.press(screen.getByTestId('provider-back-to-signup'));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByTestId('legal-checkbox').props.accessibilityState.checked,
+    ).toBe(true);
+    fireEvent.changeText(
+      screen.getByTestId('provider-tax-id-input'),
+      '12345678L',
+    );
+    fireEvent.press(screen.getByTestId('provider-signup-button'));
+
+    await waitFor(() =>
+      expect(mockedSignupProvider).toHaveBeenCalledWith(
+        expect.objectContaining({
+          username: 'step_one_user',
+          email: 'step-one@example.com',
+          account_type: 'provider',
+          tax_id: '12345678L',
+          privacy_terms_accepted: true,
+          security_terms_accepted: true,
+        }),
+      ),
+    );
   });
 
   it('registers the combined client and provider account when selected', async () => {

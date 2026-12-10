@@ -113,17 +113,6 @@ export default function LoginScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.container}>
-        <Pressable
-          testID="provider-login-link"
-          style={styles.providerLink}
-          onPress={() => router.replace('/auth/provider_signup')}
-          disabled={loading}
-        >
-          <Text style={styles.providerLinkText}>
-            {t('signup.createProviderAccount')}
-          </Text>
-        </Pressable>
-
         <Text testID="login-title" style={styles.heading}>
           AgriTwin
         </Text>
