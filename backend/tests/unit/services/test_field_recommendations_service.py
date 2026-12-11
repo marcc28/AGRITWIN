@@ -41,7 +41,8 @@ def db():
 
 
 @pytest.fixture
-def service(db):
+def service(db, monkeypatch):
+    monkeypatch.setattr(recommendation_module, "read_field_zones", AsyncMock(return_value=([], [])))
     return FieldRecommendationService(db)
 
 

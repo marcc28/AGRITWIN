@@ -9,6 +9,7 @@ from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 class FieldCropCreate(BaseModel):
     field_id: int
+    zone_id: int | None = None
     crop_id: int
     planted_at: date | None = None
     expected_harvest_at: date | None = None
@@ -18,6 +19,7 @@ class FieldCropCreate(BaseModel):
 
 class FieldCropUpdate(BaseModel):
     field_id: int | None = None
+    zone_id: int | None = None
     crop_id: int | None = None
     planted_at: date | None = None
     expected_harvest_at: date | None = None
@@ -30,6 +32,8 @@ class FieldCropRead(BaseModel):
 
     id: int
     field_id: int
+    zone_id: int
+    zone_name: str = Field(validation_alias=AliasPath("zone", "name"))
     field_name: str = Field(validation_alias=AliasPath("field", "name"))
     crop_id: int
     crop_name: str = Field(validation_alias=AliasPath("crop", "name"))
@@ -38,3 +42,4 @@ class FieldCropRead(BaseModel):
     status: str
     notes: str | None
     created_at: datetime
+    historical_crops: list[dict] = Field(default_factory=list)

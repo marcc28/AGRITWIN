@@ -471,6 +471,9 @@
       "back": "Volver a los cultivos",
       "hint": "Gestiona los cultivos de este campo.",
       "cropType": "Tipo de cultivo",
+      "zone": "Zona",
+      "searchFao": "Buscar en la lista de cultivos de la FAO",
+      "selectZoneAndFaoCrop": "Selecciona una zona y un cultivo de las sugerencias de la FAO.",
       "selectCrop": "Selecciona un cultivo",
       "noAvailableCrops": "No hay más cultivos que añadir.",
       "plantedAt": "Fecha de plantación",
@@ -526,6 +529,8 @@
       "cropZones": "¿En qué zonas?",
       "allZones": "Todas las zonas",
       "addCrop": "Añadir otro cultivo",
+      "selectFaoCrop": "Selecciona un cultivo de las sugerencias de la FAO.",
+      "zoneAlreadyHasCrop": "Cada zona solo puede tener un cultivo actual. Elige zonas distintas para cultivos distintos.",
       "sectionOutside": "La zona debe quedar completamente dentro del campo.",
       "sectionOverlap": "La zona no puede solaparse con áreas excluidas ni con otras zonas."
     },

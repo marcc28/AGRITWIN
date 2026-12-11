@@ -471,6 +471,9 @@
       "back": "Torna alle colture",
       "hint": "Gestisci le colture di questo campo.",
       "cropType": "Tipo di coltura",
+      "zone": "Zona",
+      "searchFao": "Cerca nell'elenco delle colture FAO",
+      "selectZoneAndFaoCrop": "Seleziona una zona e una coltura dai suggerimenti FAO.",
       "selectCrop": "Seleziona una coltura",
       "noAvailableCrops": "Non ci sono altre colture da aggiungere.",
       "plantedAt": "Data di piantagione",
@@ -526,6 +529,8 @@
       "cropZones": "In quali zone?",
       "allZones": "Tutte le zone",
       "addCrop": "Aggiungi un'altra coltura",
+      "selectFaoCrop": "Seleziona una coltura dai suggerimenti della FAO.",
+      "zoneAlreadyHasCrop": "Ogni zona può avere una sola coltura attuale. Scegli zone diverse per colture diverse.",
       "sectionOutside": "La zona deve restare completamente all'interno del campo.",
       "sectionOverlap": "La zona non può sovrapporsi alle aree escluse o ad altre zone."
     },

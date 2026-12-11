@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DateField } from '@/components/DateField';
 import type { Crop } from '@/services/api_crops';
-import type { FieldCrop } from '@/services/api_fieldCrops';
+import type { FieldCrop, FieldZone } from '@/services/api_fieldCrops';
 import { Colors } from '@/constants/theme';
 
 type FormStyles = {
@@ -72,6 +72,10 @@ type Props = {
   onAdd: () => void;
   onShowCropForm: () => void;
   cropPageKey?: number;
+  zones?: FieldZone[];
+  selectedZoneId?: number | null;
+  setSelectedZoneId?: (id: number) => void;
+  onSearchCrop?: (query: string) => void;
 };
 
 export function FieldCropForm({
@@ -99,23 +103,21 @@ export function FieldCropForm({
   onAdd,
   onShowCropForm,
   cropPageKey,
+  zones = [],
+  selectedZoneId = null,
+  setSelectedZoneId,
+  onSearchCrop,
 }: Props) {
   const { t } = useTranslation();
-  const availableOptions = availableCrops.filter(
-    (crop) =>
-      !existingCrops.some(
-        (fieldCrop) => String(fieldCrop.crop_id) === String(crop.id),
-      ),
-  );
+  const availableOptions = availableCrops.filter((crop) => crop.fao_id);
+  const occupiedZones = new Set(existingCrops.map((crop) => crop.zone_id));
 
   if (!showCropForm) {
     return (
       <Pressable
         style={styles.addCropButton}
         onPress={onShowCropForm}
-        disabled={
-          saving || addingCrop || loadingCrops || availableOptions.length === 0
-        }
+        disabled={saving || addingCrop}
       >
         <Ionicons
           name="add-circle-outline"
@@ -131,6 +133,24 @@ export function FieldCropForm({
 
   return (
     <View style={styles.cropForm}>
+      <Text style={styles.label}>{t('settings.manageCrops.zone')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {zones.map((zone) => (
+          <Pressable
+            key={zone.id}
+            accessibilityRole="button"
+            accessibilityState={{
+              selected: selectedZoneId === zone.id,
+              disabled: occupiedZones.has(zone.id),
+            }}
+            disabled={occupiedZones.has(zone.id) || saving || addingCrop}
+            style={styles.cropOption}
+            onPress={() => setSelectedZoneId?.(zone.id)}
+          >
+            <Text style={styles.cropOptionText}>{zone.name}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Text style={styles.label}>{t('settings.manageCrops.cropType')}</Text>
       <Pressable
         style={styles.cropPicker}
@@ -179,6 +199,13 @@ export function FieldCropForm({
                 />
               </Pressable>
             </View>
+            <TextInput
+              style={styles.input}
+              placeholder={t('settings.manageCrops.searchFao')}
+              accessibilityLabel={t('settings.manageCrops.searchFao')}
+              onChangeText={(value) => onSearchCrop?.(value)}
+              autoCorrect={false}
+            />
             <FlatList
               testID="crop-selector-list"
               key={cropPageKey}
@@ -190,7 +217,7 @@ export function FieldCropForm({
                 <Pressable
                   style={styles.cropOption}
                   onPress={() => {
-                    setSelectedCropId(String(crop.id));
+                    setSelectedCropId(String(crop.fao_id));
                     setSelectedCropName(crop.name);
                     setCropSelectorOpen(false);
                   }}

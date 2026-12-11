@@ -472,6 +472,9 @@
       "back": "Tornar als cultius",
       "hint": "Gestiona els cultius d’aquest camp.",
       "cropType": "Tipus de cultiu",
+      "zone": "Zona",
+      "searchFao": "Cerca a la llista de cultius de la FAO",
+      "selectZoneAndFaoCrop": "Selecciona una zona i un cultiu de les propostes de la FAO.",
       "selectCrop": "Selecciona un cultiu",
       "noAvailableCrops": "No hi ha més cultius per afegir.",
       "plantedAt": "Data de plantació",
@@ -527,6 +530,8 @@
       "cropZones": "En quines zones?",
       "allZones": "Totes les zones",
       "addCrop": "Afegeix un altre cultiu",
+      "selectFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "zoneAlreadyHasCrop": "Cada zona només pot tenir un cultiu actual. Tria zones diferents per a cultius diferents.",
       "sectionOutside": "La zona ha de quedar completament dins del camp.",
       "sectionOverlap": "La zona no pot solapar zones excloses ni altres zones."
     },
