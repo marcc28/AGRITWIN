@@ -8,9 +8,6 @@ struct DeviceSettings {
   String wifiSsid;
   String wifiPassword;
   long fieldId = 0;
-  // Username is the device id. The password is the one the backend created.
-  String mqttUsername;
-  String mqttPassword;
 };
 
 // Returns true when the board has already been set up (Wi-Fi + field saved).

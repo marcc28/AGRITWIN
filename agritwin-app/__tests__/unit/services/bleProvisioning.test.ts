@@ -1,10 +1,8 @@
-import { createDevice, getField, renewDeviceMqttPassword } from '@/services/api';
+import { createDevice, getField } from '@/services/api';
 import { base64ToText, textToBase64 } from '@/services/bleEncoding';
 import {
   BLE_CHAR_COMMAND_UUID,
   BLE_CHAR_FIELD_UUID,
-  BLE_CHAR_MQTT_PASSWORD_UUID,
-  BLE_CHAR_MQTT_USER_UUID,
   BLE_CHAR_INFO_UUID,
   BLE_CHAR_WIFI_PSK_UUID,
   BLE_CHAR_SSID_UUID,
@@ -36,15 +34,11 @@ import {
 jest.mock('@/services/api', () => ({
   getField: jest.fn(),
   createDevice: jest.fn(),
-  renewDeviceMqttPassword: jest.fn(),
 }));
 
 const mockedGetField = getField as jest.MockedFunction<typeof getField>;
 const mockedCreateDevice = createDevice as jest.MockedFunction<
   typeof createDevice
->;
-const mockedRenew = renewDeviceMqttPassword as jest.MockedFunction<
-  typeof renewDeviceMqttPassword
 >;
 
 const BOARD_INFO: BoardInfo = {
@@ -54,13 +48,7 @@ const BOARD_INFO: BoardInfo = {
   model: 'AgriTwin Soil Node',
 };
 
-const WIFI = {
-  ssid: 'Casa Pérez',
-  password: 'secret-123',
-  fieldId: 3,
-  mqttUsername: 'esp32_A1B2C3D4E5F6',
-  mqttPassword: 'board-secret',
-};
+const WIFI = { ssid: 'Casa Pérez', password: 'secret-123', fieldId: 3 };
 
 async function codeOf(promise: Promise<unknown>) {
   try {
@@ -309,8 +297,6 @@ describe('bleProvisioning', () => {
         [BLE_CHAR_SSID_UUID, 'Casa Pérez'],
         [BLE_CHAR_WIFI_PSK_UUID, 'secret-123'],
         [BLE_CHAR_FIELD_UUID, '3'],
-        [BLE_CHAR_MQTT_USER_UUID, 'esp32_A1B2C3D4E5F6'],
-        [BLE_CHAR_MQTT_PASSWORD_UUID, 'board-secret'],
         [BLE_CHAR_COMMAND_UUID, 'connect'],
       ]);
       expect(fake.manager.monitorCharacteristicForDevice).toHaveBeenCalledWith(
@@ -397,15 +383,9 @@ describe('bleProvisioning', () => {
       mockedCreateDevice.mockResolvedValue({
         id: BOARD_INFO.deviceId,
         battery_status: false,
-        mqtt_username: BOARD_INFO.deviceId,
-        mqtt_password: 'board-secret',
       });
 
-      await expect(registerBoard(3, BOARD_INFO)).resolves.toEqual({
-        status: 'created',
-        mqttUsername: BOARD_INFO.deviceId,
-        mqttPassword: 'board-secret',
-      });
+      await expect(registerBoard(3, BOARD_INFO)).resolves.toBe('created');
       expect(mockedCreateDevice).toHaveBeenCalledWith(3, {
         id: 'esp32_A1B2C3D4E5F6',
         brand: 'AgriTwin',
@@ -415,16 +395,10 @@ describe('bleProvisioning', () => {
 
     it('accepts a board already linked to the same field', async () => {
       mockedGetField.mockResolvedValue(field([BOARD_INFO.deviceId]));
-      mockedRenew.mockResolvedValue({
-        mqtt_username: BOARD_INFO.deviceId,
-        mqtt_password: 'new-secret',
-      });
 
-      await expect(registerBoard(3, BOARD_INFO)).resolves.toEqual({
-        status: 'already_linked',
-        mqttUsername: BOARD_INFO.deviceId,
-        mqttPassword: 'new-secret',
-      });
+      await expect(registerBoard(3, BOARD_INFO)).resolves.toBe(
+        'already_linked',
+      );
       expect(mockedCreateDevice).not.toHaveBeenCalled();
     });
 

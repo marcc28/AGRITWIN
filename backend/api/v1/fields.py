@@ -19,7 +19,6 @@ from services.field_geometry_service import (
     validate_sections,
 )
 from services.geocode_service import lookup_location, reverse_location
-from services.mqtt_credentials import backend_username, new_mqtt_password
 from services.simulated_readings_service import SimulatedReadingsService
 
 
@@ -100,13 +99,6 @@ class DeviceCreate(BaseModel):
     id: str
     brand: str
     serial_number: str
-
-
-class DeviceCreated(FieldDeviceRead):
-    """Returned only when a board is registered. The password is not stored."""
-
-    mqtt_username: str
-    mqtt_password: str
 
 
 class FieldDetailRead(FieldRead):
@@ -450,7 +442,7 @@ async def create_device(
     field_id: int,
     body: DeviceCreate,
     current_user: User = Depends(get_current_user),
-) -> DeviceCreated:
+) -> FieldDeviceRead:
     device_id = body.id.strip()
     brand = body.brand.strip()
     serial = body.serial_number.strip()
@@ -459,10 +451,6 @@ async def create_device(
             status_code=400,
             detail="Device id, brand and serial number are required",
         )
-    if backend_username() and device_id == backend_username():
-        raise HTTPException(status_code=400, detail="Device id is reserved")
-
-    plain_password, password_hash = new_mqtt_password()
 
     async with AsyncSessionLocal() as session:
         try:
@@ -472,15 +460,14 @@ async def create_device(
         try:
             await session.execute(
                 text(
-                    "INSERT INTO devices (id, field_id, brand, serial_number, mqtt_password_hash) "
-                    "VALUES (:id, :field_id, :brand, :serial_number, :mqtt_password_hash)"
+                    "INSERT INTO devices (id, field_id, brand, serial_number) "
+                    "VALUES (:id, :field_id, :brand, :serial_number)"
                 ),
                 {
                     "id": device_id,
                     "field_id": field_id,
                     "brand": brand,
                     "serial_number": serial,
-                    "mqtt_password_hash": password_hash,
                 },
             )
             # The first real device replaces the simulated data of the garden.
@@ -494,56 +481,11 @@ async def create_device(
                 detail=DEVICE_CONFLICT,
             ) from None
 
-    return DeviceCreated(
+    return FieldDeviceRead(
         id=device_id,
         battery_status=False,
         brand=brand,
         serial_number=serial,
-        mqtt_username=device_id,
-        mqtt_password=plain_password,
-    )
-
-
-@router.post(
-    "/fields/{field_id}/devices/{device_id}/mqtt-password",
-    responses=HTTP_404,
-)
-async def renew_device_mqtt_password(
-    field_id: int,
-    device_id: str,
-    current_user: User = Depends(get_current_user),
-) -> DeviceCreated:
-    """New password for a board that is being set up again. The old one stops working."""
-    plain_password, password_hash = new_mqtt_password()
-    async with AsyncSessionLocal() as session:
-        try:
-            await _require_owned_field(session, field_id, current_user.id)
-        except FieldAccessError:
-            raise HTTPException(status_code=404, detail=FIELD_NOT_FOUND) from None
-        result = await session.execute(
-            text(
-                "UPDATE devices SET mqtt_password_hash = :mqtt_password_hash "
-                "WHERE id = :id AND field_id = :field_id AND " + REAL_DEVICE + " "
-                "RETURNING id, battery_status, brand, serial_number"
-            ),
-            {
-                "mqtt_password_hash": password_hash,
-                "id": device_id,
-                "field_id": field_id,
-            },
-        )
-        row = result.one_or_none()
-        if not row:
-            raise HTTPException(status_code=404, detail=DEVICE_NOT_FOUND)
-        await session.commit()
-
-    return DeviceCreated(
-        id=row.id,
-        battery_status=bool(row.battery_status),
-        brand=row.brand,
-        serial_number=row.serial_number,
-        mqtt_username=row.id,
-        mqtt_password=plain_password,
     )
 
 

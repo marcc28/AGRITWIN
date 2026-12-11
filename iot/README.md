@@ -9,7 +9,7 @@ The Python script (`mqtt_sensor_simulator.py`) simulates the behavior of multipl
 - **Multi-Device Simulation**: Simulates multiple ESP32 boards concurrently (e.g., `esp32_sim_01`, `esp32_sim_02`).
 - **Multi-Field Support**: Dynamically publishes data to different MQTT topics (e.g., `agritwin/sensors/field_1`, `agritwin/sensors/field_2`) based on the simulated device's location.
 - **Realistic Data Generation**: Uses a "Random Walk" mathematical algorithm to simulate realistic environmental fluctuations (temperature, humidity, soil moisture, and light) over time, which is essential to provide consistent input for the AI and Dashboard.
-- **Lightweight Protocol**: The boards publish over TLS to the private MQTT broker. The FastAPI backend subscribes with its own account.
+- **Lightweight Protocol**: Uses `broker.hivemq.com` to completely decouple the hardware from the FastAPI backend.
 
 ## Prerequisites
 - Python 3.x

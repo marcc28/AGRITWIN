@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { useBleProvisioning } from '@/hooks/use-ble-provisioning';
-import { createDevice, getField, renewDeviceMqttPassword } from '@/services/api';
+import { createDevice, getField } from '@/services/api';
 import { getBleManager } from '@/services/bleManager';
 import { requestBlePermissions } from '@/services/blePermissions';
 import { SCAN_TIMEOUT_MS } from '@/services/bleProvisioning';
@@ -11,7 +11,6 @@ import { createFakeBleManager } from '../helpers/fakeBleManager';
 jest.mock('@/services/api', () => ({
   getField: jest.fn(),
   createDevice: jest.fn(),
-  renewDeviceMqttPassword: jest.fn(),
 }));
 jest.mock('@/services/bleManager', () => ({ getBleManager: jest.fn() }));
 jest.mock('@/services/blePermissions', () => ({
@@ -21,9 +20,6 @@ jest.mock('@/services/blePermissions', () => ({
 const mockedGetField = getField as jest.MockedFunction<typeof getField>;
 const mockedCreateDevice = createDevice as jest.MockedFunction<
   typeof createDevice
->;
-const mockedRenew = renewDeviceMqttPassword as jest.MockedFunction<
-  typeof renewDeviceMqttPassword
 >;
 const mockedGetBleManager = getBleManager as jest.MockedFunction<
   typeof getBleManager
@@ -96,12 +92,6 @@ describe('useBleProvisioning', () => {
     mockedCreateDevice.mockResolvedValue({
       id: 'esp32_A1B2C3D4E5F6',
       battery_status: false,
-      mqtt_username: 'esp32_A1B2C3D4E5F6',
-      mqtt_password: 'board-secret',
-    });
-    mockedRenew.mockResolvedValue({
-      mqtt_username: 'esp32_A1B2C3D4E5F6',
-      mqtt_password: 'board-secret',
     });
   });
 
@@ -278,8 +268,8 @@ describe('useBleProvisioning', () => {
     await flush();
     expect(result.current.step).toBe('success');
     expect(
-      fake.manager.writeCharacteristicWithResponseForDevice.mock.calls.length,
-    ).toBeGreaterThan(writes);
+      fake.manager.writeCharacteristicWithResponseForDevice,
+    ).toHaveBeenCalledTimes(writes);
   });
 
   it('reports a board already linked to this field as success', async () => {

@@ -973,10 +973,9 @@
       "wrong_password": "Wrong password.",
       "wifi_timeout": "The router is not answering. Move the board closer and try again.",
       "no_internet": "Wi-Fi connected but no Internet.",
-      "mqtt_rejected": "The broker rejected the board. Set it up again.",
       "session_expired": "Your session has expired. Log in again and try again.",
       "already_registered_elsewhere": "This board is already linked to another field.",
-      "registration_failed": "The board could not be saved. Try again.",
+      "registration_failed": "Board connected, but it could not be saved. Try again.",
       "unknown": "Something went wrong. Try again."
     }
   },

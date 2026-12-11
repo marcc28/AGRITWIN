@@ -22,12 +22,12 @@ import paho.mqtt.client as mqtt
 
 from db.database import get_device_field_id, save_telemetry
 from services.device_status_monitor import DeviceStatusMonitor
-from services.mqtt_credentials import expected_topic
 
 # MQTT CONFIGURATION
-# Host, port, username and password come from the environment. There is no
-# public broker and no anonymous login. TLS is always on (port 8883).
+# The defaults match the firmware and the simulator; they can be changed from .env
 
+MQTT_BROKER = os.getenv("MQTT_BROKER", "broker.hivemq.com")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 # Using the '#' wildcard to subscribe to ALL fields (e.g., field_1, field_2)
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "agritwin/sensors/#")
 MQTT_KEEPALIVE_SECONDS = 60
@@ -38,32 +38,6 @@ MQTT_RECONNECT_MIN_DELAY = 1
 MQTT_RECONNECT_MAX_DELAY = 60
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
-
-
-def broker_host() -> str:
-    return os.getenv("MQTT_BROKER", "").strip()
-
-
-def broker_port() -> int:
-    return int(os.getenv("MQTT_PORT", "8883"))
-
-
-def broker_is_configured() -> bool:
-    """The subscriber starts only with a private broker and its own password."""
-    username = os.getenv("MQTT_USERNAME", "").strip()
-    password = os.getenv("MQTT_PASSWORD", "")
-    return bool(broker_host() and username and password)
-
-
-def secure_client(client: mqtt.Client) -> None:
-    """TLS, and the backend account. A self-signed local broker sets MQTT_TLS_INSECURE."""
-    client.tls_set(ca_certs=os.getenv("MQTT_CA_CERT") or None)
-    if os.getenv("MQTT_TLS_INSECURE", "").strip().lower() in _TRUE_VALUES:
-        client.tls_insecure_set(True)
-    client.username_pw_set(
-        os.getenv("MQTT_USERNAME", "").strip(),
-        os.getenv("MQTT_PASSWORD", ""),
-    )
 
 
 def is_mqtt_enabled() -> bool:
@@ -87,7 +61,7 @@ def build_client_id() -> str:
 def on_connect(client, userdata, flags, rc):
     """Callback triggered when connected to the broker."""
     if rc == 0:
-        print(f"[BACKEND-SUCCESS] Connected to MQTT broker: {broker_host()}")
+        print(f"[BACKEND-SUCCESS] Connected to MQTT broker: {MQTT_BROKER}")
         # Subscribe on every (re)connection: a new session forgets the subscriptions
         client.subscribe(MQTT_TOPIC)
         print(f"[BACKEND-INFO] Subscribed and listening on topic: {MQTT_TOPIC}")
@@ -104,6 +78,11 @@ def on_disconnect(client, userdata, rc):
         print(
             f"[BACKEND-WARNING] Lost connection with the MQTT broker (code {rc}). Reconnecting..."
         )
+
+
+def expected_topic(field_id: int) -> str:
+    """Topic a board of this garden is allowed to publish on."""
+    return f"agritwin/sensors/field_{field_id}"
 
 
 def on_message(client, userdata, msg):
@@ -189,13 +168,6 @@ class MqttBackgroundService:
         if self._client is not None:
             return
 
-        if not broker_is_configured():
-            print(
-                "[BACKEND-ERROR] MQTT_BROKER, MQTT_USERNAME and MQTT_PASSWORD are required. "
-                "The public broker is not used."
-            )
-            return
-
         print("[BACKEND-INFO] Starting MQTT subscriber in background...")
 
         # Background thread that sets devices.battery_status to True/False
@@ -203,10 +175,9 @@ class MqttBackgroundService:
         self._monitor.start()
 
         self._client = create_mqtt_client(self._monitor)
-        secure_client(self._client)
         # connect_async() does not block the API startup: the connection is made
         # by the loop thread, which also retries when the broker is unreachable
-        self._client.connect_async(broker_host(), broker_port(), MQTT_KEEPALIVE_SECONDS)
+        self._client.connect_async(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)
         self._client.loop_start()
 
     def stop(self) -> None:
@@ -236,18 +207,10 @@ def start_mqtt_listener():
     device_monitor = DeviceStatusMonitor()
     device_monitor.start()
 
-    if not broker_is_configured():
-        print(
-            "[BACKEND-ERROR] MQTT_BROKER, MQTT_USERNAME and MQTT_PASSWORD are required. "
-            "The public broker is not used."
-        )
-        return
-
     client = create_mqtt_client(device_monitor)
-    secure_client(client)
 
     print("[BACKEND-INFO] Attempting connection...")
-    client.connect(broker_host(), broker_port(), MQTT_KEEPALIVE_SECONDS)
+    client.connect(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)
 
     # loop_forever() blocks the execution and keeps listening indefinitely
     client.loop_forever()

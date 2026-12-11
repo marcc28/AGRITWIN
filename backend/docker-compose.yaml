@@ -5,17 +5,3 @@ services:
       - "8000:8000"
     env_file:
       - .env
-  mqtt:
-    image: iegomez/mosquitto-go-auth:latest
-    ports:
-      - "8883:8883"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./mqtt/mosquitto.conf:/etc/mosquitto/mosquitto.conf:ro
-      - ./mqtt/entrypoint.sh:/etc/mosquitto/entrypoint.sh:ro
-      - mqtt-certs:/mosquitto/certs
-    command: ["/bin/sh", "/etc/mosquitto/entrypoint.sh"]
-
-volumes:
-  mqtt-certs:

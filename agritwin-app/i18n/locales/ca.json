@@ -974,10 +974,9 @@
       "wrong_password": "Contrasenya incorrecta.",
       "wifi_timeout": "El router no respon. Apropa la placa i torna-ho a provar.",
       "no_internet": "WiFi connectat però sense internet.",
-      "mqtt_rejected": "El broker ha rebutjat la placa. Torna-la a configurar.",
       "session_expired": "La sessió ha caducat. Torna a iniciar sessió i torna-ho a provar.",
       "already_registered_elsewhere": "Aquesta placa ja està vinculada a un altre camp.",
-      "registration_failed": "No s'ha pogut desar la placa. Torna-ho a provar.",
+      "registration_failed": "Placa connectada, però no s'ha pogut desar. Torna-ho a provar.",
       "unknown": "Alguna cosa ha anat malament. Torna-ho a provar."
     }
   },

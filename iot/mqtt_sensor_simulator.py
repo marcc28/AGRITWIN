@@ -1,4 +1,3 @@
-import os
 import paho.mqtt.client as mqtt
 import time
 import json
@@ -7,11 +6,9 @@ from datetime import datetime, timezone
 
 
 # MQTT CONFIGURATION
-# Same private broker as the backend. TLS on 8883, no public HiveMQ.
 
-MQTT_BROKER = os.getenv("MQTT_BROKER", "")
-MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
-_TRUE_VALUES = {"1", "true", "yes", "on"}
+MQTT_BROKER = "broker.hivemq.com" 
+MQTT_PORT = 1883
 SLEEP_TIME_SECONDS = 5 
 # Note: MQTT_TOPIC is no longer global, it's now specific to each device
 
@@ -87,12 +84,6 @@ def run_simulation():
     client.on_publish = on_publish
 
     print("[INFO] Attempting to connect to the broker...")
-    client.tls_set(ca_certs=os.getenv("MQTT_CA_CERT") or None)
-    if os.getenv("MQTT_TLS_INSECURE", "").strip().lower() in _TRUE_VALUES:
-        client.tls_insecure_set(True)
-    username = os.getenv("MQTT_USERNAME", "").strip()
-    if username:
-        client.username_pw_set(username, os.getenv("MQTT_PASSWORD", ""))
     client.connect(MQTT_BROKER, MQTT_PORT, 60)
     client.loop_start() 
 

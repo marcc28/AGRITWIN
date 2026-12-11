@@ -2,7 +2,6 @@
 
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <time.h>
 
 #include "config.h"
@@ -15,7 +14,7 @@ namespace {
 // Any epoch after 2024-01-01 means NTP has synchronised the clock.
 constexpr time_t kMinValidEpoch = 1704067200;
 
-WiFiClientSecure networkClient;
+WiFiClient networkClient;
 PubSubClient mqtt(networkClient);
 
 DeviceSettings activeSettings;
@@ -64,9 +63,8 @@ void ensureMqttConnected() {
   Serial.printf("[MQTT] connecting to %s:%u ...\n", MQTT_BROKER_HOST,
                 MQTT_BROKER_PORT);
 
-  // The device id is the MQTT username. The password was saved at setup.
-  if (mqtt.connect(deviceId().c_str(), activeSettings.mqttUsername.c_str(),
-                   activeSettings.mqttPassword.c_str())) {
+  // The device id is unique, so it is a safe MQTT client id.
+  if (mqtt.connect(deviceId().c_str())) {
     Serial.printf("[MQTT] connected, publishing on %s\n", topic.c_str());
   } else {
     Serial.printf("[MQTT] failed, state %d, retry in %lus\n", mqtt.state(),
@@ -103,9 +101,6 @@ void telemetryBegin(const DeviceSettings& settings) {
   // UTC time for the "timestamp" field (the backend stores UTC).
   configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);
 
-  // The local broker certificate is created on the computer, so the board
-  // checks the TLS session without pinning that certificate.
-  networkClient.setInsecure();
   mqtt.setServer(MQTT_BROKER_HOST, MQTT_BROKER_PORT);
   mqtt.setBufferSize(512);  // default 256 bytes is too close to the payload size
   mqtt.setKeepAlive(30);

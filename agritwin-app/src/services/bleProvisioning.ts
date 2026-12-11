@@ -13,7 +13,7 @@
 
 import type { BleManager, Device, Subscription } from 'react-native-ble-plx';
 
-import { createDevice, getField, renewDeviceMqttPassword } from './api';
+import { createDevice, getField } from './api';
 import { base64ToText, textToBase64 } from './bleEncoding';
 
 export const BLE_SERVICE_UUID = '422285f2-0000-4631-a335-64b1ab75567c';
@@ -24,8 +24,6 @@ export const BLE_CHAR_WIFI_PSK_UUID = '422285f2-0003-4631-a335-64b1ab75567c';
 export const BLE_CHAR_FIELD_UUID = '422285f2-0004-4631-a335-64b1ab75567c';
 export const BLE_CHAR_COMMAND_UUID = '422285f2-0005-4631-a335-64b1ab75567c';
 export const BLE_CHAR_STATUS_UUID = '422285f2-0006-4631-a335-64b1ab75567c';
-export const BLE_CHAR_MQTT_USER_UUID = '422285f2-0007-4631-a335-64b1ab75567c';
-export const BLE_CHAR_MQTT_PASSWORD_UUID = '422285f2-0008-4631-a335-64b1ab75567c';
 
 export const BOARD_NAME_PREFIX = 'AgriTwin-';
 export const BOARD_BRAND = 'AgriTwin';
@@ -74,17 +72,6 @@ export type WifiSettings = {
   fieldId: number;
 };
 
-export type ProvisionSettings = WifiSettings & {
-  mqttUsername: string;
-  mqttPassword: string;
-};
-
-export type BoardMqtt = {
-  status: RegistrationResult;
-  mqttUsername: string;
-  mqttPassword: string;
-};
-
 /** Status values the board sends on the STATUS characteristic. */
 export type BoardStatus = 'waiting' | 'connecting' | 'connected' | string;
 
@@ -107,7 +94,6 @@ export type ProvisioningErrorCode =
   | 'wrong_password'
   | 'wifi_timeout'
   | 'no_internet'
-  | 'mqtt_rejected'
   // Backend registration
   | 'session_expired'
   | 'already_registered_elsewhere'
@@ -144,7 +130,6 @@ const BOARD_ERRORS: Record<string, ProvisioningErrorCode> = {
   'error:wrong_password': 'wrong_password',
   'error:wifi_timeout': 'wifi_timeout',
   'error:no_internet': 'no_internet',
-  'error:mqtt_rejected': 'mqtt_rejected',
 };
 
 /** Maps a board status such as "error:wrong_password" to an error code. */
@@ -328,7 +313,7 @@ async function writeText(
 export function sendWifiSettings(
   manager: BleTransport,
   boardId: string,
-  settings: ProvisionSettings,
+  settings: WifiSettings,
   options: {
     timeoutMs?: number;
     onStatus?: (status: BoardStatus) => void;
@@ -336,9 +321,6 @@ export function sendWifiSettings(
 ): Promise<void> {
   try {
     validateWifiSettings(settings);
-    if (!settings.mqttUsername || !settings.mqttPassword) {
-      throw new ProvisioningError('invalid_input');
-    }
   } catch (error) {
     return Promise.reject(error);
   }
@@ -404,18 +386,6 @@ export function sendWifiSettings(
         BLE_CHAR_FIELD_UUID,
         String(settings.fieldId),
       );
-      await writeText(
-        manager,
-        boardId,
-        BLE_CHAR_MQTT_USER_UUID,
-        settings.mqttUsername,
-      );
-      await writeText(
-        manager,
-        boardId,
-        BLE_CHAR_MQTT_PASSWORD_UUID,
-        settings.mqttPassword,
-      );
       await writeText(manager, boardId, BLE_CHAR_COMMAND_UUID, 'connect');
     })().catch((error: unknown) =>
       settle(toProvisioningError(error, 'connection_lost')),
@@ -446,30 +416,18 @@ function registrationError(error: unknown): ProvisioningError {
 export async function registerBoard(
   fieldId: number,
   info: BoardInfo,
-): Promise<BoardMqtt> {
+): Promise<RegistrationResult> {
   try {
     const field = await getField(fieldId);
     if (field.devices.some((device) => device.id === info.deviceId)) {
-      const renewed = await renewDeviceMqttPassword(fieldId, info.deviceId);
-      return {
-        status: 'already_linked',
-        mqttUsername: renewed.mqtt_username,
-        mqttPassword: renewed.mqtt_password,
-      };
+      return 'already_linked';
     }
-    const created = await createDevice(fieldId, {
+    await createDevice(fieldId, {
       id: info.deviceId,
       brand: BOARD_BRAND,
       serial_number: info.serialNumber,
     });
-    if (!created.mqtt_username || !created.mqtt_password) {
-      throw new ProvisioningError('registration_failed');
-    }
-    return {
-      status: 'created',
-      mqttUsername: created.mqtt_username,
-      mqttPassword: created.mqtt_password,
-    };
+    return 'created';
   } catch (error) {
     throw registrationError(error);
   }
