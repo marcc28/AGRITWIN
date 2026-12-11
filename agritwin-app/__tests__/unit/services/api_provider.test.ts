@@ -12,6 +12,7 @@ const payload: ProviderSignupPayload = {
   privacy_terms_accepted: true,
   security_terms_accepted: true,
   tax_id: ' 12345678-l ',
+  business_name: '  Granja Anna  ',
   phone: '123456789',
   address: 'Carrer Major 1',
   postal_code: '08001',
@@ -51,6 +52,7 @@ describe('signupProvider API', () => {
           username: 'Anna',
           email: 'anna@example.com',
           tax_id: '12345678L',
+          business_name: 'Granja Anna',
         }),
       },
     );

@@ -184,7 +184,7 @@
       "passwordConfirmation": "Conferma la password *",
       "taxIdHint": "DNI, NIE o codice fiscale dell'azienda",
       "taxId": "DNI / NIE / codice fiscale *",
-      "businessName": "Nome dell'azienda o dell'azienda agricola",
+      "businessName": "Nome dell'azienda o dell'azienda agricola *",
       "description": "Descrizione dell'attività",
       "phone": "Telefono *",
       "address": "Indirizzo *",

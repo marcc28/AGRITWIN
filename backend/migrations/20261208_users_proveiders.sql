@@ -12,12 +12,12 @@ CREATE TABLE providers (
 
     tax_id VARCHAR(20) NOT NULL UNIQUE,
 
-    business_name VARCHAR(255),
+    business_name VARCHAR(255) NOT NULL,
     description TEXT,
     phone VARCHAR(30) NOT NULL,
     address TEXT NOT NULL,
     postal_code VARCHAR(10) NOT NULL,
-    city VARCHAR(100) NOT NULL,
+    city VARCHAR(100),
     province VARCHAR(100) NOT NULL,
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

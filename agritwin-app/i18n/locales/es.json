@@ -184,7 +184,7 @@
       "passwordConfirmation": "Confirma la contraseña *",
       "taxIdHint": "DNI, NIE o NIF de la empresa",
       "taxId": "DNI / NIE / NIF *",
-      "businessName": "Nombre de la empresa o explotación",
+      "businessName": "Nombre de la empresa o explotación *",
       "description": "Descripción de la actividad",
       "phone": "Teléfono *",
       "address": "Dirección *",

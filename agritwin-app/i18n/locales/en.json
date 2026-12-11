@@ -184,7 +184,7 @@
       "passwordConfirmation": "Confirm password *",
       "taxIdHint": "Company DNI, NIE or tax ID",
       "taxId": "DNI / NIE / tax ID *",
-      "businessName": "Business or farm name",
+      "businessName": "Business or farm name *",
       "description": "Business description",
       "phone": "Phone *",
       "address": "Address *",
