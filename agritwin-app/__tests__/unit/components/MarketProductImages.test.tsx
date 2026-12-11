@@ -5,6 +5,21 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 
 import MarketProductImages from '@/components/market/MarketProductImages';
 
+// The texts of the component come from the Catalan locale.
+jest.mock('react-i18next', () => {
+  const locale = jest.requireActual('../../../i18n/locales/ca.json');
+  const t = (key: string, options?: Record<string, unknown>) => {
+    const value = key
+      .split('.')
+      .reduce((current: any, part) => current?.[part], locale);
+    if (typeof value !== 'string') return key;
+    return value.replace(/{{(\w+)}}/g, (_match, name) =>
+      String(options?.[name] ?? `{{${name}}}`),
+    );
+  };
+  return { useTranslation: () => ({ t }) };
+});
+
 interface MockDropNode {
   listeners: Map<string, EventListener>;
   addEventListener: jest.Mock;
@@ -110,11 +125,11 @@ describe('MarketProductImages', () => {
       />,
     );
 
-    expect(screen.getByText('O arrossega imatges aquí')).toBeTruthy();
+    expect(screen.getByText('O arrossega les fotos aquí')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Add images' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Eliminar imatge 1' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar la foto 1' }));
     fireEvent.press(
-      screen.getByRole('button', { name: 'Eliminar imatge nova 1' }),
+      screen.getByRole('button', { name: 'Eliminar la foto nova 1' }),
     );
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onRemoveExisting).toHaveBeenCalledWith(
@@ -169,17 +184,17 @@ describe('MarketProductImages', () => {
       preventDefault,
       dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
-    expect(screen.getByText('Deixa anar les imatges aquí')).toBeTruthy();
+    expect(screen.getByText('Deixa anar les fotos aquí')).toBeTruthy();
     dispatch('dragleave', {
       preventDefault,
       dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
-    expect(screen.getByText('Deixa anar les imatges aquí')).toBeTruthy();
+    expect(screen.getByText('Deixa anar les fotos aquí')).toBeTruthy();
     dispatch('dragleave', {
       preventDefault,
       dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
     });
-    expect(screen.queryByText('Deixa anar les imatges aquí')).toBeNull();
+    expect(screen.queryByText('Deixa anar les fotos aquí')).toBeNull();
     dispatch('dragleave', {
       preventDefault,
       dataTransfer: { types: ['Files'] } as unknown as DataTransfer,
@@ -264,7 +279,7 @@ describe('MarketProductImages', () => {
         colors={colors}
       />,
     );
-    expect(screen.queryByText('O arrossega imatges aquí')).toBeNull();
+    expect(screen.queryByText('O arrossega les fotos aquí')).toBeNull();
     expect(mockDropNode.addEventListener).not.toHaveBeenCalled();
     view.unmount();
 
@@ -301,7 +316,7 @@ describe('MarketProductImages', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: 'Eliminar imatge 1' }),
+      screen.queryByRole('button', { name: 'Eliminar la foto 1' }),
     ).toBeNull();
     const addButton = screen.getByRole('button', { name: 'Add images' });
     expect(addButton.props.accessibilityState.disabled).toBe(true);

@@ -1,6 +1,7 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Image,
   Platform,
@@ -43,6 +44,7 @@ export default function MarketProductImages({
   onRemoveNew,
   colors,
 }: Props) {
+  const { t } = useTranslation();
   const dropZoneRef = useRef<any>(null);
   const dragDepth = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -144,7 +146,7 @@ export default function MarketProductImages({
 
       {Platform.OS === 'web' ? (
         <Text style={[styles.desktopHint, { color: colors.textMuted }]}>
-          O arrossega imatges aquí
+          {t('market.addProduct.fields.dropPhotos')}
         </Text>
       ) : null}
 
@@ -152,7 +154,7 @@ export default function MarketProductImages({
         <View style={styles.dropHint} pointerEvents="none">
           <Ionicons name="download-outline" size={18} color={colors.primary} />
           <Text style={[styles.dropHintText, { color: colors.primary }]}>
-            Deixa anar les imatges aquí
+            {t('market.addProduct.fields.dropPhotosHere')}
           </Text>
         </View>
       ) : null}
@@ -164,7 +166,9 @@ export default function MarketProductImages({
             {onRemoveExisting ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Eliminar imatge ${index + 1}`}
+                accessibilityLabel={t('market.addProduct.fields.removePhoto', {
+                  number: index + 1,
+                })}
                 disabled={disabled}
                 onPress={() => onRemoveExisting(url)}
                 style={({ pressed }) => [
@@ -189,7 +193,9 @@ export default function MarketProductImages({
             <Image source={{ uri: asset.uri }} style={styles.image} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Eliminar imatge nova ${index + 1}`}
+              accessibilityLabel={t('market.addProduct.fields.removeNewPhoto', {
+                number: index + 1,
+              })}
               disabled={disabled}
               onPress={() => onRemoveNew(index)}
               style={({ pressed }) => [

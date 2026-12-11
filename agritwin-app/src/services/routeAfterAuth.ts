@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 
+import { isProviderAccount, PROVIDER_MARKET_ROUTE } from './accountType';
 import { getFields } from './api';
 import { getAuth } from './auth';
 
 export async function routeAfterAuth() {
   const auth = await getAuth();
-  if (auth?.account_type === 'provider') {
-    router.replace('/market/product_manager');
+  if (isProviderAccount(auth?.account_type)) {
+    // A provider lands on the market, without gardens.
+    router.replace(PROVIDER_MARKET_ROUTE);
     return;
   }
 

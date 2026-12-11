@@ -13,6 +13,11 @@ import { AccountCard } from '@/components/AccountCard';
 import AppHeader from '@/components/AppHeader';
 import GardenPickerOverlay from '@/components/GardenPickerOverlay';
 import { Colors } from '@/constants/theme';
+import { useAccountType } from '@/hooks/use-account-type';
+import {
+  isProviderAccount,
+  PROVIDER_MARKET_ROUTE,
+} from '@/services/accountType';
 import { styles } from '@/styles/profile.styles';
 import { getPageFrame, PROFILE_PHONE } from '@/styles/responsive';
 
@@ -20,18 +25,24 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const frame = getPageFrame(width, height, PROFILE_PHONE);
+  // A provider has no gardens: no garden picker and no garden alerts.
+  // Until the account type is known nothing about gardens is loaded.
+  const accountType = useAccountType();
+  const known = accountType !== undefined;
+  const provider = isProviderAccount(accountType);
+  const showGardens = known && !provider;
 
   function goBack() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/field-selection');
+      router.replace(provider ? PROVIDER_MARKET_ROUTE : '/field-selection');
     }
   }
 
   return (
     <View style={styles.screen}>
-      <AppHeader />
+      <AppHeader provider={!showGardens} />
 
       <ScrollView
         style={styles.scroll}
@@ -77,11 +88,11 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <AccountCard />
+          <AccountCard showGardenAlerts={showGardens} />
         </View>
       </ScrollView>
 
-      <GardenPickerOverlay />
+      {showGardens ? <GardenPickerOverlay /> : null}
     </View>
   );
 }

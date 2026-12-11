@@ -15,7 +15,9 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import CustomAlert from '@/components/Alert';
-import MarketProductFormFields from '@/components/market/MarketProductFormFields';
+import MarketProductFormFields, {
+  FieldError,
+} from '@/components/market/MarketProductFormFields';
 import MarketProductImages from '@/components/market/MarketProductImages';
 
 import { useTranslation } from 'react-i18next';
@@ -23,14 +25,17 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
+import { useProductFormErrors } from '@/hooks/use-product-form-errors';
 import { getProductStyles } from '@/styles/add_product.styles';
+import { ownProductsRoute } from '@/services/accountType';
 import { createMarketProduct } from '@/services/api_market';
 import {
   INITIAL_MARKET_PRODUCT_FORM,
   normalizeDecimalInput,
   normalizeUnitsInput,
+  getMarketProductFieldErrors,
   parseMarketNumber,
-  validateMarketProductForm,
+  productErrorMessage,
   type MarketProductFormValues,
 } from '@/utils/marketProductForm';
 
@@ -59,6 +64,7 @@ export default function AddProductScreen() {
   const [selectedImages, setSelectedImages] = React.useState<
     ImagePicker.ImagePickerAsset[]
   >([]);
+  const fieldErrors = useProductFormErrors();
 
   const updateField = <K extends keyof MarketProductFormValues>(
     field: K,
@@ -68,6 +74,31 @@ export default function AddProductScreen() {
       ...previous,
       [field]: value,
     }));
+    if (
+      field === 'product' ||
+      field === 'price' ||
+      field === 'price_per_kg' ||
+      field === 'left_units'
+    ) {
+      fieldErrors.clearError(field);
+    }
+  };
+
+  const addImages = (images: ImagePicker.ImagePickerAsset[]) => {
+    setSelectedImages((current) => [...current, ...images]);
+    fieldErrors.clearError('photos');
+  };
+
+  /** An alert at the top of the form: scroll up so it is seen. */
+  const showAlert = (
+    message: string,
+    variant: 'danger' | 'success' | 'warning' | 'info',
+    title?: string,
+  ) => {
+    setAlertTitle(title);
+    setAlertVariant(variant);
+    setAlertMessage(message);
+    fieldErrors.scrollToTop();
   };
   const handleIntegerInput = (value: string) => {
     const normalized = normalizeUnitsInput(value);
@@ -84,10 +115,10 @@ export default function AddProductScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        setAlertTitle('Permís necessari');
-        setAlertVariant('warning');
-        setAlertMessage(
-          'Cal permetre l’accés a la galeria per seleccionar una imatge.',
+        showAlert(
+          t('market.addProduct.photoPermissionMessage'),
+          'warning',
+          t('market.addProduct.photoPermissionTitle'),
         );
         return;
       }
@@ -99,17 +130,15 @@ export default function AddProductScreen() {
       });
 
       if (!result.canceled && result.assets.length > 0) {
-        setSelectedImages((current) => [...current, ...result.assets]);
+        addImages(result.assets);
       }
     } catch {
-      setAlertTitle('Error');
-      setAlertVariant('danger');
-      setAlertMessage('No s’ha pogut obrir la galeria d’imatges.');
+      showAlert(
+        t('market.addProduct.galleryError'),
+        'danger',
+        t('common.error'),
+      );
     }
-  };
-
-  const validateForm = () => {
-    return validateMarketProductForm(form, t);
   };
 
   const handleSave = async () => {
@@ -117,14 +146,14 @@ export default function AddProductScreen() {
 
     setAlertMessage(null);
 
-    const validationError = validateForm();
-
-    if (validationError) {
-      setAlertTitle(t('market.addProduct.errors.validationTitle'));
-      setAlertVariant('danger');
-      setAlertMessage(validationError);
+    // Every wrong field shows its message under it. The photo is required,
+    // so it counts as one more field to check.
+    const errors = getMarketProductFieldErrors(form, t, selectedImages.length);
+    if (Object.keys(errors).length > 0) {
+      fieldErrors.showErrors(errors);
       return;
     }
+    fieldErrors.clearAll();
 
     setSaving(true);
 
@@ -132,29 +161,29 @@ export default function AddProductScreen() {
       await createMarketProduct({
         product: form.product.trim(),
         tecnical_name: form.tecnical_name.trim() || null,
+        description: form.description.trim() || null,
         price: parseMarketNumber(form.price),
-        price_per_kg: form.price_per_kg.trim()
-          ? parseMarketNumber(form.price_per_kg)
-          : null,
+        price_per_kg: parseMarketNumber(form.price_per_kg),
         left_units: Number(form.left_units),
         is_hidden: form.is_hidden,
         images: selectedImages,
       });
 
-      setAlertTitle(t('market.addProduct.successTitle'));
-      setAlertVariant('success');
-      setAlertMessage(t('market.addProduct.successMessage'));
+      showAlert(
+        t('market.addProduct.successMessage'),
+        'success',
+        t('market.addProduct.successTitle'),
+      );
 
+      const productsRoute = await ownProductsRoute();
       setTimeout(() => {
-        router.replace('/market/product_manager');
+        router.replace(productsRoute);
       }, 1800);
     } catch (err) {
-      setAlertTitle('Error');
-      setAlertVariant('danger');
-      setAlertMessage(
-        err instanceof Error
-          ? err.message
-          : t('market.addProduct.errors.saveFailed'),
+      showAlert(
+        productErrorMessage(err, t, 'market.addProduct.errors.saveFailed'),
+        'danger',
+        t('common.error'),
       );
     } finally {
       setSaving(false);
@@ -166,6 +195,7 @@ export default function AddProductScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        ref={fieldErrors.scrollRef}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -176,7 +206,7 @@ export default function AddProductScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={fieldErrors.onCardLayout}>
           <View style={styles.decoration}>
             <View style={styles.decorCircleLarge} />
             <View style={styles.decorCircleSmall} />
@@ -205,37 +235,49 @@ export default function AddProductScreen() {
               {alertMessage}
             </CustomAlert>
           )}
-          <MarketProductFormFields
-            form={form}
-            styles={styles}
-            mutedTextColor={colors.textMuted}
-            labels={{
-              name: t('market.addProduct.fields.name'),
-              technicalName: t('market.addProduct.fields.technicalName'),
-              price: t('market.addProduct.fields.price'),
-              pricePerKg: t('market.addProduct.fields.pricePerKg'),
-              units: t('market.addProduct.fields.units'),
-            }}
-            onTextChange={(field, value) => updateField(field, value)}
-            onDecimalChange={handleFloatInput}
-            onUnitsChange={handleIntegerInput}
-          />
-          <MarketProductImages
-            newImages={selectedImages}
-            disabled={saving}
-            title="Imatges del producte"
-            addLabel="Afegir imatges"
-            onAdd={() => void pickImage()}
-            onDropImages={(images) =>
-              setSelectedImages((current) => [...current, ...images])
-            }
-            onRemoveNew={(index) =>
-              setSelectedImages((current) =>
-                current.filter((_, currentIndex) => currentIndex !== index),
-              )
-            }
-            colors={colors}
-          />
+          <View onLayout={fieldErrors.onFieldsLayout}>
+            <MarketProductFormFields
+              form={form}
+              styles={styles}
+              mutedTextColor={colors.textMuted}
+              errors={fieldErrors.errors}
+              labels={{
+                name: t('market.addProduct.fields.name'),
+                technicalName: t('market.addProduct.fields.technicalName'),
+                description: t('market.addProduct.fields.description'),
+                optional: t('market.addProduct.fields.optional'),
+                price: t('market.addProduct.fields.price'),
+                pricePerKg: t('market.addProduct.fields.pricePerKg'),
+                units: t('market.addProduct.fields.units'),
+              }}
+              onTextChange={(field, value) => updateField(field, value)}
+              onDecimalChange={handleFloatInput}
+              onUnitsChange={handleIntegerInput}
+            />
+          </View>
+          <View onLayout={fieldErrors.onPhotosLayout}>
+            <MarketProductImages
+              newImages={selectedImages}
+              disabled={saving}
+              title={`${t('market.addProduct.fields.photos')} *`}
+              addLabel={t('market.addProduct.fields.addPhotos')}
+              onAdd={() => void pickImage()}
+              onDropImages={addImages}
+              onRemoveNew={(index) =>
+                setSelectedImages((current) =>
+                  current.filter((_, currentIndex) => currentIndex !== index),
+                )
+              }
+              colors={colors}
+            />
+            {fieldErrors.errors.photos ? (
+              <FieldError
+                message={fieldErrors.errors.photos}
+                styles={styles}
+                testID="product-form-photos-error"
+              />
+            ) : null}
+          </View>
           <View style={styles.separator} />
           {/* Visibilitat */}
           <View style={styles.visibilityContainer}>
