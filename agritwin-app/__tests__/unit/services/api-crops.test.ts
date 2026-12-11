@@ -59,6 +59,42 @@ describe('crops api', () => {
     );
   });
 
+  it('suggests only when the query is long enough and encodes the FAO search', async () => {
+    expect(await suggestFaoCrops(' a ', 'tok')).toEqual([]);
+    respond([{ fao_id: '0012', name: 'Wheat', scientific_name: null }]);
+    await expect(suggestFaoCrops(' wheat & barley ', 'tok')).resolves.toEqual([
+      { fao_id: '0012', name: 'Wheat', scientific_name: null },
+    ]);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/crops/suggest?q=wheat%20%26%20barley',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer tok' }),
+      }),
+    );
+  });
+
+  it('saves the FAO suggestion with its ID', async () => {
+    const suggestion = { fao_id: '0012', name: 'Wheat', scientific_name: null };
+    respond(crop);
+    await expect(resolveFaoCrop(suggestion, 'tok')).resolves.toEqual(crop);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/crops',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ fao_id: '0012', name: 'Wheat' }),
+      }),
+    );
+  });
+
+  it('reports FAO search and selection errors', async () => {
+    respond({ detail: 'FAO unavailable' }, false);
+    await expect(suggestFaoCrops('wheat', 'tok')).rejects.toThrow('FAO unavailable');
+    respond({}, false);
+    await expect(
+      resolveFaoCrop({ fao_id: '0012', name: 'Wheat', scientific_name: null }, 'tok'),
+    ).rejects.toThrow('The selected FAO crop could not be saved');
+  });
+
   it('searches with an encoded name', async () => {
     respond([crop]);
     await expect(searchCrops('ordi blat', 'tok')).resolves.toEqual([crop]);
