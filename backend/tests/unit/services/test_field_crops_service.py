@@ -129,7 +129,11 @@ async def test_create_field_crop_rejects_unowned_field(service, db):
 
 @pytest.mark.asyncio
 async def test_create_field_crop_rejects_unknown_crop(service, db):
-    db.execute.side_effect = [result(one=7), result(rows=[Zone(id=9, field_id=7, name="North", points=[])]), result(one=None)]
+    db.execute.side_effect = [
+        result(one=7),
+        result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
+        result(one=None),
+    ]
 
     with pytest.raises(ValueError, match="Crop not found"):
         await service.create_field_crop(uuid4(), field_id=7, crop_id=404)
@@ -143,8 +147,10 @@ async def test_create_field_crop_rolls_back_invalid_data(service, db):
     field = Field(id=7, user_id=user_id, name="Hort")
     crop = Crop(id=3, name="Tomàquet", fao_id="0356")
     db.execute.side_effect = [
-        result(one=field), result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
-        result(one=crop), result(one=None),
+        result(one=field),
+        result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
+        result(one=crop),
+        result(one=None),
     ]
     db.commit.side_effect = IntegrityError("insert", {}, Exception("constraint"))
 

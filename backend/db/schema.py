@@ -658,9 +658,7 @@ class FieldCrop(Base):
 
     crop: Mapped["Crop | None"] = relationship(lazy="joined")
     field: Mapped["Field"] = relationship(back_populates="field_crops")
-    zone: Mapped["Zone"] = relationship(
-        back_populates="crops", foreign_keys=[zone_id]
-    )
+    zone: Mapped["Zone"] = relationship(back_populates="crops", foreign_keys=[zone_id])
     historical_crops: Mapped[list[dict]] = mapped_column(
         JSONType, nullable=False, default=list, server_default=text("'[]'")
     )
