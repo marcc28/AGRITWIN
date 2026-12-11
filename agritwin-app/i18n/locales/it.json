@@ -124,6 +124,7 @@
     "logIn": "Accedi",
     "signUp": "Crea account",
     "createProviderAccount": "Registrati come fornitore",
+    "createClientProviderAccount": "Registrati come cliente-fornitore",
     "creatingAccount": "Creazione account...",
     "acceptPrivacy": "Accetto l'Informativa sulla privacy",
     "acceptSecurity": "Accetto la Politica di sicurezza",
@@ -213,9 +214,9 @@
       "selectedProvider": "Tipo selezionato: solo fornitore",
       "infoButton": "Ulteriori informazioni sul tipo di account",
       "providerInfoTitle": "Fornitore",
-      "providerInfo": "Un fornitore pubblica e gestisce i propri prodotti nel mercato AgriTwin, dove i clienti possono acquistarli.",
+      "providerInfo": "Questo account vende sul mercato. Non include gli strumenti dell'orto. Registrati con nome utente, password e codice fiscale spagnolo.",
       "clientProviderInfoTitle": "Cliente e fornitore",
-      "clientProviderInfo": "Questo account combina entrambi i ruoli: puoi pubblicare prodotti nel mercato e acquistare prodotti da altri fornitori."
+      "clientProviderInfo": "Questo account usa l'app e vende anche sul mercato. Registrati con nome utente, password e codice fiscale spagnolo."
     },
     "errorTitle": "Errore",
     "submit": "Crea account fornitore",

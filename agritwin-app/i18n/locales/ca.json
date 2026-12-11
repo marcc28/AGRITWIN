@@ -129,6 +129,7 @@
     "alreadyHaveAccount": "Ja tens un compte?",
     "success": "El compte s'ha creat correctament",
     "createProviderAccount": "Registra't com a proveïdor",
+    "createClientProviderAccount": "Registra't com a client-proveïdor",
     "errors": {
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",
@@ -212,11 +213,11 @@
       "providerOnlyHint": "Crearàs un compte només per oferir els teus productes.",
       "selectedClientProvider": "Tipus seleccionat: Client i proveïdor",
       "selectedProvider": "Tipus seleccionat: Només proveïdor",
-      "infoButton": "Més informació sobre el tipus de compte",
+      "infoButton": "Més informació",
       "providerInfoTitle": "Proveïdor",
-      "providerInfo": "Un proveïdor publica i gestiona els seus productes al mercat d’AgriTwin perquè els clients els puguin comprar.",
+      "providerInfo": "Aquest compte ven al mercat. No inclou les eines de l'hort. Registra't amb usuari, contrasenya i identificador fiscal espanyol.",
       "clientProviderInfoTitle": "Client i proveïdor",
-      "clientProviderInfo": "Aquest compte combina les dues funcions: pots publicar productes al mercat i també comprar productes d’altres proveïdors."
+      "clientProviderInfo": "Aquest compte utilitza l'aplicació i també ven al mercat. Registra't amb usuari, contrasenya i identificador fiscal espanyol."
     },
     "errorTitle": "Error",
     "submit": "Crear compte de proveïdor",

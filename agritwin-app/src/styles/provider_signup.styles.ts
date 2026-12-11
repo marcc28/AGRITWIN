@@ -390,3 +390,52 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
+
+export const wizardStyles = StyleSheet.create({
+  progress: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  progressSegment: {
+    flex: 1,
+    height: 5,
+    borderRadius: 5,
+    backgroundColor: Colors.light.border,
+  },
+  progressSegmentActive: {
+    backgroundColor: Colors.light.primary,
+  },
+  navigation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+  },
+  previousButton: {
+    flex: 1,
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 26,
+  },
+  previousText: {
+    color: Colors.light.primaryDark,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  nextButton: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  error: {
+    color: Colors.light.dangerText,
+    fontSize: 13,
+    marginTop: 12,
+  },
+});
