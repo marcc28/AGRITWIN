@@ -223,11 +223,20 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  cropName: {
+  cropRowDetails: {
     flex: 1,
+  },
+
+  cropName: {
     color: Colors.light.text,
     fontSize: 14,
     fontWeight: '600',
+  },
+
+  cropZoneName: {
+    marginTop: 2,
+    color: Colors.light.textMuted,
+    fontSize: 12,
   },
 
   addCropButton: {

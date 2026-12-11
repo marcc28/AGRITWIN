@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from db.schema import Crop, Field
+from db.schema import Crop, Field, Zone
 from services.field_crops_service import FieldCropService
 
 
@@ -80,13 +80,18 @@ async def test_get_field_crop_by_id_returns_none_when_not_found(service, db):
 async def test_create_field_crop_saves_association(service, db):
     user_id = uuid4()
     field = Field(id=7, user_id=user_id, name="Hort")
-    crop = Crop(id=3, name="Tomàquet")
+    crop = Crop(id=3, name="Tomàquet", fao_id="0356")
+    zone = Zone(id=9, field_id=7, name="North", points=[])
 
     async def execute(_statement):
         if db.execute.await_count == 1:
             return result(one=field)
         if db.execute.await_count == 2:
+            return result(rows=[zone])
+        if db.execute.await_count == 3:
             return result(one=crop)
+        if db.execute.await_count == 4:
+            return result(one=None)
         return result(one=db.add.call_args.args[0])
 
     db.execute.side_effect = execute
@@ -95,6 +100,7 @@ async def test_create_field_crop_saves_association(service, db):
         user_id=user_id,
         field_id=7,
         crop_id=3,
+        zone_id=9,
         planted_at=date(2026, 4, 1),
         expected_harvest_at=date(2026, 8, 1),
         notes="Reg regular",
@@ -102,11 +108,12 @@ async def test_create_field_crop_saves_association(service, db):
 
     assert created.field_id == 7
     assert created.crop_id == 3
+    assert created.zone_id == 9
     assert created.crop is crop
     assert created.status == "planted"
     db.add.assert_called_once_with(created)
     db.commit.assert_awaited_once()
-    assert db.execute.await_count == 3
+    assert db.execute.await_count == 5
 
 
 @pytest.mark.asyncio
@@ -122,7 +129,11 @@ async def test_create_field_crop_rejects_unowned_field(service, db):
 
 @pytest.mark.asyncio
 async def test_create_field_crop_rejects_unknown_crop(service, db):
-    db.execute.side_effect = [result(one=7), result(one=None)]
+    db.execute.side_effect = [
+        result(one=7),
+        result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
+        result(one=None),
+    ]
 
     with pytest.raises(ValueError, match="Crop not found"):
         await service.create_field_crop(uuid4(), field_id=7, crop_id=404)
@@ -134,8 +145,13 @@ async def test_create_field_crop_rejects_unknown_crop(service, db):
 async def test_create_field_crop_rolls_back_invalid_data(service, db):
     user_id = uuid4()
     field = Field(id=7, user_id=user_id, name="Hort")
-    crop = Crop(id=3, name="Tomàquet")
-    db.execute.side_effect = [result(one=field), result(one=crop)]
+    crop = Crop(id=3, name="Tomàquet", fao_id="0356")
+    db.execute.side_effect = [
+        result(one=field),
+        result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
+        result(one=crop),
+        result(one=None),
+    ]
     db.commit.side_effect = IntegrityError("insert", {}, Exception("constraint"))
 
     with pytest.raises(ValueError, match="Invalid field crop data"):
@@ -165,7 +181,7 @@ async def test_update_field_crop_updates_status(service, db):
 @pytest.mark.asyncio
 async def test_update_field_crop_changes_crop_relation(service, db):
     current = SimpleNamespace(id=10, crop_id=2, crop=None)
-    new_crop = SimpleNamespace(id=3, name="Ceba")
+    new_crop = SimpleNamespace(id=3, name="Ceba", fao_id="0003")
     db.execute.side_effect = [result(one=current), result(one=new_crop)]
 
     updated = await service.update_field_crop(10, uuid4(), {"crop_id": 3})
@@ -210,7 +226,7 @@ async def test_update_field_crop_rejects_unowned_target_field(service, db):
     current = SimpleNamespace(id=10, field_id=7)
     db.execute.side_effect = [result(one=current), result(one=None)]
 
-    with pytest.raises(ValueError, match="Field not found"):
+    with pytest.raises(ValueError, match="Moving a crop to another field"):
         await service.update_field_crop(10, uuid4(), {"field_id": 999})
 
     db.commit.assert_not_awaited()
@@ -218,7 +234,7 @@ async def test_update_field_crop_rejects_unowned_target_field(service, db):
 
 @pytest.mark.asyncio
 async def test_delete_field_crop_deletes_and_commits(service, db):
-    current = SimpleNamespace(id=10)
+    current = SimpleNamespace(id=10, historical_crops=[])
     db.execute.return_value = result(one=current)
 
     assert await service.delete_field_crop(10, uuid4()) is True
@@ -236,7 +252,7 @@ async def test_delete_field_crop_returns_false_when_missing(service, db):
 
 @pytest.mark.asyncio
 async def test_delete_field_crop_rolls_back_integrity_error(service, db):
-    db.execute.return_value = result(one=SimpleNamespace(id=10))
+    db.execute.return_value = result(one=SimpleNamespace(id=10, historical_crops=[]))
     db.commit.side_effect = IntegrityError("delete", {}, Exception("constraint"))
 
     with pytest.raises(ValueError, match="Cannot delete field crop"):

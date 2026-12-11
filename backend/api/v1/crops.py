@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
-from models.crops import CropCreate, CropRead, CropUpdate
+from models.crops import CropCreate, CropRead, CropUpdate, FaoCropSuggestion
 from services.crops_service import CropService
+from services.fao_crop_catalog import fao_crop_catalog
 
 router = APIRouter(
     prefix="/crops",
@@ -41,6 +42,21 @@ async def search_crops(
     return await service.search_crops(name)
 
 
+@router.get("/suggest", response_model=list[FaoCropSuggestion])
+async def suggest_crops(q: str = Query(min_length=2, max_length=100)):
+    try:
+        return [
+            FaoCropSuggestion(
+                fao_id=crop.fao_id,
+                name=crop.name,
+                scientific_name=crop.scientific_name,
+            )
+            for crop in await fao_crop_catalog.search(q)
+        ]
+    except ValueError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+
+
 @router.get("/{crop_id}", response_model=CropRead)
 async def get_crop_by_id(
     crop_id: int,
@@ -60,13 +76,9 @@ async def create_crop(
     service: CropService = Depends(get_crop_service),
 ):
     try:
-        return await service.create_crop(
-            name=data.name,
-            scientific_name=data.scientific_name,
-            category=data.category,
-        )
+        return await service.resolve_fao_crop(data.fao_id, data.name)
     except ValueError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise HTTPException(400, detail=str(exc)) from exc
 
 
 @router.patch("/{crop_id}", response_model=CropRead)

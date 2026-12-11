@@ -3,11 +3,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schema import Crop
+from services.field_zones_service import resolve_fao_crop
 
 
 class CropService:
     def __init__(self, session: AsyncSession):
         self._db = session
+
+    async def resolve_fao_crop(self, fao_id: str, name: str) -> Crop:
+        crop = await resolve_fao_crop(self._db, fao_id, name)
+        await self._db.commit()
+        await self._db.refresh(crop)
+        return crop
 
     async def list_crops(
         self,

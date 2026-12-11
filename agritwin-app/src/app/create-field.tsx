@@ -220,6 +220,23 @@ export default function CreateFieldScreen() {
   // With `addDevices` the field is saved and then the "Add device" flow opens.
   async function handleCreate(addDevices = false) {
     if (!validateRequired(2)) return;
+    if (plantingDrafts.some((draft) => draft.crop.trim() && !draft.fao_id)) {
+      setStep(3);
+      setErrorMessage(t('settings.fieldPlanting.selectFaoCrop'));
+      return;
+    }
+    const records = plantingHistoryFromDrafts(
+      plantingDrafts,
+      sections.map((section) => section.name),
+    );
+    const currentZones = records
+      .filter((record) => record.period === 'current')
+      .map((record) => record.section ?? '__whole_field__');
+    if (new Set(currentZones).size !== currentZones.length) {
+      setStep(3);
+      setErrorMessage(t('settings.fieldPlanting.zoneAlreadyHasCrop'));
+      return;
+    }
     const trimmedName = name.trim();
     const parsedSize = areaM2;
 
@@ -236,10 +253,7 @@ export default function CreateFieldScreen() {
         size_m2: parsedSize,
         photo_data: photoData,
         sections,
-        planting_history: plantingHistoryFromDrafts(
-          plantingDrafts,
-          sections.map((section) => section.name),
-        ),
+        planting_history: records,
         ...(boundary ? { boundary, excluded_zones: excludedZones } : {}),
       });
       await setCurrentField({ id: created.id, name: created.name });

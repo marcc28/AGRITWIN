@@ -23,10 +23,10 @@ jest.mock('@/components/DateField', () => {
 });
 
 const crops: Crop[] = [
-  { id: 1, name: 'Tomàquet' } as Crop,
-  { id: 2, name: 'Ceba' } as Crop,
+  { id: '0356', fao_id: '0356', name: 'Tomàquet' } as Crop,
+  { id: '0012', fao_id: '0012', name: 'Ceba' } as Crop,
 ];
-const existing: FieldCrop[] = [{ crop_id: 2 } as FieldCrop];
+const existing: FieldCrop[] = [{ crop_id: 2, zone_id: 7 } as FieldCrop];
 
 function Harness({ show = true }: { show?: boolean }) {
   const [selectedId, setSelectedId] = useState('');
@@ -61,15 +61,21 @@ function Harness({ show = true }: { show?: boolean }) {
       onLoadMore={jest.fn()}
       onAdd={jest.fn()}
       onShowCropForm={jest.fn()}
+      zones={[
+        { id: 9, field_id: 3, name: 'North', points: [], is_virtual: false },
+      ]}
+      selectedZoneId={9}
+      setSelectedZoneId={jest.fn()}
+      onSearchCrop={jest.fn()}
     />
   );
 }
 
 describe('FieldCropForm', () => {
-  it('filters crops already planted in the field and selects from the modal', () => {
+  it('offers FAO crops for a free zone and selects from the modal', () => {
     render(<Harness />);
-    expect(screen.queryByText('Ceba')).toBeNull();
-    fireEvent.press(screen.getByRole('button'));
+    expect(screen.getByText('North')).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.manageCrops.selectCrop'));
     fireEvent.press(screen.getByText('Tomàquet'));
     expect(screen.getByText('Tomàquet')).toBeTruthy();
     expect(

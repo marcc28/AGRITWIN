@@ -321,8 +321,17 @@ export type Field = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
   device_count: number;
   devices_online?: number;
@@ -340,8 +349,17 @@ export type FieldPayload = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
 };
 

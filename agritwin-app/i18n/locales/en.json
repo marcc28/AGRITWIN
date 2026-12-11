@@ -471,6 +471,9 @@
       "back": "Back to crops",
       "hint": "Manage the crops in this field.",
       "cropType": "Crop type",
+      "zone": "Zone",
+      "searchFao": "Search the FAO crop list",
+      "selectZoneAndFaoCrop": "Select a zone and a crop from the FAO suggestions.",
       "selectCrop": "Select a crop",
       "noAvailableCrops": "There are no more crops to add.",
       "plantedAt": "Planting date",
@@ -526,6 +529,8 @@
       "cropZones": "Which zones?",
       "allZones": "All zones",
       "addCrop": "Add another crop",
+      "selectFaoCrop": "Select a crop from the FAO suggestions.",
+      "zoneAlreadyHasCrop": "Each zone can have only one current crop. Choose different zones for different crops.",
       "sectionOutside": "The zone must stay entirely inside the field.",
       "sectionOverlap": "The zone cannot overlap excluded areas or other zones."
     },
