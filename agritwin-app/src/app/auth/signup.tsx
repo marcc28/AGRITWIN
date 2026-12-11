@@ -527,7 +527,7 @@ export default function SignupScreen() {
           </View>
           {selectedAccountType === 'provider' &&
           providerClientMessage !== '' ? (
-            <View testID="signup-error">
+            <View testID="signup-provider-info">
               <Alert
                 variant="info"
                 title={t('providerSignup.accountType.providerInfoTitle')}
@@ -606,7 +606,7 @@ export default function SignupScreen() {
           </View>
           {selectedAccountType === 'client_provider' &&
           providerClientMessage !== '' ? (
-            <View testID="signup-error">
+            <View testID="signup-client-provider-info">
               <Alert
                 variant="info"
                 title={t('providerSignup.accountType.clientProviderInfoTitle')}
@@ -668,6 +668,70 @@ export default function SignupScreen() {
   function renderProviderWizard() {
     const activeStep = providerSteps[providerStep];
     const stepText = t(`providerSignup.steps.${activeStep}.title`);
+    const navigation = (
+      <View style={wizardStyles.navigation}>
+        {providerStep > 0 ? (
+          <Pressable
+            testID="signup-previous-step"
+            accessibilityRole="button"
+            onPress={() => changeProviderStep(providerStep - 1)}
+            disabled={loading}
+            style={wizardStyles.previousButton}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={18}
+              color={Colors.light.primaryDark}
+            />
+            <Text style={wizardStyles.previousText}>
+              {t('settings.fieldForm.previous')}
+            </Text>
+          </Pressable>
+        ) : null}
+        {providerStep < providerSteps.length - 1 ? (
+          <Pressable
+            testID="signup-next-step"
+            accessibilityRole="button"
+            onPress={() => changeProviderStep(providerStep + 1)}
+            disabled={loading}
+            style={[
+              fieldStyles.primaryButton,
+              wizardStyles.nextButton,
+              loading && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={fieldStyles.primaryText}>
+              {t('settings.fieldForm.next')}
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={Colors.light.surface}
+            />
+          </Pressable>
+        ) : (
+          <Pressable
+            testID="provider-signup-button"
+            accessibilityRole="button"
+            onPress={() => void handleProviderSignUp()}
+            disabled={loading}
+            style={[
+              fieldStyles.primaryButton,
+              wizardStyles.nextButton,
+              loading && { opacity: 0.6 },
+            ]}
+          >
+            {loading ? (
+              <ActivityIndicator color={Colors.light.surface} />
+            ) : (
+              <Text style={fieldStyles.primaryText}>
+                {t('providerSignup.submit')}
+              </Text>
+            )}
+          </Pressable>
+        )}
+      </View>
+    );
 
     return (
       <View style={fieldStyles.screen}>
@@ -676,155 +740,146 @@ export default function SignupScreen() {
           contentContainerStyle={fieldStyles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.container}>
-            <Text style={styles.heading}>AgriTwin</Text>
-
-            <Text testID="signup-title" style={styles.subtitle}>
-              {t('signup.title')}
-            </Text>
-            <Text style={fieldStyles.subtitle}>
-              {t(`providerSignup.steps.${activeStep}.hint`)}
-            </Text>
-            <Text style={fieldStyles.cardTitle}>
-              {t(`providerSignup.sections.${activeStep}`)}
-            </Text>
-            {errorMessage !== '' ? (
-              <View testID="signup-error">
-                <Alert variant="danger" title="Error">
-                  {errorMessage}
-                </Alert>
-              </View>
-            ) : null}
+          <View
+            style={
+              providerStep === 0 ? styles.container : fieldStyles.container
+            }
+          >
             {providerStep === 0 ? (
-              renderSignupFields()
-            ) : providerStep === 1 ? (
               <>
-                {renderProviderInput(
-                  'provider-tax-id-input',
-                  t('providerSignup.fields.taxId'),
-                  taxId,
-                  (value) => updateProviderField(setTaxId, value),
-                )}
-                {renderProviderInput(
-                  'provider-business-name-input',
-                  t('providerSignup.fields.businessName'),
-                  businessName,
-                  (value) => updateProviderField(setBusinessName, value),
-                )}
-                {renderProviderInput(
-                  'provider-description-input',
-                  t('providerSignup.fields.description'),
-                  description,
-                  (value) => updateProviderField(setDescription, value),
-                  { multiline: true },
-                )}
+                <Text style={styles.heading}>AgriTwin</Text>
+                <Text testID="signup-title" style={styles.subtitle}>
+                  {t('signup.title')}
+                </Text>
+                <Text style={fieldStyles.subtitle}>
+                  {t(`providerSignup.steps.${activeStep}.hint`)}
+                </Text>
+                <Text style={fieldStyles.cardTitle}>
+                  {t(`providerSignup.sections.${activeStep}`)}
+                </Text>
+                {errorMessage !== '' ? (
+                  <View testID="signup-error">
+                    <Alert variant="danger" title="Error">
+                      {errorMessage}
+                    </Alert>
+                  </View>
+                ) : null}
+                {renderSignupFields()}
+                {navigation}
               </>
             ) : (
               <>
-                {renderProviderInput(
-                  'provider-phone-input',
-                  t('providerSignup.fields.phone'),
-                  phone,
-                  (value) =>
-                    updateProviderField(
-                      setPhone,
-                      value.replace(/\D/g, '').slice(0, 14),
-                    ),
-                  { keyboardType: 'phone-pad' },
-                )}
-                {renderProviderInput(
-                  'provider-address-input',
-                  t('providerSignup.fields.address'),
-                  address,
-                  (value) => updateProviderField(setAddress, value),
-                )}
-                {renderProviderInput(
-                  'provider-postal-code-input',
-                  t('providerSignup.fields.postalCode'),
-                  postalCode,
-                  (value) =>
-                    updateProviderField(
-                      setPostalCode,
-                      value.trimStart().slice(0, 10),
-                    ),
-                )}
-                {renderProviderInput(
-                  'provider-city-input',
-                  t('providerSignup.fields.city'),
-                  city,
-                  (value) => updateProviderField(setCity, value.slice(0, 100)),
-                )}
-                {renderProviderInput(
-                  'provider-province-input',
-                  t('providerSignup.fields.province'),
-                  province,
-                  (value) =>
-                    updateProviderField(setProvince, value.slice(0, 100)),
-                )}
+                <View style={fieldStyles.topRow}>
+                  <Text style={fieldStyles.brand}>AGRITWIN</Text>
+                  <View style={fieldStyles.topChip}>
+                    <Text style={fieldStyles.topChipText} numberOfLines={1}>
+                      {t(`providerSignup.sections.${activeStep}`)}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={fieldStyles.eyebrow}>
+                  {t('providerSignup.title')}
+                </Text>
+                <Text style={fieldStyles.title}>{stepText}</Text>
+                <Text style={fieldStyles.subtitle}>
+                  {t(`providerSignup.steps.${activeStep}.hint`)}
+                </Text>
+                <View style={wizardStyles.progress}>
+                  {providerSteps.slice(1).map((step, index) => (
+                    <View
+                      key={step}
+                      style={[
+                        wizardStyles.progressSegment,
+                        index <= providerStep - 1 &&
+                          wizardStyles.progressSegmentActive,
+                      ]}
+                    />
+                  ))}
+                </View>
+                <View style={fieldStyles.card}>
+                  <View style={fieldStyles.cardHeader}>
+                    <Text style={fieldStyles.cardTitle}>
+                      {t(`providerSignup.sections.${activeStep}`)}
+                    </Text>
+                  </View>
+                  {providerStep === 1 ? (
+                    <>
+                      {renderProviderInput(
+                        'provider-tax-id-input',
+                        t('providerSignup.fields.taxId'),
+                        taxId,
+                        (value) => updateProviderField(setTaxId, value),
+                      )}
+                      {renderProviderInput(
+                        'provider-business-name-input',
+                        t('providerSignup.fields.businessName'),
+                        businessName,
+                        (value) => updateProviderField(setBusinessName, value),
+                      )}
+                      {renderProviderInput(
+                        'provider-description-input',
+                        t('providerSignup.fields.description'),
+                        description,
+                        (value) => updateProviderField(setDescription, value),
+                        { multiline: true },
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {renderProviderInput(
+                        'provider-phone-input',
+                        t('providerSignup.fields.phone'),
+                        phone,
+                        (value) =>
+                          updateProviderField(
+                            setPhone,
+                            value.replace(/\D/g, '').slice(0, 14),
+                          ),
+                        { keyboardType: 'phone-pad' },
+                      )}
+                      {renderProviderInput(
+                        'provider-address-input',
+                        t('providerSignup.fields.address'),
+                        address,
+                        (value) => updateProviderField(setAddress, value),
+                      )}
+                      {renderProviderInput(
+                        'provider-postal-code-input',
+                        t('providerSignup.fields.postalCode'),
+                        postalCode,
+                        (value) =>
+                          updateProviderField(
+                            setPostalCode,
+                            value.trimStart().slice(0, 10),
+                          ),
+                      )}
+                      {renderProviderInput(
+                        'provider-city-input',
+                        t('providerSignup.fields.city'),
+                        city,
+                        (value) =>
+                          updateProviderField(setCity, value.slice(0, 100)),
+                      )}
+                      {renderProviderInput(
+                        'provider-province-input',
+                        t('providerSignup.fields.province'),
+                        province,
+                        (value) =>
+                          updateProviderField(setProvince, value.slice(0, 100)),
+                      )}
+                    </>
+                  )}
+                  {errorMessage !== '' ? (
+                    <View testID="signup-error">
+                      <Alert variant="danger" title="Error">
+                        {errorMessage}
+                      </Alert>
+                    </View>
+                  ) : null}
+                  {navigation}
+                </View>
               </>
             )}
-            <View style={wizardStyles.navigation}>
-              {providerStep > 0 ? (
-                <Pressable
-                  testID="signup-previous-step"
-                  accessibilityRole="button"
-                  onPress={() => changeProviderStep(providerStep - 1)}
-                  disabled={loading}
-                  style={wizardStyles.previousButton}
-                >
-                  <Ionicons
-                    name="arrow-back"
-                    size={18}
-                    color={Colors.light.primaryDark}
-                  />
-                  <Text style={wizardStyles.previousText}>
-                    {t('settings.fieldForm.previous')}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {providerStep < providerSteps.length - 1 ? (
-                <Pressable
-                  testID="signup-next-step"
-                  accessibilityRole="button"
-                  onPress={() => changeProviderStep(providerStep + 1)}
-                  disabled={loading}
-                  style={[
-                    fieldStyles.primaryButton,
-                    wizardStyles.nextButton,
-                    loading && { opacity: 0.6 },
-                  ]}
-                >
-                  <Text style={fieldStyles.primaryText}>
-                    {t('settings.fieldForm.next')}
-                  </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={18}
-                    color={Colors.light.surface}
-                  />
-                </Pressable>
-              ) : (
-                <Pressable
-                  testID="provider-signup-button"
-                  accessibilityRole="button"
-                  onPress={() => void handleProviderSignUp()}
-                  disabled={loading}
-                  style={[
-                    fieldStyles.primaryButton,
-                    wizardStyles.nextButton,
-                    loading && { opacity: 0.6 },
-                  ]}
-                >
-                  {loading ? (
-                    <ActivityIndicator color={Colors.light.surface} />
-                  ) : (
-                    <Text style={fieldStyles.primaryText}>
-                      {t('providerSignup.submit')}
-                    </Text>
-                  )}
-                </Pressable>
-              )}
-            </View>
             <View style={styles.signUpTextContainer}>
               <Text style={styles.signUpNormalText}>
                 {t('signup.alreadyHaveAccount')}

@@ -152,8 +152,7 @@ export const styles = StyleSheet.create({
   clientProviderContainer: {
     marginBottom: 20,
   },
-  providerContainer: {
-  },
+  providerContainer: {},
 
   checkboxRow: {
     flexDirection: 'row',

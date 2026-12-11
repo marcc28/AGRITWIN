@@ -672,6 +672,19 @@ describe('SignupScreen', () => {
   });
 });
 describe('provider signup wizard', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockedLogin.mockResolvedValue({
+      access_token: 'signup-access',
+      refresh_token: 'signup-refresh',
+      account_type: 'client',
+    } as never);
+    mockedSetAuth.mockResolvedValue(undefined);
+    mockedKeepLanguage.mockResolvedValue(undefined);
+    mockedRouteAfterAuth.mockResolvedValue(undefined);
+    mockedSignupProvider.mockResolvedValue({} as never);
+  });
+
   it('shows the provider wizard when provider account is selected', () => {
     startProviderWizard();
 
@@ -1021,6 +1034,7 @@ describe('provider signup wizard', () => {
 
     goToProviderContact();
     fillProviderContact();
+    fireEvent.changeText(screen.getByTestId('provider-city-input'), '');
 
     fireEvent.press(screen.getByTestId('provider-signup-button'));
 
