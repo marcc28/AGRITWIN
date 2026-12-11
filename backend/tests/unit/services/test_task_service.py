@@ -26,11 +26,11 @@ from db.schema import (
     Device,
     Field,
     FieldCrop,
-    Zone,
     GardenTask,
     Telemetry,
     User,
     UserProfile,
+    Zone,
 )
 from services import task_service
 from services.field_weather_service import FieldWeatherService
@@ -86,11 +86,13 @@ async def sessions():
             ]
         )
         await session.flush()
-        session.add_all([
-            Zone(id=11, field_id=1, name="Tomato area", points=[]),
-            Zone(id=12, field_id=1, name="Wheat area", points=[]),
-            Zone(id=13, field_id=6, name="Planned area", points=[]),
-        ])
+        session.add_all(
+            [
+                Zone(id=11, field_id=1, name="Tomato area", points=[]),
+                Zone(id=12, field_id=1, name="Wheat area", points=[]),
+                Zone(id=13, field_id=6, name="Planned area", points=[]),
+            ]
+        )
         await session.flush()
         session.add_all(
             [
