@@ -20,7 +20,12 @@ const LANGUAGES = [
   { value: 'it', labelKey: 'languages.italian' },
 ] as const;
 
-export function AccountCard() {
+type AccountCardProps = Readonly<{
+  /** The garden (weather) alerts. A provider has no garden, so no alerts. */
+  showGardenAlerts?: boolean;
+}>;
+
+export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
   const { t, i18n } = useTranslation();
   // The profile from the cache is shown at once, then refreshed below.
   const [me, setMe] = useState<Me | null>(
@@ -294,22 +299,24 @@ export function AccountCard() {
           />
         </View>
 
-        <View style={styles.editRow}>
-          <Text style={styles.editValue}>{t('settings.weatherAlerts')}</Text>
-          <Switch
-            value={me?.weather_alerts_enabled ?? true}
-            onValueChange={(value) =>
-              me
-                ? void savePrefs({ ...me, weather_alerts_enabled: value })
-                : undefined
-            }
-            disabled={!me || saving}
-            trackColor={{
-              false: Colors.light.border,
-              true: Colors.light.primary,
-            }}
-          />
-        </View>
+        {showGardenAlerts ? (
+          <View testID="account-garden-alerts" style={styles.editRow}>
+            <Text style={styles.editValue}>{t('settings.weatherAlerts')}</Text>
+            <Switch
+              value={me?.weather_alerts_enabled ?? true}
+              onValueChange={(value) =>
+                me
+                  ? void savePrefs({ ...me, weather_alerts_enabled: value })
+                  : undefined
+              }
+              disabled={!me || saving}
+              trackColor={{
+                false: Colors.light.border,
+                true: Colors.light.primary,
+              }}
+            />
+          </View>
+        ) : null}
       </View>
 
       <Pressable style={styles.logoutButton} onPress={handleLogout}>

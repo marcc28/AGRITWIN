@@ -17,7 +17,9 @@ import {
 } from 'react-native';
 
 import Alert from '@/components/Alert';
-import MarketProductFormFields from '@/components/market/MarketProductFormFields';
+import MarketProductFormFields, {
+  FieldError,
+} from '@/components/market/MarketProductFormFields';
 import MarketProductImages from '@/components/market/MarketProductImages';
 
 import { useTranslation } from 'react-i18next';
@@ -25,21 +27,24 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
+import { useProductFormErrors } from '@/hooks/use-product-form-errors';
 import { getProductStyles } from '@/styles/add_product.styles';
 
 import {
   INITIAL_MARKET_PRODUCT_FORM,
   normalizeDecimalInput,
   normalizeUnitsInput,
+  getMarketProductFieldErrors,
   parseMarketNumber,
-  validateMarketProductForm,
+  productErrorMessage,
   type MarketProductFormValues,
 } from '@/utils/marketProductForm';
 
+import { ownProductsRoute } from '@/services/accountType';
 import {
-  deleteMarketProduct,
-  getMarketProduct,
+  getMyMarketProduct,
   updateMarketProduct,
+  withdrawMarketProduct,
 } from '@/services/api_market';
 
 type AlertVariant = 'danger' | 'success' | 'warning' | 'info';
@@ -89,6 +94,9 @@ export default function EditProductScreen() {
   // GESTIÓ D'ALERTES
   // --------------------------------------------------
 
+  const fieldErrors = useProductFormErrors();
+
+  // An alert at the top of the form: scroll up so it is seen.
   const showAlert = (
     message: string,
     variant: AlertVariant,
@@ -99,6 +107,7 @@ export default function EditProductScreen() {
       variant,
       title,
     });
+    fieldErrors.scrollToTop();
   };
 
   const clearAlert = () => {
@@ -114,7 +123,11 @@ export default function EditProductScreen() {
 
     const loadProduct = async () => {
       if (!id) {
-        showAlert("No s'ha indicat cap producte.", 'danger', 'Error');
+        showAlert(
+          t('market.editProduct.missingId'),
+          'danger',
+          t('common.error'),
+        );
         setLoading(false);
         return;
       }
@@ -122,13 +135,15 @@ export default function EditProductScreen() {
       try {
         setLoading(true);
 
-        const product = await getMarketProduct(String(id));
+        // The own product is read even when it is withdrawn.
+        const product = await getMyMarketProduct(String(id));
 
         if (!active) return;
 
         setForm({
           product: product.product ?? '',
           tecnical_name: product.tecnical_name ?? '',
+          description: product.description ?? '',
           price: String(product.price ?? ''),
           price_per_kg:
             product.price_per_kg !== null && product.price_per_kg !== undefined
@@ -149,11 +164,9 @@ export default function EditProductScreen() {
         if (!active) return;
 
         showAlert(
-          error instanceof Error
-            ? error.message
-            : 'No s’ha pogut carregar el producte.',
+          productErrorMessage(error, t, 'market.editProduct.loadFailed'),
           'danger',
-          'Error',
+          t('common.error'),
         );
       } finally {
         if (active) {
@@ -167,6 +180,8 @@ export default function EditProductScreen() {
     return () => {
       active = false;
     };
+    // `t` only changes with the language; the product is loaded once per id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // --------------------------------------------------
@@ -181,6 +196,19 @@ export default function EditProductScreen() {
       ...previous,
       [field]: value,
     }));
+    if (
+      field === 'product' ||
+      field === 'price' ||
+      field === 'price_per_kg' ||
+      field === 'left_units'
+    ) {
+      fieldErrors.clearError(field);
+    }
+  };
+
+  const addImages = (images: ImagePicker.ImagePickerAsset[]) => {
+    setSelectedImages((current) => [...current, ...images]);
+    fieldErrors.clearError('photos');
   };
 
   const handleIntegerInput = (value: string) => {
@@ -210,9 +238,9 @@ export default function EditProductScreen() {
 
       if (!permission.granted) {
         showAlert(
-          'Cal permetre l’accés a la galeria per seleccionar una imatge.',
+          t('market.addProduct.photoPermissionMessage'),
           'warning',
-          'Permís necessari',
+          t('market.addProduct.photoPermissionTitle'),
         );
         return;
       }
@@ -224,18 +252,20 @@ export default function EditProductScreen() {
       });
 
       if (!result.canceled && result.assets.length > 0) {
-        setSelectedImages((current) => [...current, ...result.assets]);
+        addImages(result.assets);
       }
     } catch {
-      showAlert('No s’ha pogut obrir la galeria d’imatges.', 'danger', 'Error');
+      showAlert(
+        t('market.addProduct.galleryError'),
+        'danger',
+        t('common.error'),
+      );
     }
   };
 
   // --------------------------------------------------
   // VALIDACIÓ
   // --------------------------------------------------
-
-  const validateForm = () => validateMarketProductForm(form, t);
 
   // --------------------------------------------------
   // DESAR ACTUALITZACIONS
@@ -246,12 +276,18 @@ export default function EditProductScreen() {
 
     clearAlert();
 
-    const validationError = validateForm();
-
-    if (validationError) {
-      showAlert(validationError, 'danger', 'Revisa el formulari');
+    // Every wrong field shows its message under it. Without a new photo the
+    // current one stays, but at least one photo is needed.
+    const errors = getMarketProductFieldErrors(
+      form,
+      t,
+      currentImages.length + selectedImages.length,
+    );
+    if (Object.keys(errors).length > 0) {
+      fieldErrors.showErrors(errors);
       return;
     }
+    fieldErrors.clearAll();
 
     try {
       setSaving(true);
@@ -259,10 +295,9 @@ export default function EditProductScreen() {
       await updateMarketProduct(String(id), {
         product: form.product.trim(),
         tecnical_name: form.tecnical_name.trim() || null,
+        description: form.description.trim() || null,
         price: parseMarketNumber(form.price),
-        price_per_kg: form.price_per_kg.trim()
-          ? parseMarketNumber(form.price_per_kg)
-          : null,
+        price_per_kg: parseMarketNumber(form.price_per_kg),
         left_units: Number(form.left_units),
         is_hidden: form.is_hidden,
         images: selectedImages,
@@ -270,21 +305,20 @@ export default function EditProductScreen() {
       });
 
       showAlert(
-        'El producte s’ha actualitzat correctament.',
+        t('market.editProduct.savedMessage'),
         'success',
-        'Canvis desats',
+        t('market.editProduct.savedTitle'),
       );
 
+      const productsRoute = await ownProductsRoute();
       setTimeout(() => {
-        router.replace('/market/product_manager');
+        router.replace(productsRoute);
       }, 1800);
     } catch (error) {
       showAlert(
-        error instanceof Error
-          ? error.message
-          : 'No s’han pogut desar els canvis.',
+        productErrorMessage(error, t, 'market.editProduct.saveFailed'),
         'danger',
-        'Error',
+        t('common.error'),
       );
     } finally {
       setSaving(false);
@@ -309,26 +343,26 @@ export default function EditProductScreen() {
       setShowDeleteConfirm(false);
       setDeleting(true);
 
-      await deleteMarketProduct(String(id));
+      // Withdraw hides the product from the market; the row is kept.
+      await withdrawMarketProduct(String(id));
 
       showAlert(
-        t('market.productManager.deleteSuccessMessage', {
+        t('market.productManager.withdrawSuccess', {
           product: form.product,
         }),
         'success',
-        t('market.productManager.deleteSuccessTitle'),
+        t('market.productManager.successTitle'),
       );
 
+      const productsRoute = await ownProductsRoute();
       setTimeout(() => {
-        router.replace('/market/product_manager');
+        router.replace(productsRoute);
       }, 1200);
     } catch (error) {
       showAlert(
-        error instanceof Error
-          ? error.message
-          : t('market.productManager.deleteFailedMessage'),
+        productErrorMessage(error, t, 'market.productManager.updateFailed'),
         'danger',
-        t('market.productManager.deleteFailedTitle'),
+        t('market.productManager.actionFailed'),
       );
     } finally {
       setDeleting(false);
@@ -353,7 +387,7 @@ export default function EditProductScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
 
         <Text style={{ color: colors.text, marginTop: 12 }}>
-          Carregant producte...
+          {t('market.editProduct.loading')}
         </Text>
       </View>
     );
@@ -369,6 +403,7 @@ export default function EditProductScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        ref={fieldErrors.scrollRef}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -379,19 +414,19 @@ export default function EditProductScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={fieldErrors.onCardLayout}>
           <View style={styles.decoration}>
             <View style={styles.decorCircleLarge} />
             <View style={styles.decorCircleSmall} />
             <View style={styles.decorCircleTiny} />
           </View>
 
-          {/* BOTÓ ELIMINAR */}
+          {/* WITHDRAW BUTTON */}
 
           <Pressable
-            testID="edit-product-delete"
+            testID="edit-product-withdraw"
             accessibilityRole="button"
-            accessibilityLabel={t('market.productManager.deleteProduct')}
+            accessibilityLabel={t('market.productManager.withdrawProduct')}
             disabled={saving || deleting}
             onPress={handleDelete}
             style={({ pressed }) => ({
@@ -413,7 +448,11 @@ export default function EditProductScreen() {
             {deleting ? (
               <ActivityIndicator size="small" color={colors.dangerText} />
             ) : (
-              <Ionicons name="close" size={23} color={colors.dangerText} />
+              <Ionicons
+                name="eye-off-outline"
+                size={21}
+                color={colors.dangerText}
+              />
             )}
           </Pressable>
 
@@ -424,10 +463,10 @@ export default function EditProductScreen() {
           <View style={styles.header}>
             <Text style={styles.eyebrow}>AGRITWIN · MARKET</Text>
 
-            <Text style={styles.title}>Editar producte</Text>
+            <Text style={styles.title}>{t('market.editProduct.title')}</Text>
 
             <Text style={styles.description}>
-              Modifica la informació del teu producte.
+              {t('market.editProduct.subtitle')}
             </Text>
           </View>
 
@@ -441,44 +480,56 @@ export default function EditProductScreen() {
 
           {/* CAMPS DEL FORMULARI */}
 
-          <MarketProductFormFields
-            form={form}
-            styles={styles}
-            mutedTextColor={colors.textMuted}
-            labels={{
-              name: t('market.addProduct.fields.name'),
-              technicalName: t('market.addProduct.fields.technicalName'),
-              price: t('market.addProduct.fields.price'),
-              pricePerKg: t('market.addProduct.fields.pricePerKg'),
-              units: t('market.addProduct.fields.units'),
-            }}
-            onTextChange={(field, value) => updateField(field, value)}
-            onDecimalChange={handleFloatInput}
-            onUnitsChange={handleIntegerInput}
-          />
+          <View onLayout={fieldErrors.onFieldsLayout}>
+            <MarketProductFormFields
+              form={form}
+              errors={fieldErrors.errors}
+              styles={styles}
+              mutedTextColor={colors.textMuted}
+              labels={{
+                name: t('market.addProduct.fields.name'),
+                technicalName: t('market.addProduct.fields.technicalName'),
+                description: t('market.addProduct.fields.description'),
+                optional: t('market.addProduct.fields.optional'),
+                price: t('market.addProduct.fields.price'),
+                pricePerKg: t('market.addProduct.fields.pricePerKg'),
+                units: t('market.addProduct.fields.units'),
+              }}
+              onTextChange={(field, value) => updateField(field, value)}
+              onDecimalChange={handleFloatInput}
+              onUnitsChange={handleIntegerInput}
+            />
+          </View>
 
-          <MarketProductImages
-            existingImages={currentImages}
-            newImages={selectedImages}
-            disabled={saving || deleting}
-            title="Imatges del producte"
-            addLabel="Afegir imatges"
-            onAdd={() => void pickImage()}
-            onDropImages={(images) =>
-              setSelectedImages((current) => [...current, ...images])
-            }
-            onRemoveExisting={(url) =>
-              setCurrentImages((current) =>
-                current.filter((item) => item !== url),
-              )
-            }
-            onRemoveNew={(index) =>
-              setSelectedImages((current) =>
-                current.filter((_, currentIndex) => currentIndex !== index),
-              )
-            }
-            colors={colors}
-          />
+          <View onLayout={fieldErrors.onPhotosLayout}>
+            <MarketProductImages
+              existingImages={currentImages}
+              newImages={selectedImages}
+              disabled={saving || deleting}
+              title={`${t('market.addProduct.fields.photos')} *`}
+              addLabel={t('market.addProduct.fields.addPhotos')}
+              onAdd={() => void pickImage()}
+              onDropImages={addImages}
+              onRemoveExisting={(url) =>
+                setCurrentImages((current) =>
+                  current.filter((item) => item !== url),
+                )
+              }
+              onRemoveNew={(index) =>
+                setSelectedImages((current) =>
+                  current.filter((_, currentIndex) => currentIndex !== index),
+                )
+              }
+              colors={colors}
+            />
+            {fieldErrors.errors.photos ? (
+              <FieldError
+                message={fieldErrors.errors.photos}
+                styles={styles}
+                testID="product-form-photos-error"
+              />
+            ) : null}
+          </View>
 
           <View style={styles.separator} />
 
@@ -523,7 +574,9 @@ export default function EditProductScreen() {
             {saving ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.basketButtonText}>Guardar canvis</Text>
+              <Text style={styles.basketButtonText}>
+                {t('market.editProduct.save')}
+              </Text>
             )}
           </Pressable>
 
@@ -543,7 +596,9 @@ export default function EditProductScreen() {
             <Text style={styles.backButtonText}>{t('common.cancel')}</Text>
           </Pressable>
 
-          <Text style={styles.footerText}>* Camps obligatoris</Text>
+          <Text style={styles.footerText}>
+            {t('market.addProduct.requiredFields')}
+          </Text>
         </View>
       </ScrollView>
 
@@ -565,7 +620,7 @@ export default function EditProductScreen() {
         >
           <View
             accessibilityRole="alert"
-            accessibilityLabel={t('market.productManager.deleteConfirmTitle')}
+            accessibilityLabel={t('market.productManager.withdrawProduct')}
             style={{
               width: '100%',
               maxWidth: 420,
@@ -593,7 +648,7 @@ export default function EditProductScreen() {
               }}
             >
               <Ionicons
-                name="trash-outline"
+                name="eye-off-outline"
                 size={23}
                 color={colors.dangerText}
               />
@@ -607,7 +662,7 @@ export default function EditProductScreen() {
                 marginBottom: 8,
               }}
             >
-              {t('market.productManager.deleteConfirmTitle')}
+              {t('market.productManager.withdrawProduct')}
             </Text>
 
             <Text
@@ -617,7 +672,7 @@ export default function EditProductScreen() {
                 lineHeight: 22,
               }}
             >
-              {t('market.productManager.deleteConfirmMessage', {
+              {t('market.productManager.confirmWithdraw', {
                 product: form.product,
               })}
             </Text>
@@ -669,7 +724,7 @@ export default function EditProductScreen() {
                 })}
               >
                 <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
-                  {t('market.productManager.delete')}
+                  {t('market.productManager.withdraw')}
                 </Text>
               </Pressable>
             </View>

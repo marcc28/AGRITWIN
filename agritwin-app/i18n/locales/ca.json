@@ -23,7 +23,8 @@
     "profile": "Perfil",
     "calendar": "Calendari",
     "diagnosis": "Diagnòstic",
-    "Crops": "Cultius"
+    "Crops": "Cultius",
+    "myProducts": "Els meus productes"
   },
   "tasks": {
     "title": "Tasques",
@@ -754,7 +755,15 @@
         "units": "Unitats disponibles",
         "imageUrl": "URL de la imatge",
         "hidden": "Producte ocult",
-        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult."
+        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult.",
+        "description": "Descripció",
+        "optional": "opcional",
+        "photos": "Fotos del producte",
+        "addPhotos": "Afegir fotos",
+        "dropPhotos": "O arrossega les fotos aquí",
+        "dropPhotosHere": "Deixa anar les fotos aquí",
+        "removePhoto": "Eliminar la foto {{number}}",
+        "removeNewPhoto": "Eliminar la foto nova {{number}}"
       },
       "errors": {
         "nameRequired": "Introdueix el nom del producte.",
@@ -762,8 +771,13 @@
         "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
         "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
         "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
-        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
-      }
+        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar.",
+        "photoRequired": "Afegeix almenys una foto del producte.",
+        "validationTitle": "Revisa el formulari"
+      },
+      "photoPermissionTitle": "Permís necessari",
+      "photoPermissionMessage": "Cal permetre l’accés a la galeria per seleccionar una foto.",
+      "galleryError": "No s’ha pogut obrir la galeria de fotos."
     },
     "productManager": {
       "navigation": {
@@ -825,7 +839,35 @@
       "deleteSuccessTitle": "Producte eliminat",
       "deleteSuccessMessage": "S’ha eliminat \"{{product}}\".",
       "deleteFailedTitle": "No s’ha pogut eliminar el producte",
-      "deleteFailedMessage": "Torna-ho a provar."
+      "deleteFailedMessage": "Torna-ho a provar.",
+      "onSale": "A la venda",
+      "withdrawn": "Retirat",
+      "withdraw": "Retirar",
+      "withdrawProduct": "Retirar el producte",
+      "confirmWithdraw": "Vols retirar «{{product}}» del mercat? Deixarà de sortir al mercat, però el conservaràs a la teva llista i el podràs tornar a publicar.",
+      "withdrawSuccess": "«{{product}}» s’ha retirat del mercat.",
+      "myProductsTitle": "Els meus productes",
+      "myProductsDescription": "Crea, edita i retira els teus productes del mercat.",
+      "errors": {
+        "notFound": "Aquest producte no existeix.",
+        "notOwned": "Aquest producte és d’un altre proveïdor. Només pots canviar els teus productes.",
+        "notAllowed": "Només un proveïdor pot gestionar productes."
+      },
+      "showFilter": "Mostra: {{filter}}",
+      "emptyOnSale": "No tens cap producte a la venda.",
+      "emptyWithdrawn": "No tens cap producte retirat.",
+      "showAll": "Mostra’ls tots"
+    },
+    "editProduct": {
+      "title": "Editar producte",
+      "subtitle": "Modifica la informació del teu producte.",
+      "save": "Desar canvis",
+      "loading": "Carregant el producte…",
+      "savedTitle": "Canvis desats",
+      "savedMessage": "El producte s’ha actualitzat correctament.",
+      "missingId": "No s’ha indicat cap producte.",
+      "loadFailed": "No s’ha pogut carregar el producte.",
+      "saveFailed": "No s’han pogut desar els canvis."
     }
   },
   "weather": {

@@ -23,7 +23,8 @@
     "profile": "Profile",
     "calendar": "Calendar",
     "diagnosis": "Diagnosis",
-    "Crops": "Crops"
+    "Crops": "Crops",
+    "myProducts": "My products"
   },
   "tasks": {
     "title": "Tasks",
@@ -753,7 +754,15 @@
         "units": "Available units",
         "imageUrl": "Image URL",
         "hidden": "Hidden product",
-        "hiddenDescription": "The product will not be shown in the market while it is hidden."
+        "hiddenDescription": "The product will not be shown in the market while it is hidden.",
+        "description": "Description",
+        "optional": "optional",
+        "photos": "Product photos",
+        "addPhotos": "Add photos",
+        "dropPhotos": "Or drag the photos here",
+        "dropPhotosHere": "Drop the photos here",
+        "removePhoto": "Remove photo {{number}}",
+        "removeNewPhoto": "Remove new photo {{number}}"
       },
       "errors": {
         "nameRequired": "Enter the product name.",
@@ -761,8 +770,13 @@
         "invalidPricePerKg": "Enter a valid price per kg.",
         "invalidUnits": "Enter a whole number of available units.",
         "invalidImageUrl": "Enter a valid image URL.",
-        "saveFailed": "The product could not be created. Please try again."
-      }
+        "saveFailed": "The product could not be created. Please try again.",
+        "photoRequired": "Add at least one photo of the product.",
+        "validationTitle": "Check the form"
+      },
+      "photoPermissionTitle": "Permission needed",
+      "photoPermissionMessage": "Allow access to the gallery to choose a photo.",
+      "galleryError": "The photo gallery could not be opened."
     },
     "productManager": {
       "navigation": {
@@ -824,7 +838,35 @@
       "deleteSuccessTitle": "Product deleted",
       "deleteSuccessMessage": "\"{{product}}\" has been deleted.",
       "deleteFailedTitle": "Could not delete product",
-      "deleteFailedMessage": "Please try again."
+      "deleteFailedMessage": "Please try again.",
+      "onSale": "On sale",
+      "withdrawn": "Withdrawn",
+      "withdraw": "Withdraw",
+      "withdrawProduct": "Withdraw product",
+      "confirmWithdraw": "Do you want to withdraw \"{{product}}\" from the market? It will no longer appear in the market, but it stays in your list and you can publish it again.",
+      "withdrawSuccess": "\"{{product}}\" has been withdrawn from the market.",
+      "myProductsTitle": "My products",
+      "myProductsDescription": "Create, edit and withdraw your products from the market.",
+      "errors": {
+        "notFound": "This product does not exist.",
+        "notOwned": "This product belongs to another provider. You can only change your own products.",
+        "notAllowed": "Only a provider can manage products."
+      },
+      "showFilter": "Show: {{filter}}",
+      "emptyOnSale": "You have no products on sale.",
+      "emptyWithdrawn": "You have no withdrawn products.",
+      "showAll": "Show all"
+    },
+    "editProduct": {
+      "title": "Edit product",
+      "subtitle": "Change the details of your product.",
+      "save": "Save changes",
+      "loading": "Loading the product…",
+      "savedTitle": "Changes saved",
+      "savedMessage": "The product has been updated.",
+      "missingId": "No product was given.",
+      "loadFailed": "The product could not be loaded.",
+      "saveFailed": "The changes could not be saved."
     }
   },
   "weather": {
