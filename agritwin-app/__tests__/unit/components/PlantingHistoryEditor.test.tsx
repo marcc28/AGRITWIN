@@ -1,7 +1,19 @@
 import React, { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { PlantingHistoryEditor } from '../../../src/components/PlantingHistoryEditor';
 import type { PlantingDraft } from '../../../src/utils/plantingHistory';
+import { getAuth } from '../../../src/services/auth';
+import { suggestFaoCrops } from '../../../src/services/api_crops';
+
+jest.mock('../../../src/services/auth', () => ({ getAuth: jest.fn() }));
+jest.mock('../../../src/services/api_crops', () => ({
+  suggestFaoCrops: jest.fn(),
+}));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -10,14 +22,21 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-function Editor() {
+function Editor({
+  onDraftsChange,
+}: {
+  onDraftsChange?: (drafts: PlantingDraft[]) => void;
+}) {
   const [drafts, setDrafts] = useState<PlantingDraft[]>([
     { id: 1, crop: '', period: 'current', sections: null },
   ]);
   return (
     <PlantingHistoryEditor
       drafts={drafts}
-      onChange={setDrafts}
+      onChange={(next) => {
+        setDrafts(next);
+        onDraftsChange?.(next);
+      }}
       sectionNames={['Zona 1', 'Zona 2']}
     />
   );
@@ -65,4 +84,36 @@ it('allows several crops, specific zones and all zones at once', () => {
   expect(
     screen.getByLabelText('settings.fieldPlanting.cropNumber 2').props.value,
   ).toBe('Enciam');
+});
+
+it('accepts a crop only after choosing a FAO suggestion', async () => {
+  jest
+    .mocked(getAuth)
+    .mockResolvedValue({ token: 'token' } as Awaited<
+      ReturnType<typeof getAuth>
+    >);
+  jest.mocked(suggestFaoCrops).mockResolvedValue([
+    {
+      fao_id: '0356',
+      name: 'Tomate',
+      scientific_name: 'Solanum lycopersicum',
+    },
+  ]);
+  const onDraftsChange = jest.fn();
+  render(<Editor onDraftsChange={onDraftsChange} />);
+  fireEvent.changeText(
+    screen.getByLabelText('settings.fieldPlanting.cropNumber 1'),
+    'Toma',
+  );
+  expect(onDraftsChange).toHaveBeenLastCalledWith([
+    expect.objectContaining({ crop: 'Toma', fao_id: null }),
+  ]);
+  fireEvent.press(
+    await screen.findByRole('button', { name: 'Tomate (FAO 0356)' }),
+  );
+  await waitFor(() =>
+    expect(onDraftsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ crop: 'Tomate', fao_id: '0356' }),
+    ]),
+  );
 });

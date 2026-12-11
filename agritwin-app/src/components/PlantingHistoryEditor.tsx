@@ -1,9 +1,80 @@
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { OptionChip } from './OptionChip';
 import { Colors } from '../constants/theme';
 import { styles } from '../styles/create-field.styles';
 import type { PlantingDraft } from '../utils/plantingHistory';
+import { getAuth } from '../services/auth';
+import { suggestFaoCrops, type FaoCropSuggestion } from '../services/api_crops';
+
+function CropSuggestInput({
+  draft,
+  label,
+  placeholder,
+  disabled,
+  onChange,
+}: {
+  draft: PlantingDraft;
+  label: string;
+  placeholder: string;
+  disabled: boolean;
+  onChange: (patch: Partial<PlantingDraft>) => void;
+}) {
+  const [suggestions, setSuggestions] = useState<FaoCropSuggestion[]>([]);
+  useEffect(() => {
+    if (draft.fao_id || draft.crop.trim().length < 2) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const auth = await getAuth();
+        if (!auth?.token) return;
+        const found = await suggestFaoCrops(draft.crop, auth.token);
+        if (active) setSuggestions(found);
+      } catch {
+        if (active) setSuggestions([]);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [draft.crop, draft.fao_id]);
+  return (
+    <View>
+      <TextInput
+        style={styles.input}
+        accessibilityLabel={label}
+        value={draft.crop}
+        onChangeText={(crop) => {
+          setSuggestions([]);
+          onChange({ crop, fao_id: null });
+        }}
+        placeholder={placeholder}
+        placeholderTextColor={Colors.light.textMuted}
+        maxLength={100}
+        editable={!disabled}
+      />
+      {!draft.fao_id &&
+        suggestions.map((crop) => (
+          <Pressable
+            key={crop.fao_id}
+            accessibilityRole="button"
+            accessibilityLabel={`${crop.name} (FAO ${crop.fao_id})`}
+            onPress={() => {
+              onChange({ crop: crop.name, fao_id: crop.fao_id });
+              setSuggestions([]);
+            }}
+          >
+            <Text style={editorStyles.suggestion}>
+              {crop.name}
+              {crop.scientific_name ? ` · ${crop.scientific_name}` : ''}
+            </Text>
+          </Pressable>
+        ))}
+    </View>
+  );
+}
 
 type Props = {
   drafts: PlantingDraft[];
@@ -58,17 +129,14 @@ export function PlantingHistoryEditor({
               </Pressable>
             ) : null}
           </View>
-          <TextInput
-            style={styles.input}
-            accessibilityLabel={t('settings.fieldPlanting.cropNumber', {
+          <CropSuggestInput
+            draft={draft}
+            label={t('settings.fieldPlanting.cropNumber', {
               number: index + 1,
             })}
-            value={draft.crop}
-            onChangeText={(crop) => update(draft.id, { crop })}
             placeholder={t('settings.fieldPlanting.cropPlaceholder')}
-            placeholderTextColor={Colors.light.textMuted}
-            maxLength={100}
-            editable={!disabled}
+            disabled={disabled}
+            onChange={(patch) => update(draft.id, patch)}
           />
           <Text style={styles.label}>{t('settings.fieldPlanting.period')}</Text>
           <View style={styles.chipRow}>
@@ -171,4 +239,5 @@ const editorStyles = StyleSheet.create({
     gap: 8,
   },
   remove: { color: Colors.light.primaryDark, textDecorationLine: 'underline' },
+  suggestion: { padding: 10, color: Colors.light.primaryDark },
 });

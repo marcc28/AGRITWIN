@@ -9,8 +9,12 @@ import {
 import ManageFieldCropsScreen from '@/app/editar_crops';
 import { router, useLocalSearchParams } from 'expo-router';
 import { getAuth } from '@/services/auth';
-import { createFieldCrop, deleteFieldCrop } from '@/services/api_fieldCrops';
-import { getCrops } from '@/services/api_crops';
+import {
+  createFieldCrop,
+  deleteFieldCrop,
+  getFieldZones,
+} from '@/services/api_fieldCrops';
+import { getCrops, resolveFaoCrop } from '@/services/api_crops';
 import { queryClient } from '@/services/queryClient';
 
 jest.mock('react-i18next', () => ({
@@ -29,8 +33,13 @@ jest.mock('@/services/auth', () => ({ getAuth: jest.fn() }));
 jest.mock('@/services/api_fieldCrops', () => ({
   createFieldCrop: jest.fn(),
   deleteFieldCrop: jest.fn(),
+  getFieldZones: jest.fn(),
 }));
-jest.mock('@/services/api_crops', () => ({ getCrops: jest.fn() }));
+jest.mock('@/services/api_crops', () => ({
+  getCrops: jest.fn(),
+  resolveFaoCrop: jest.fn(),
+  suggestFaoCrops: jest.fn(),
+}));
 jest.mock('@/services/queries', () => ({
   fieldCropsQuery: (id: number) => ({ queryKey: ['field-crops', id] }),
 }));
@@ -69,7 +78,7 @@ jest.mock('@/components/FieldCropForm', () => {
         <MockPressable
           testID="draft-valid"
           onPress={() => {
-            props.setSelectedCropId('9');
+            props.setSelectedCropId('0356');
             props.setSelectedCropName('Tomàquet');
             props.setPlantedAt('2026-04-01');
             props.setExpectedHarvestAt('2026-08-01');
@@ -112,9 +121,26 @@ describe('editar crops screen', () => {
     mockedParams.mockReturnValue({ id: '3' });
     (getAuth as jest.Mock).mockResolvedValue({ token: 'token' });
     (queryClient.query as jest.Mock).mockResolvedValue([
-      { id: 21, field_id: 3, crop_id: 2, crop_name: 'Ceba' },
+      {
+        id: 21,
+        field_id: 3,
+        zone_id: 7,
+        zone_name: 'North',
+        crop_id: 2,
+        crop_name: 'Ceba',
+      },
     ]);
-    (getCrops as jest.Mock).mockResolvedValue([{ id: 9, name: 'Tomàquet' }]);
+    (getCrops as jest.Mock).mockResolvedValue([
+      { id: 9, fao_id: '0356', name: 'Tomàquet' },
+    ]);
+    (getFieldZones as jest.Mock).mockResolvedValue([
+      { id: 9, field_id: 3, name: 'North', points: [], is_virtual: false },
+    ]);
+    (resolveFaoCrop as jest.Mock).mockResolvedValue({
+      id: 9,
+      fao_id: '0356',
+      name: 'Tomàquet',
+    });
     (createFieldCrop as jest.Mock).mockResolvedValue({
       id: 22,
       field_id: 3,
@@ -127,6 +153,7 @@ describe('editar crops screen', () => {
   it('loads the crop list and saves then returns to crop detail', async () => {
     render(<ManageFieldCropsScreen />);
     expect((await screen.findAllByText('Ceba')).length).toBeGreaterThan(0);
+    expect(screen.getByText('settings.manageCrops.zone: North')).toBeTruthy();
     fireEvent.press(screen.getByTestId('draft-valid'));
     fireEvent.press(screen.getByTestId('submit-crop'));
     await waitFor(() =>
@@ -134,6 +161,7 @@ describe('editar crops screen', () => {
         {
           field_id: 3,
           crop_id: 9,
+          zone_id: 9,
           planted_at: '2026-04-01',
           expected_harvest_at: '2026-08-01',
           status: 'planted',
@@ -151,6 +179,7 @@ describe('editar crops screen', () => {
   it('validates dates before sending a create request', async () => {
     render(<ManageFieldCropsScreen />);
     await screen.findAllByText('Ceba');
+    fireEvent.press(screen.getByTestId('draft-valid'));
     fireEvent.press(screen.getByTestId('draft-invalid'));
     fireEvent.press(screen.getByTestId('submit-crop'));
     expect(

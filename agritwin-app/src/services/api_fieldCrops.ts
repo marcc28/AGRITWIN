@@ -14,6 +14,8 @@ if (!API_URL) {
 export type FieldCrop = {
   id: string | number;
   field_id: string | number;
+  zone_id?: number;
+  zone_name?: string;
   crop_id: string | number;
   crop_name: string | null;
   field_name: string;
@@ -21,16 +23,46 @@ export type FieldCrop = {
   expected_harvest_at?: string | null;
   status: string;
   notes?: string | null;
+  historical_crops?: {
+    crop_id?: number;
+    crop_name?: string;
+    period?: string;
+  }[];
 };
 
 export type FieldCropCreate = {
   field_id: number;
+  zone_id?: number;
   crop_id: number;
   planted_at?: string | null;
   expected_harvest_at?: string | null;
   status: string;
   notes?: string | null;
 };
+
+export type FieldZone = {
+  id: number;
+  field_id: number;
+  name: string;
+  points: { lat: number; lon: number }[];
+  is_virtual: boolean;
+};
+
+export async function getFieldZones(
+  fieldId: number,
+  token: string,
+): Promise<FieldZone[]> {
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/fields/${fieldId}/zones`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.detail || 'Could not load field zones');
+  return data as FieldZone[];
+}
 
 export type FieldCropUpdate = {
   planted_at?: string | null;

@@ -61,21 +61,19 @@ async def test_get_crop_by_id_returns_crop_or_404(service, crop):
 
 @pytest.mark.asyncio
 async def test_create_crop_returns_created_crop(service, crop):
-    service.create_crop.return_value = crop
-    payload = CropCreate(name="Ordi", scientific_name="Hordeum vulgare", category="cereal")
+    service.resolve_fao_crop.return_value = crop
+    payload = CropCreate(name="Ordi", fao_id="0012")
     assert await create_crop(payload, service) is crop
-    service.create_crop.assert_awaited_once_with(
-        name="Ordi", scientific_name="Hordeum vulgare", category="cereal"
-    )
+    service.resolve_fao_crop.assert_awaited_once_with("0012", "Ordi")
 
 
 @pytest.mark.asyncio
 async def test_create_crop_maps_value_error_to_conflict(service):
-    service.create_crop.side_effect = ValueError("duplicate")
+    service.resolve_fao_crop.side_effect = ValueError("unknown crop")
     with pytest.raises(HTTPException) as error:
-        await create_crop(CropCreate(name="Ordi"), service)
-    assert error.value.status_code == 409
-    assert error.value.detail == "duplicate"
+        await create_crop(CropCreate(name="Ordi", fao_id="9999"), service)
+    assert error.value.status_code == 400
+    assert error.value.detail == "unknown crop"
 
 
 @pytest.mark.asyncio

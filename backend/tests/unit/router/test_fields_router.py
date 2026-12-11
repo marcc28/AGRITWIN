@@ -97,7 +97,9 @@ def simulated_service():
         ensure_for_field=AsyncMock(return_value="sim-field-8"),
         remove_for_field=AsyncMock(return_value=0),
     )
-    with patch("api.v1.fields.SimulatedReadingsService", return_value=service):
+    with patch("api.v1.fields.SimulatedReadingsService", return_value=service), \
+         patch("api.v1.fields.read_field_zones", new=AsyncMock(return_value=([], []))), \
+         patch("api.v1.fields.save_field_zones", new=AsyncMock()):
         yield service
 
 

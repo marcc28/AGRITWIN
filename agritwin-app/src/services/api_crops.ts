@@ -16,12 +16,48 @@ export type Crop = {
   name: string;
   scientific_name: string;
   category: string;
+  fao_id?: string | null;
 };
 
-export type CropCreate = {
+export type FaoCropSuggestion = {
+  fao_id: string;
   name: string;
-  scientific_name: string;
-  category: string;
+  scientific_name: string | null;
+};
+
+export async function suggestFaoCrops(
+  query: string,
+  token: string,
+): Promise<FaoCropSuggestion[]> {
+  if (query.trim().length < 2) return [];
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(query.trim())}`,
+    { headers: getHeaders(token) },
+  );
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.detail || 'FAO crop suggestions are unavailable');
+  return data as FaoCropSuggestion[];
+}
+
+export async function resolveFaoCrop(
+  crop: FaoCropSuggestion,
+  token: string,
+): Promise<Crop> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/crops`, {
+    method: 'POST',
+    headers: getHeaders(token, true),
+    body: JSON.stringify({ fao_id: crop.fao_id, name: crop.name }),
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.detail || 'The selected FAO crop could not be saved');
+  return data as Crop;
+}
+
+export type CropCreate = {
+  fao_id: string;
+  name: string;
 };
 
 export type CropUpdate = {

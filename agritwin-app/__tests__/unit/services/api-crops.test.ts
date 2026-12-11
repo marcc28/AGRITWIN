@@ -4,7 +4,9 @@ import {
   getCropById,
   getCrops,
   getCropsCount,
+  resolveFaoCrop,
   searchCrops,
+  suggestFaoCrops,
   updateCrop,
   type Crop,
 } from '@/services/api_crops';
@@ -74,9 +76,8 @@ describe('crops api', () => {
   it('creates a crop with JSON headers', async () => {
     respond(crop);
     const payload = {
+      fao_id: '0012',
       name: crop.name,
-      scientific_name: crop.scientific_name,
-      category: crop.category,
     };
     await expect(createCrop(payload, 'tok')).resolves.toEqual(crop);
     expect(global.fetch).toHaveBeenCalledWith(
@@ -116,7 +117,7 @@ describe('crops api', () => {
     [getCropsCount, ['tok'], 'Error obtenint el nombre total de cultius'],
     [
       createCrop,
-      [{ name: 'Ordi', scientific_name: 'Hordeum', category: 'cereal' }, 'tok'],
+      [{ name: 'Ordi', fao_id: '0012' }, 'tok'],
       'Error creant el cultiu',
     ],
     [
@@ -147,7 +148,7 @@ describe('crops api', () => {
     [getCropsCount, ['tok'], 'Count unavailable'],
     [
       createCrop,
-      [{ name: 'Ordi', scientific_name: 'Hordeum', category: 'cereal' }, 'tok'],
+      [{ name: 'Ordi', fao_id: '0012' }, 'tok'],
       'Create unavailable',
     ],
     [updateCrop, [3, { category: 'grain' }, 'tok'], 'Update unavailable'],
