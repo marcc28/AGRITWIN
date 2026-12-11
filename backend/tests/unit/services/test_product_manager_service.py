@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from services.product_manager_service import ProductManagerService
+from services.provider_service import ProviderService
 
 
 @pytest.mark.asyncio
@@ -13,11 +13,11 @@ async def test_is_product_manager_uses_user_membership(stored_user_id, expected)
     result = MagicMock()
     result.scalar_one_or_none.return_value = stored_user_id
     session.execute.return_value = result
-    service = ProductManagerService(session)
+    service = ProviderService(session)
     user_id = uuid4()
 
     assert await service.is_product_manager(user_id) is expected
     session.execute.assert_awaited_once()
     statement = session.execute.await_args.args[0]
-    assert "product_managers" in str(statement)
+    assert "providers" in str(statement)
     assert user_id in statement.compile().params.values()

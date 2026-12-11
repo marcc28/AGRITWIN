@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Modal } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -16,6 +17,7 @@ import {
   getProductManagerStatus,
   updateMarketProduct,
 } from '@/services/api_market';
+import { clearAuth, getAuth } from '@/services/auth';
 
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
 
@@ -34,6 +36,11 @@ jest.mock('@/services/api_market', () => ({
   getMyMarketProducts: jest.fn(),
   updateMarketProduct: jest.fn(),
   deleteMarketProduct: jest.fn(),
+}));
+
+jest.mock('@/services/auth', () => ({
+  clearAuth: jest.fn(),
+  getAuth: jest.fn(),
 }));
 
 jest.mock('react-i18next', () => {
@@ -89,6 +96,8 @@ describe('market product management routes', () => {
     (getMyMarketProducts as jest.Mock).mockResolvedValue([]);
     (updateMarketProduct as jest.Mock).mockResolvedValue(undefined);
     (deleteMarketProduct as jest.Mock).mockResolvedValue(undefined);
+    (getAuth as jest.Mock).mockResolvedValue(null);
+    (clearAuth as jest.Mock).mockResolvedValue(undefined);
   });
 
   it.each([
@@ -173,6 +182,15 @@ describe('market product management routes', () => {
     expect(getMyMarketProducts).toHaveBeenCalledTimes(1);
   });
 
+  it('opens product management from the overview card', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Gestió de productes'));
+    expect(await screen.findByText('Els teus productes')).toBeTruthy();
+  });
+
   it('opens the legal information section from the manager overview', async () => {
     setAuthorized();
     render(<ProductManagerScreen />);
@@ -180,7 +198,9 @@ describe('market product management routes', () => {
     await waitFor(() =>
       expect(screen.getByText('Centre de gestió')).toBeTruthy(),
     );
-    fireEvent.press(screen.getAllByText('Termes legals')[0]);
+    fireEvent.press(
+      screen.getAllByText('Termes legals')[1].parent?.parent as never,
+    );
     expect(screen.getByText('Termes i condicions')).toBeTruthy();
     expect(
       screen.getByText('Mòdul pendent de connectar amb el backend'),
@@ -275,10 +295,12 @@ describe('market product management routes', () => {
     render(<ProductManagerScreen />);
 
     expect(await screen.findByText('offline')).toBeTruthy();
+    fireEvent.press(screen.getByText('Tornar'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByText('Torna-ho a provar'));
     expect(await screen.findByText('Accés restringit')).toBeTruthy();
     fireEvent.press(screen.getByText('Tornar'));
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(2);
   });
 
   it('publishes a hidden product and reports visibility errors', async () => {
@@ -304,6 +326,63 @@ describe('market product management routes', () => {
     ).toBeTruthy();
   });
 
+  it('reports a fallback error when the visibility update rejects unexpectedly', async () => {
+    setAuthorized();
+    (updateMarketProduct as jest.Mock).mockRejectedValueOnce('offline');
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getByText('Amagar'));
+    fireEvent.press(screen.getAllByText('Amagar', { exact: true }).at(-1)!);
+
+    expect(
+      await screen.findByText('No s’ha pogut actualitzar el producte.'),
+    ).toBeTruthy();
+  });
+
+  it('closes the deletion dialog and dismisses its result dialog', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+
+    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
+    let activeModal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((modal) => modal.props.visible)!;
+    act(() => activeModal.props.onRequestClose());
+    expect(
+      screen.queryByText(
+        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+      ),
+    ).toBeNull();
+
+    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
+    fireEvent.press(screen.getAllByText('Cancel·lar')[0]);
+    expect(
+      screen.queryByText(
+        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
+      ),
+    ).toBeNull();
+
+    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
+    fireEvent.press(screen.getAllByText('Eliminar', { exact: true }).at(-1)!);
+    await screen.findByText('S’ha eliminat "Tomata".');
+    fireEvent.press(screen.getByText('D’acord'));
+    expect(screen.queryByText('S’ha eliminat "Tomata".')).toBeNull();
+  });
+
+  it('routes back from the authorized non-provider manager screen', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('arrow-back'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/app/market');
+  });
+
   it('keeps a product when deletion fails and displays the server error', async () => {
     setAuthorized();
     (deleteMarketProduct as jest.Mock).mockRejectedValueOnce(
@@ -319,5 +398,75 @@ describe('market product management routes', () => {
 
     expect(await screen.findByText('delete failed')).toBeTruthy();
     expect(screen.getByText('Tomata')).toBeTruthy();
+  });
+
+  it('loads provider products without manager permission checks and logs out', async () => {
+    (getAuth as jest.Mock).mockResolvedValue({
+      token: 'provider-token',
+      account_type: 'provider',
+    });
+    (getMyMarketProducts as jest.Mock).mockResolvedValue(products);
+    render(<ProductManagerScreen />);
+
+    expect(await screen.findByText('Tomata')).toBeTruthy();
+    expect(getProductManagerStatus).not.toHaveBeenCalled();
+    expect(screen.queryByText('Productes')).toBeNull();
+
+    fireEvent.press(screen.getByTestId('product-manager-logout'));
+    await waitFor(() => expect(clearAuth).toHaveBeenCalledTimes(1));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/auth/login');
+  });
+
+  it('shows the refresh indicator while a catalog refresh is pending', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+
+    let finishRefresh!: (items: typeof products) => void;
+    (getMyMarketProducts as jest.Mock).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    expect(screen.getByText('refresh-outline')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Torna-ho a provar'));
+    expect(screen.queryByText('refresh-outline')).toBeNull();
+
+    finishRefresh(products);
+    await waitFor(() => expect(getMyMarketProducts).toHaveBeenCalledTimes(2));
+  });
+
+  it('closes the confirmation and result modals with their system callbacks', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getByText('Amagar'));
+
+    fireEvent.press(screen.getAllByText('Cancel·lar').at(-1)!);
+    expect(
+      screen.queryByText('Vols amagar "Tomata" del mercat públic?'),
+    ).toBeNull();
+
+    fireEvent.press(screen.getByText('Amagar'));
+    const reopenedVisibilityModal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((modal) => modal.props.visible)!;
+    act(() => reopenedVisibilityModal.props.onRequestClose());
+    expect(
+      screen.queryByText('Vols amagar "Tomata" del mercat públic?'),
+    ).toBeNull();
+
+    fireEvent.press(screen.getByText('Amagar'));
+    fireEvent.press(screen.getAllByText('Amagar', { exact: true }).at(-1)!);
+    await screen.findByText('El producte "Tomata" s’ha amagat correctament.');
+    const resultModal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((modal) => modal.props.visible)!;
+    act(() => resultModal.props.onRequestClose());
+    expect(
+      screen.queryByText('El producte "Tomata" s’ha amagat correctament.'),
+    ).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import BasketItem, ConteMercat, ProductManager
+from db.schema import BasketItem, ConteMercat
 
 
 class ConteMercatService:
@@ -25,12 +25,6 @@ class ConteMercatService:
         )
 
         return or_(public_products, own_hidden_products)
-
-    async def is_product_manager(self, user_id: UUID) -> bool:
-        result = await self._db.execute(
-            select(ProductManager.user_id).where(ProductManager.user_id == user_id).limit(1)
-        )
-        return result.scalar_one_or_none() is not None
 
     async def list_conte_mercat(
         self,
@@ -126,7 +120,7 @@ class ConteMercatService:
                 detail="Conte mercat not found",
             )
 
-        conte_mercat.image_url = image_url
+        conte_mercat.image_urls = [image_url]
 
         await self._db.commit()
         await self._db.refresh(conte_mercat)
@@ -160,6 +154,19 @@ class ConteMercatService:
         )
 
         return list(result.scalars().all())
+
+    async def get_my_conte_mercat_by_id(
+        self,
+        conte_mercat_id: UUID,
+        user_id: UUID,
+    ) -> ConteMercat | None:
+        result = await self._db.execute(
+            select(ConteMercat).where(
+                ConteMercat.id == conte_mercat_id,
+                ConteMercat.created_by == user_id,
+            )
+        )
+        return result.scalar_one_or_none()
 
     async def update_conte_mercat(
         self,

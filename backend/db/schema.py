@@ -60,7 +60,6 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
-
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user",
         uselist=False,
@@ -72,10 +71,73 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    account_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="client",
+        server_default=text("'client'"),
+    )
     fields: Mapped[list["Field"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    provider_profile: Mapped["Provider | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class Provider(Base):
+    __tablename__ = "providers"
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tax_id: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        unique=True,
+    )
+    business_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    phone: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+    address: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    postal_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+    )
+    city: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    province: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+        default=datetime.utcnow,
+    )
+    user: Mapped["User"] = relationship(
+        back_populates="provider_profile",
     )
 
 
@@ -253,9 +315,12 @@ class ConteMercat(Base):
         default=False,
         server_default=text("FALSE"),
     )
-
-    image_url: Mapped[str | None] = mapped_column(String(10000), nullable=True)
-
+    image_urls: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

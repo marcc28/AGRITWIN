@@ -122,7 +122,7 @@ CREATE TABLE conte_mercat (
     price_per_kg NUMERIC(10, 2),
     left_units INTEGER NOT NULL DEFAULT 0,
     is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
-    image_url VARCHAR(10000),
+    image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by UUID REFERENCES users(id) ON DELETE SET NULL
 );
@@ -440,100 +440,100 @@ VALUES
 
 
 INSERT INTO public.conte_mercat
-    (product, tecnical_name, price, price_per_kg, left_units, created_at, image_url)
+    (product, tecnical_name, price, price_per_kg, left_units, created_at, image_urls)
 VALUES
     ('Tomàquet', 'Solanum lycopersicum', 2.50, 2.50, 100, '2026-10-06 08:15:22.191494',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/tomaquet.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/tomaquet.jpg')),
 
     ('Patata', 'Solanum tuberosum', 1.35, 1.35, 250, '2026-10-06 08:42:17.381245',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/patata.webp'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/patata.webp')),
 
     ('Ceba', 'Allium cepa', 1.20, 1.20, 180, '2026-10-06 09:05:43.572816',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ceba.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ceba.jpg')),
 
     ('Poma Golden', 'Malus domestica', 2.10, 2.10, 150, '2026-10-06 09:31:28.814532',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/poma_golden.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/poma_golden.jpg')),
 
     ('Pera Conference', 'Pyrus communis', 2.35, 2.35, 120, '2026-10-06 09:57:41.263719',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pera_conference.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pera_conference.jpg')),
 
     ('Pebrot vermell', 'Capsicum annuum', 3.20, 3.20, 85, '2026-10-06 10:24:16.492831',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pebrot_vermell.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pebrot_vermell.jpg')),
 
     ('Pebrot verd', 'Capsicum annuum', 2.80, 2.80, 95, '2026-10-06 10:48:53.721654',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pebrot_verd.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pebrot_verd.jpg')),
 
     ('Carbassa', 'Cucurbita maxima', 1.75, 1.75, 140, '2026-10-06 11:16:34.158927',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/carbassa.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/carbassa.jpg')),
 
     ('Carbassó', 'Cucurbita pepo', 2.15, 2.15, 75, '2026-10-06 11:43:27.641385',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/carbasso.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/carbasso.jpg')),
 
     ('Enciam', 'Lactuca sativa', 1.10, 4.40, 200, '2026-10-06 12:08:19.375421',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/enciam.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/enciam.jpg')),
 
     ('Pastanaga', 'Daucus carota', 1.45, 1.45, 175, '2026-10-06 12:34:52.817263',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pastanaga.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/pastanaga.jpg')),
 
     ('All', 'Allium sativum', 5.90, 5.90, 60, '2026-10-06 13:02:41.529814',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/all.jpeg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/all.jpeg')),
 
     ('Mongeta verda', 'Phaseolus vulgaris', 4.25, 4.25, 70, '2026-10-06 13:27:18.462935',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/mongeta_verda.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/mongeta_verda.jpg')),
 
     ('Blat', 'Triticum aestivum', 0.32, 0.32, 1200, '2026-10-06 13:51:36.781245',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/blat.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/blat.jpg')),
 
     ('Ordi', 'Hordeum vulgare', 0.29, 0.29, 950, '2026-10-06 14:18:24.351762',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ordi.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ordi.jpg')),
 
     ('Ametlla', 'Prunus dulcis', 7.80, 7.80, 45, '2026-10-06 14:46:17.628391',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ametlla.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/ametlla.jpg')),
 
     ('Oliva', 'Olea europaea', 1.85, 1.85, 320, '2026-10-06 15:13:49.472816',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/oliva.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/oliva.jpg')),
 
     ('Albergínia', 'Solanum melongena', 2.65, 2.65, 65, '2026-10-06 15:42:31.815294',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/alberginia.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/alberginia.jpg')),
 
     ('Coliflor', 'Brassica oleracea var. botrytis', 2.40, 2.40, 90, '2026-10-06 16:11:26.394728',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/coliflor.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/coliflor.jpg')),
 
     ('Bròquil', 'Brassica oleracea var. italica', 2.75, 2.75, 80, '2026-10-06 16:38:54.721635',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/broquil.jpg');
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/broquil.jpg'));
 
 
 INSERT INTO public.conte_mercat
-    (product, tecnical_name, price, price_per_kg, left_units, created_at, image_url)
+    (product, tecnical_name, price, price_per_kg, left_units, created_at, image_urls)
 VALUES
     ('Fertiberia NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
      15.90, 15.90, 65,
      '2026-10-06 16:52:30.721635',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/fertiberia.jpeg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/fertiberia.jpeg')),
 
     ('Urea 46%', 'Carbamida (CO(NH2)2)', 1.15, 1.15, 500,
      '2026-10-06 17:20:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/urea_46.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/urea_46.jpg')),
 
     ('Nitrat amònic càlcic 27%', 'Nitrat amònic amb carbonat de calci', 0.85, 0.85, 600,
      '2026-10-06 17:25:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrat_amonic_calcic.jpeg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrat_amonic_calcic.jpeg')),
 
     ('Nitrat de calci', 'Nitrat de calci (Ca(NO3)2)', 58.9, 2.36, 250,
      '2026-10-06 17:30:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrat_calci.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrat_calci.jpg')),
 
     ('Sulfat de potassi', 'Sulfat de potassi (K2SO4)', 1.65, 1.65, 300,
      '2026-10-06 17:35:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/sulfat_potassi.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/sulfat_potassi.jpg')),
 
     ('Sofre agrícola', 'Sofre elemental (S)', 10.54, 10.54, 150,
      '2026-10-06 17:45:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/sofre_agricola.jpg'),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/sofre_agricola.jpg')),
 
     ('Oxiclorur de coure', 'Oxiclorur de coure (Cu2(OH)3Cl)', 6.90, 6.90, 100,
      '2026-10-06 17:50:00',
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/oxiclorur_coure.jpeg');
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/oxiclorur_coure.jpeg'));
 
 INSERT INTO product_managers (user_id)
 VALUES
