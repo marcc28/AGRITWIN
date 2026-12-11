@@ -27,6 +27,7 @@ import {
   deleteMarketProduct,
   updateMarketProduct,
 } from '@/services/api_market';
+import { clearAuth, getAuth } from '@/services/auth';
 
 import { Colors } from '@/constants/theme';
 import { createProductManagerStyles } from '@/styles/product_manager.styles';
@@ -48,6 +49,7 @@ export default function ProductManagerScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
+  const [isProvider, setIsProvider] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
@@ -72,12 +74,20 @@ export default function ProductManagerScreen() {
     try {
       setError(null);
 
-      const status = await getProductManagerStatus();
-      setHasAccess(status.can_manage_products);
+      const auth = await getAuth();
+      const providerAccount = auth?.account_type === 'provider';
+      setIsProvider(providerAccount);
+      if (providerAccount) {
+        setSection('products');
+        setHasAccess(true);
+      } else {
+        const status = await getProductManagerStatus();
+        setHasAccess(status.can_manage_products);
 
-      if (!status.can_manage_products) {
-        setProducts([]);
-        return;
+        if (!status.can_manage_products) {
+          setProducts([]);
+          return;
+        }
       }
 
       const data = await getMyMarketProducts();
@@ -105,6 +115,11 @@ export default function ProductManagerScreen() {
     setRefreshing(true);
     void loadProducts();
   }, [loadProducts]);
+
+  const handleLogout = async () => {
+    await clearAuth();
+    router.replace('/auth/login');
+  };
 
   // --------------------------------------------------
   // ESTADÍSTIQUES
@@ -847,13 +862,15 @@ export default function ProductManagerScreen() {
       <View style={extraStyles.topBar}>
         <View style={extraStyles.topBar}>
           <View style={styles.topBarLeft}>
-            <TouchableOpacity
-              onPress={() => router.push('/app/market')}
-              style={[styles.backIconButton, { borderColor: palette.border }]}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="arrow-back" size={21} color={palette.text} />
-            </TouchableOpacity>
+            {!isProvider && (
+              <TouchableOpacity
+                onPress={() => router.push('/app/market')}
+                style={[styles.backIconButton, { borderColor: palette.border }]}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="arrow-back" size={21} color={palette.text} />
+              </TouchableOpacity>
+            )}
 
             <View>
               <Text style={[extraStyles.topBarTitle, { color: palette.text }]}>
@@ -870,25 +887,56 @@ export default function ProductManagerScreen() {
             </View>
           </View>
         </View>
-        <TouchableOpacity
-          style={[extraStyles.refreshButton, { borderColor: palette.border }]}
-          onPress={onRefresh}
-          disabled={refreshing}
-        >
-          {refreshing ? (
-            <ActivityIndicator size="small" color={palette.primary} />
-          ) : (
-            <Ionicons name="refresh-outline" size={20} color={palette.text} />
-          )}
-        </TouchableOpacity>
+        <View style={extraStyles.headerActions}>
+          <TouchableOpacity
+            style={[extraStyles.refreshButton, { borderColor: palette.border }]}
+            onPress={onRefresh}
+            disabled={refreshing}
+            accessibilityRole="button"
+            accessibilityLabel={t('market.productManager.retry')}
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={palette.primary} />
+            ) : (
+              <Ionicons name="refresh-outline" size={20} color={palette.text} />
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="product-manager-logout"
+            style={[
+              extraStyles.logoutButton,
+              {
+                backgroundColor: palette.dangerText + '12',
+                borderColor: palette.dangerText + '35',
+              },
+            ]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.logout')}
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={18}
+              color={palette.dangerText}
+            />
+            <Text
+              style={[
+                extraStyles.logoutButtonText,
+                { color: palette.dangerText },
+              ]}
+            >
+              {t('settings.logout')}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {renderNavigation()}
+      {!isProvider && renderNavigation()}
 
-      <FlatList
+      <FlatList<MarketProduct>
         data={[]}
-        renderItem={() => null}
-        keyExtractor={(_, index) => String(index)}
+        renderItem={null}
         contentContainerStyle={extraStyles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -900,9 +948,15 @@ export default function ProductManagerScreen() {
         }
         ListHeaderComponent={
           <View>
-            {section === 'overview' && renderOverview()}
-            {section === 'products' && renderProducts()}
-            {section === 'legal' && renderLegal()}
+            {isProvider ? (
+              renderProducts()
+            ) : (
+              <>
+                {section === 'overview' && renderOverview()}
+                {section === 'products' && renderProducts()}
+                {section === 'legal' && renderLegal()}
+              </>
+            )}
           </View>
         }
       />
@@ -1085,6 +1139,25 @@ const extraStyles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  logoutButton: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 13,
+  },
+  logoutButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   navigation: {
     flexDirection: 'row',

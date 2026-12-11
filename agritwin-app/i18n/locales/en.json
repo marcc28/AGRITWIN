@@ -125,6 +125,8 @@
     "socialLogin": "Or sign up with",
     "logIn": "Log in",
     "signUp": "Create account",
+    "createProviderAccount": "Sign up as a provider",
+    "createClientProviderAccount": "Register as a client-provider",
     "creatingAccount": "Creating account...",
     "success": "Account created successfully",
     "alreadyHaveAccount": "Already have an account?",
@@ -142,6 +144,100 @@
       "loading": "Loading document...",
       "close": "Close",
       "loadError": "The document could not be loaded"
+    }
+  },
+  "providerSignup": {
+    "title": "Provider registration",
+    "intro": "Create your account to start offering your products on AgriTwin.",
+    "backToAccount": "Back to account details",
+    "steps": {
+      "account": {
+        "title": "Account details",
+        "hint": "Enter the details you will use to access AgriTwin."
+      },
+      "provider": {
+        "title": "Provider details",
+        "hint": "Add your business tax and company information."
+      },
+      "contact": {
+        "title": "Contact details",
+        "hint": "Add your business phone number and address."
+      },
+      "accountType": {
+        "title": "Account type",
+        "hint": "Choose whether you want to offer products only or also shop on AgriTwin."
+      },
+      "legal": {
+        "title": "Legal terms",
+        "hint": "Review and accept the documents to complete registration."
+      }
+    },
+    "sections": {
+      "account": "Account details",
+      "provider": "Provider details",
+      "contact": "Contact details"
+    },
+    "fields": {
+      "username": "Username *",
+      "email": "Email *",
+      "password": "Password *",
+      "passwordConfirmation": "Confirm password *",
+      "taxIdHint": "Company DNI, NIE or tax ID",
+      "taxId": "DNI / NIE / tax ID *",
+      "businessName": "Business or farm name *",
+      "description": "Business description",
+      "phone": "Phone *",
+      "address": "Address *",
+      "postalCode": "Postal code *",
+      "city": "City",
+      "province": "Province *"
+    },
+    "legal": {
+      "sectionTitle": "Legal documents",
+      "privacy": "Privacy policy",
+      "security": "Security policy",
+      "acceptPrefix": "I have read and accept:",
+      "acceptJoin": "and",
+      "accessibility": "Accept the privacy policy and security policy",
+      "version": "Version {{version}}",
+      "loadError": "The document could not be loaded.",
+      "closeDocument": "Close document",
+      "loading": "Loading document...",
+      "close": "Close"
+    },
+    "accountType": {
+      "title": "Account type",
+      "alsoClient": "I also want a customer account",
+      "clientProviderHint": "You can offer your products and also shop on AgriTwin.",
+      "providerOnlyHint": "You will create an account only to offer your products.",
+      "selectedClientProvider": "Selected type: Customer and provider",
+      "selectedProvider": "Selected type: Provider only",
+      "infoButton": "More information",
+      "providerInfoTitle": "Provider",
+      "providerInfo": "This account sells in the marketplace. It does not include the garden tools. Sign up with a username, password, and Spanish tax ID.",
+      "clientProviderInfoTitle": "Client and provider",
+      "clientProviderInfo": "This account uses the app and also sells in the marketplace. Sign up with a username, password, and Spanish tax ID."
+    },
+    "errorTitle": "Error",
+    "submit": "Create provider account",
+    "successTitle": "Registration complete",
+    "successMessage": "Your account was created. You can now sign in.",
+    "continue": "Continue",
+    "alreadyHaveAccount": "Already have an account?",
+    "login": "Sign in",
+    "errors": {
+      "requiredFields": "Complete all required fields.",
+      "passwordMismatch": "The passwords do not match.",
+      "passwordMinLength": "The password must contain at least 8 characters.",
+      "invalidEmail": "Enter a valid email address.",
+      "legalRequired": "You must accept the privacy and security policies.",
+      "phoneLength": "The phone number must contain 9 to 14 digits.",
+      "taxIdInvalid": "The DNI, NIE or tax ID is not valid.",
+      "emailTaken": "This email is already registered.",
+      "usernameTaken": "This username is already registered.",
+      "taxIdTaken": "This tax ID is already registered.",
+      "registrationConflict": "An account with these details already exists.",
+      "createFailed": "The provider account could not be created."
     }
   },
   "settings": {

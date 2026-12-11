@@ -29,7 +29,9 @@ if (Platform.OS !== 'web') {
 }
 
 export default function RootLayout() {
-  const segments = useSegments();
+  // Expo's generated route type narrows this to a one-item tuple here, while
+  // nested routes (for example market/edit/[id]) return multiple segments.
+  const segments = useSegments() as string[];
   const { t } = useTranslation();
   // The single loading screen of the app: shown while the session is
   // checked and, the first time, while all the data is loaded.
@@ -69,6 +71,19 @@ export default function RootLayout() {
       }
 
       if (!active) return;
+
+      // Provider accounts use the product manager and do not enter the
+      // client garden-selection flow. Keep this check here as well as in
+      // routeAfterAuth so persisted sessions behave the same as a fresh login.
+      if (auth?.token && auth.account_type === 'provider') {
+        const providerMarketRoutes =
+          segments[0] === 'market' &&
+          ['product_manager', 'add-product', 'edit'].includes(segments[1]);
+        if (!providerMarketRoutes) {
+          router.replace('/market/product_manager');
+        }
+        return;
+      }
 
       const inAuthGroup = segments[0] === 'auth';
       const onCreateField = segments[0] === 'create-field';

@@ -1043,6 +1043,7 @@ export default function MarketScreen() {
             }}
             resizeMode="contain"
           />
+
           <TextInput
             style={styles.searchInput}
             placeholder={t('market.searchPlaceholder')}

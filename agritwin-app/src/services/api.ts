@@ -35,6 +35,7 @@ export async function signup(
       email,
       password,
       password_conf: passwordConfirm,
+      account_type: 'client',
       privacy_terms_accepted: privacyAccepted,
       security_terms_accepted: securityAccepted,
     }),
@@ -75,6 +76,7 @@ export async function login(username: string, password: string) {
 
   return data;
 }
+
 // --------------------------------------------------
 // PRIVACY NOTICE
 // --------------------------------------------------

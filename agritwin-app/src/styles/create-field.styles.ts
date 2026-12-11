@@ -300,6 +300,8 @@ export const styles = StyleSheet.create({
   primaryText: {
     fontWeight: '700',
     color: Colors.light.surface,
+    paddingHorizontal: 8,
+    textAlign: 'center',
   },
 
   logoutLink: {

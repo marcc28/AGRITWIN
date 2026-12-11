@@ -385,5 +385,22 @@ export function getProductStyles(
       fontSize: 15,
       fontWeight: '700',
     },
+    deleteConfirmation: {
+      width: '100%',
+      marginBottom: 15,
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#dee2e6',
+    },
+
+    deleteActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 5,
+    },
   });
 }
