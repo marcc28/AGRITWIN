@@ -4,6 +4,7 @@ import {
   getFieldCropById,
   getFieldCrops,
   getFieldCropsCount,
+  getFieldZones,
   updateFieldCrop,
   type FieldCrop,
 } from '@/services/api_fieldCrops';
@@ -59,6 +60,27 @@ describe('field crops api', () => {
         },
       },
     );
+  });
+
+  it('loads the saved zones for a field', async () => {
+    const zones = [{ id: 2, field_id: 7, name: 'North', points: [], is_virtual: false }];
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => zones,
+    }) as jest.Mock;
+    await expect(getFieldZones(7, 'token')).resolves.toEqual(zones);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/fields/7/zones',
+      { headers: { Authorization: 'Bearer token' } },
+    );
+  });
+
+  it('reports an error when saved zones cannot be loaded', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ detail: 'Zone access denied' }),
+    }) as jest.Mock;
+    await expect(getFieldZones(7, 'token')).rejects.toThrow('Zone access denied');
   });
 
   it('omits absent filters and keeps zero-valued filters', async () => {
