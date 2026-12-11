@@ -149,8 +149,10 @@ export const styles = StyleSheet.create({
   legalContainer: {
     marginTop: 10,
   },
-  providerContainer: {
+  clientProviderContainer: {
     marginBottom: 20,
+  },
+  providerContainer: {
   },
 
   checkboxRow: {

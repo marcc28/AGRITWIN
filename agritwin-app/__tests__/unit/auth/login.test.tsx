@@ -410,7 +410,7 @@ describe('LoginScreen', () => {
 
       fireEvent.press(screen.getByTestId('provider-login-link'));
 
-      expect(router.replace).toHaveBeenCalledWith('/auth/provider_signup');
+      expect(router.replace).toHaveBeenCalledWith('/auth/signup');
     });
 
     it('navigates to Sign Up when pressed', () => {
