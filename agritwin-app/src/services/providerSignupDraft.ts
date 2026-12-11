@@ -1,4 +1,5 @@
 export type ProviderSignupDraft = {
+  accountType?: 'provider' | 'client_provider';
   username: string;
   email: string;
   password: string;

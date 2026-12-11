@@ -127,6 +127,7 @@
     "logIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
     "createProviderAccount": "Regístrate como proveedor",
+    "createClientProviderAccount": "Regístrate como cliente-proveedor",
     "creatingAccount": "Creando cuenta...",
     "alreadyHaveAccount": "¿Ya tienes una cuenta?",
     "success": "La cuenta se ha creado correctamente",
@@ -214,9 +215,9 @@
       "selectedProvider": "Tipo seleccionado: Solo proveedor",
       "infoButton": "Más información sobre el tipo de cuenta",
       "providerInfoTitle": "Proveedor",
-      "providerInfo": "Un proveedor publica y gestiona sus productos en el mercado de AgriTwin para que los clientes puedan comprarlos.",
+      "providerInfo": "Esta cuenta vende en el mercado. No incluye las herramientas del huerto. Alta con usuario, contraseña e identificador fiscal español.",
       "clientProviderInfoTitle": "Cliente y proveedor",
-      "clientProviderInfo": "Esta cuenta combina ambas funciones: puedes publicar productos en el mercado y también comprar productos de otros proveedores."
+      "clientProviderInfo": "Esta cuenta usa la aplicación y también vende en el mercado. Alta con usuario, contraseña e identificador fiscal español."
     },
     "errorTitle": "Error",
     "submit": "Crear cuenta de proveedor",

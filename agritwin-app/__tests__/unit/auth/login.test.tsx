@@ -405,12 +405,12 @@ describe('LoginScreen', () => {
   });
 
   describe('navigation', () => {
-    it('opens the provider registration form', () => {
+    it('opens the shared signup form', () => {
       render(<LoginScreen />);
 
-      fireEvent.press(screen.getByTestId('provider-login-link'));
+      fireEvent.press(screen.getByTestId('signup-button'));
 
-      expect(router.replace).toHaveBeenCalledWith('/auth/provider_signup');
+      expect(mockedRouterPush).toHaveBeenCalledWith('/auth/signup');
     });
 
     it('navigates to Sign Up when pressed', () => {

@@ -127,6 +127,7 @@
     "logIn": "Log in",
     "signUp": "Create account",
     "createProviderAccount": "Sign up as a provider",
+    "createClientProviderAccount": "Register as a client-provider",
     "creatingAccount": "Creating account...",
     "success": "Account created successfully",
     "alreadyHaveAccount": "Already have an account?",
@@ -212,11 +213,11 @@
       "providerOnlyHint": "You will create an account only to offer your products.",
       "selectedClientProvider": "Selected type: Customer and provider",
       "selectedProvider": "Selected type: Provider only",
-      "infoButton": "More information about account types",
+      "infoButton": "More information",
       "providerInfoTitle": "Provider",
-      "providerInfo": "A provider lists and manages products in the AgriTwin marketplace so customers can buy them.",
-      "clientProviderInfoTitle": "Customer and provider",
-      "clientProviderInfo": "This account combines both roles: you can list products in the marketplace and buy products from other providers."
+      "providerInfo": "This account sells in the marketplace. It does not include the garden tools. Sign up with a username, password, and Spanish tax ID.",
+      "clientProviderInfoTitle": "Client and provider",
+      "clientProviderInfo": "This account uses the app and also sells in the marketplace. Sign up with a username, password, and Spanish tax ID."
     },
     "errorTitle": "Error",
     "submit": "Create provider account",
