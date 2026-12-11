@@ -63,7 +63,9 @@ describe('field crops api', () => {
   });
 
   it('loads the saved zones for a field', async () => {
-    const zones = [{ id: 2, field_id: 7, name: 'North', points: [], is_virtual: false }];
+    const zones = [
+      { id: 2, field_id: 7, name: 'North', points: [], is_virtual: false },
+    ];
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => zones,
@@ -80,7 +82,9 @@ describe('field crops api', () => {
       ok: false,
       json: async () => ({ detail: 'Zone access denied' }),
     }) as jest.Mock;
-    await expect(getFieldZones(7, 'token')).rejects.toThrow('Zone access denied');
+    await expect(getFieldZones(7, 'token')).rejects.toThrow(
+      'Zone access denied',
+    );
   });
 
   it('omits absent filters and keeps zero-valued filters', async () => {

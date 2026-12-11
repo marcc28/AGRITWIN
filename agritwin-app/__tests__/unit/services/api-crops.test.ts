@@ -88,10 +88,15 @@ describe('crops api', () => {
 
   it('reports FAO search and selection errors', async () => {
     respond({ detail: 'FAO unavailable' }, false);
-    await expect(suggestFaoCrops('wheat', 'tok')).rejects.toThrow('FAO unavailable');
+    await expect(suggestFaoCrops('wheat', 'tok')).rejects.toThrow(
+      'FAO unavailable',
+    );
     respond({}, false);
     await expect(
-      resolveFaoCrop({ fao_id: '0012', name: 'Wheat', scientific_name: null }, 'tok'),
+      resolveFaoCrop(
+        { fao_id: '0012', name: 'Wheat', scientific_name: null },
+        'tok',
+      ),
     ).rejects.toThrow('The selected FAO crop could not be saved');
   });
 
