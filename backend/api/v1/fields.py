@@ -2,24 +2,35 @@ import base64
 import binascii
 import json
 import math
+from uuid import UUID as PythonUUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from pydantic import Field as PydanticField
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
+from db.schema import Zone
 from services.field_geometry_service import (
     BORDER_FIELD_TYPES,
     MAX_AREA,
     field_geometry,
     validate_sections,
 )
+from services.field_zones_service import read_field_zones, save_field_zones
 from services.geocode_service import lookup_location, reverse_location
 from services.simulated_readings_service import SimulatedReadingsService
+
+
+def _sql_user_id(session, user_id):
+    """Bind UUIDs in raw SQL using the representation expected by the dialect."""
+    dialect = getattr(getattr(getattr(session, "bind", None), "dialect", None), "name", None)
+    if dialect == "sqlite" and isinstance(user_id, PythonUUID):
+        return user_id.hex
+    return user_id
 
 
 class BoundaryPoint(BaseModel):
@@ -28,12 +39,22 @@ class BoundaryPoint(BaseModel):
 
 
 class FieldSection(BaseModel):
+    id: int | None = None
     name: str = PydanticField(min_length=1, max_length=80)
     points: list[BoundaryPoint] = PydanticField(min_length=3, max_length=200)
 
 
+class ZoneRead(BaseModel):
+    id: int
+    field_id: int
+    name: str
+    points: list[BoundaryPoint]
+    is_virtual: bool
+
+
 class PlantingRecord(BaseModel):
     crop: str = PydanticField(min_length=1, max_length=100)
+    fao_id: str | None = None
     period: str
     section: str | None = None
 
@@ -76,8 +97,8 @@ class FieldCreate(BaseModel):
 class FieldUpdate(BaseModel):
     boundary: list[BoundaryPoint] | None = PydanticField(default=None, max_length=200)
     excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list, max_length=20)
-    sections: list[FieldSection] = PydanticField(default_factory=list, max_length=20)
-    planting_history: list[PlantingRecord] = PydanticField(default_factory=list, max_length=500)
+    sections: list[FieldSection] | None = PydanticField(default=None, max_length=20)
+    planting_history: list[PlantingRecord] | None = PydanticField(default=None, max_length=500)
     photo_data: str | None = None
     name: str
     location: str | None = PydanticField(default=None, max_length=255)
@@ -109,7 +130,7 @@ router = APIRouter()
 
 FIELD_COLUMNS = (
     "fields.id, fields.name, fields.location, fields.lat, fields.lon, "
-    "fields.field_type, fields.soil_type, fields.size_m2, fields.boundary, fields.excluded_zones, fields.sections, fields.planting_history, fields.photo_data"
+    "fields.field_type, fields.soil_type, fields.size_m2, fields.boundary, fields.excluded_zones, fields.photo_data"
 )
 FIELD_LIST_COLUMNS = FIELD_COLUMNS.removesuffix(", fields.photo_data")
 SELECT_PREFIX = "SELECT "
@@ -174,7 +195,9 @@ def _clean_photo(value: str | None) -> str | None:
     return value
 
 
-def _read_field(row) -> FieldRead:
+def _read_field(
+    row, sections: list[dict] | None = None, planting_history: list[dict] | None = None
+) -> FieldRead:
     device_count = int(row.device_count)
     return FieldRead(
         id=row.id,
@@ -188,8 +211,8 @@ def _read_field(row) -> FieldRead:
         device_count=device_count,
         boundary=_read_boundary(getattr(row, "boundary", None)),
         excluded_zones=_read_boundary(getattr(row, "excluded_zones", None)) or [],
-        sections=_read_boundary(getattr(row, "sections", None)) or [],
-        planting_history=_read_boundary(getattr(row, "planting_history", None)) or [],
+        sections=sections or [],
+        planting_history=planting_history or [],
         photo_data=getattr(row, "photo_data", None),
         devices_online=int(getattr(row, "devices_online", 0) or 0),
         simulated_data=device_count == 0,
@@ -250,10 +273,11 @@ async def _load_field(session, field_id: int, user_id) -> FieldRead:
         ),
         {
             "field_id": field_id,
-            "user_id": user_id,
+            "user_id": _sql_user_id(session, user_id),
         },
     )
-    return _read_field(read.one())
+    sections, planting_history = await read_field_zones(session, field_id)
+    return _read_field(read.one(), sections, planting_history)
 
 
 @router.get("/geocode", responses=HTTP_404)
@@ -294,11 +318,14 @@ async def list_fields(
                 "GROUP BY fields.id "
                 "ORDER BY fields.id"
             ),
-            {"user_id": current_user.id},
+            {"user_id": _sql_user_id(session, current_user.id)},
         )
         rows = result.all()
-
-    return [_read_field(row) for row in rows]
+        fields = []
+        for row in rows:
+            sections, history = await read_field_zones(session, row.id)
+            fields.append(_read_field(row, sections, history))
+        return fields
 
 
 @router.post("/fields", responses=HTTP_400)
@@ -319,9 +346,12 @@ async def create_field(
                 raise ValueError("This field type does not support a boundary")
             boundary = [point.model_dump() for point in body.boundary]
             size_m2, lat, lon = field_geometry(boundary, excluded_zones)
-        validate_sections(
-            boundary, excluded_zones, [section.model_dump() for section in body.sections]
-        )
+        if body.sections is not None:
+            validate_sections(
+                boundary,
+                excluded_zones,
+                [section.model_dump(exclude={"id"}) for section in body.sections],
+            )
         _require_field_data(body, size_m2, lat, lon)
         photo_data = _clean_photo(body.photo_data)
     except ValueError as error:
@@ -331,13 +361,13 @@ async def create_field(
         result = await session.execute(
             text(
                 "INSERT INTO fields (user_id, name, location, lat, lon, "
-                "field_type, soil_type, size_m2, boundary, excluded_zones, sections, planting_history, photo_data) "
+                "field_type, soil_type, size_m2, boundary, excluded_zones, photo_data) "
                 "VALUES (:user_id, :name, :location, :lat, :lon, "
-                ":field_type, :soil_type, :size_m2, :boundary, :excluded_zones, :sections, :planting_history, :photo_data) "
+                ":field_type, :soil_type, :size_m2, :boundary, :excluded_zones, :photo_data) "
                 "RETURNING fields.id"
             ),
             {
-                "user_id": current_user.id,
+                "user_id": _sql_user_id(session, current_user.id),
                 "name": name,
                 "location": body.location.strip()
                 if body.location and body.location.strip()
@@ -349,14 +379,20 @@ async def create_field(
                 "size_m2": size_m2,
                 "boundary": json.dumps(boundary) if boundary is not None else None,
                 "excluded_zones": json.dumps(excluded_zones),
-                "sections": json.dumps([section.model_dump() for section in body.sections]),
-                "planting_history": json.dumps(
-                    [record.model_dump() for record in body.planting_history]
-                ),
                 "photo_data": photo_data,
             },
         )
         created = result.one()
+        try:
+            await save_field_zones(
+                session,
+                created.id,
+                [section.model_dump() for section in body.sections],
+                boundary,
+                [record.model_dump() for record in body.planting_history],
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
         # A new garden has no device yet: it starts with simulated readings.
         await SimulatedReadingsService(session).ensure_for_field(created.id)
         await session.commit()
@@ -377,7 +413,7 @@ async def get_field(
             ),
             {
                 "field_id": field_id,
-                "user_id": current_user.id,
+                "user_id": _sql_user_id(session, current_user.id),
             },
         )
         row = result.one_or_none()
@@ -392,6 +428,7 @@ async def get_field(
             {"field_id": field_id},
         )
         devices = devices_result.all()
+        sections, planting_history = await read_field_zones(session, field_id)
 
     return FieldDetailRead(
         id=row.id,
@@ -405,8 +442,8 @@ async def get_field(
         device_count=len(devices),
         boundary=_read_boundary(getattr(row, "boundary", None)),
         excluded_zones=_read_boundary(getattr(row, "excluded_zones", None)) or [],
-        sections=_read_boundary(getattr(row, "sections", None)) or [],
-        planting_history=_read_boundary(getattr(row, "planting_history", None)) or [],
+        sections=sections,
+        planting_history=planting_history,
         photo_data=getattr(row, "photo_data", None),
         devices_online=sum(1 for device in devices if device.battery_status),
         simulated_data=not devices,
@@ -422,13 +459,37 @@ async def get_field(
     )
 
 
+@router.get("/fields/{field_id}/zones", response_model=list[ZoneRead], responses=HTTP_404)
+async def list_field_zones(
+    field_id: int,
+    current_user: User = Depends(get_current_user),
+) -> list[ZoneRead]:
+    async with AsyncSessionLocal() as session:
+        await _require_owned_field(session, field_id, current_user.id)
+        result = await session.execute(
+            select(Zone).where(Zone.field_id == field_id).order_by(Zone.id)
+        )
+        return [
+            ZoneRead.model_validate(
+                {
+                    "id": zone.id,
+                    "field_id": zone.field_id,
+                    "name": zone.name,
+                    "points": zone.points,
+                    "is_virtual": zone.is_virtual,
+                }
+            )
+            for zone in result.scalars().all()
+        ]
+
+
 async def _require_owned_field(session, field_id: int, user_id) -> None:
     result = await session.execute(
         text(
             SELECT_PREFIX
             + "fields.id FROM fields WHERE fields.id = :field_id AND fields.user_id = :user_id"
         ),
-        {"field_id": field_id, "user_id": user_id},
+        {"field_id": field_id, "user_id": _sql_user_id(session, user_id)},
     )
     if result.one_or_none() is None:
         raise FieldAccessError()
@@ -592,7 +653,7 @@ async def delete_field(
                 "DELETE FROM fields WHERE fields.id = :field_id AND "
                 "fields.user_id = :user_id RETURNING fields.id"
             ),
-            {"field_id": field_id, "user_id": current_user.id},
+            {"field_id": field_id, "user_id": _sql_user_id(session, current_user.id)},
         )
         if result.one_or_none() is None:
             raise HTTPException(status_code=404, detail=FIELD_NOT_FOUND)
@@ -635,16 +696,15 @@ async def update_field(
         elif "lat" in body.model_fields_set or "lon" in body.model_fields_set:
             coordinates = "lat = :lat, lon = :lon, "
             parameters.update(lat=lat, lon=lon)
-        validate_sections(
-            boundary, excluded_zones, [section.model_dump() for section in body.sections]
-        )
+        if body.sections is not None:
+            validate_sections(
+                boundary,
+                excluded_zones,
+                [section.model_dump(exclude={"id"}) for section in body.sections],
+            )
         _require_field_data(body, size_m2, lat, lon)
         if "photo_data" in body.model_fields_set:
             parameters["photo_data"] = _clean_photo(body.photo_data)
-        parameters["sections"] = json.dumps([section.model_dump() for section in body.sections])
-        parameters["planting_history"] = json.dumps(
-            [record.model_dump() for record in body.planting_history]
-        )
         if geometry_sent:
             geometry = "boundary = :boundary, excluded_zones = :excluded_zones, "
             parameters.update(
@@ -660,13 +720,14 @@ async def update_field(
         raise HTTPException(status_code=400, detail=str(error)) from error
 
     async with AsyncSessionLocal() as session:
+        parameters["user_id"] = _sql_user_id(session, current_user.id)
         result = await session.execute(
             text(
                 "UPDATE fields SET "
                 + geometry
                 + coordinates
                 + ("photo_data = :photo_data, " if "photo_data" in body.model_fields_set else "")
-                + "sections = :sections, planting_history = :planting_history, name = :name, location = :location, field_type = :field_type, "
+                + "name = :name, location = :location, field_type = :field_type, "
                 "soil_type = :soil_type, size_m2 = :size_m2 "
                 "WHERE fields.id = :field_id AND fields.user_id = :user_id RETURNING fields.id"
             ),
@@ -674,5 +735,21 @@ async def update_field(
         )
         if result.one_or_none() is None:
             raise HTTPException(status_code=404, detail=FIELD_NOT_FOUND)
+        try:
+            if body.sections is not None or body.planting_history is not None:
+                existing_sections, _ = await read_field_zones(session, field_id)
+                await save_field_zones(
+                    session,
+                    field_id,
+                    [section.model_dump() for section in body.sections]
+                    if body.sections is not None
+                    else existing_sections,
+                    boundary,
+                    [record.model_dump() for record in body.planting_history]
+                    if body.planting_history is not None
+                    else None,
+                )
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
         await session.commit()
         return await _load_field(session, field_id, current_user.id)

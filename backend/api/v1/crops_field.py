@@ -77,6 +77,7 @@ async def create_field_crop(
         return await service.create_field_crop(
             user_id=current_user.id,
             field_id=data.field_id,
+            zone_id=data.zone_id,
             crop_id=data.crop_id,
             planted_at=data.planted_at,
             expected_harvest_at=data.expected_harvest_at,

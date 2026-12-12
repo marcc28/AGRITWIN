@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from db.schema import Crop, Field, FieldCrop
+from db.schema import Crop, Field, FieldCrop, Zone
 
 
 class FieldCropService:
@@ -38,9 +38,11 @@ class FieldCropService:
             .options(
                 selectinload(FieldCrop.field),
                 selectinload(FieldCrop.crop),
+                selectinload(FieldCrop.zone),
             )
             .join(Field, FieldCrop.field_id == Field.id)
             .where(Field.user_id == user_id)
+            .where(FieldCrop.crop_id.is_not(None))
         )
 
         if field_id is not None:
@@ -66,6 +68,7 @@ class FieldCropService:
             select(func.count(FieldCrop.id))
             .join(Field, FieldCrop.field_id == Field.id)
             .where(Field.user_id == user_id)
+            .where(FieldCrop.crop_id.is_not(None))
         )
 
         if field_id is not None:
@@ -84,6 +87,7 @@ class FieldCropService:
             .options(
                 selectinload(FieldCrop.field),
                 selectinload(FieldCrop.crop),
+                selectinload(FieldCrop.zone),
             )
             .join(Field, FieldCrop.field_id == Field.id)
             .where(
@@ -99,6 +103,7 @@ class FieldCropService:
         user_id,
         field_id: int,
         crop_id: int,
+        zone_id: int | None = None,
         planted_at=None,
         expected_harvest_at=None,
         status: str = "planted",
@@ -116,22 +121,42 @@ class FieldCropService:
         if field is None:
             raise ValueError("Field not found")
 
+        zones_result = await self._db.execute(
+            select(Zone).where(Zone.field_id == field_id).order_by(Zone.id)
+        )
+        zones = list(zones_result.scalars().all())
+        zone = next((item for item in zones if item.id == zone_id), None) if zone_id else None
+        if zone is None and zone_id is None and len(zones) == 1:
+            zone = zones[0]
+        if zone is None:
+            raise ValueError("Select one of this field's zones")
+
         result = await self._db.execute(select(Crop).where(Crop.id == crop_id))
         crop = result.scalar_one_or_none()
 
-        if crop is None:
+        if crop is None or crop.fao_id is None:
             raise ValueError("Crop not found")
 
-        field_crop = FieldCrop(
-            field_id=field_id,
-            crop_id=crop_id,
-            field=field,
-            crop=crop,
-            planted_at=planted_at,
-            expected_harvest_at=expected_harvest_at,
-            status=status,
-            notes=notes,
+        existing_result = await self._db.execute(
+            select(FieldCrop).where(FieldCrop.zone_id == zone.id)
         )
+        existing = existing_result.scalar_one_or_none()
+        if existing is not None and existing.crop_id is not None:
+            raise ValueError("This zone already has a current crop")
+
+        field_crop = existing or FieldCrop(
+            field_id=field_id,
+            zone_id=zone.id,
+            zone=zone,
+            historical_crops=[],
+        )
+        field_crop.crop_id = crop_id
+        field_crop.crop = crop
+        field_crop.field = field
+        field_crop.planted_at = planted_at
+        field_crop.expected_harvest_at = expected_harvest_at
+        field_crop.status = status
+        field_crop.notes = notes
 
         self._db.add(field_crop)
 
@@ -142,6 +167,7 @@ class FieldCropService:
                 .options(
                     selectinload(FieldCrop.field),
                     selectinload(FieldCrop.crop),
+                    selectinload(FieldCrop.zone),
                 )
                 .where(FieldCrop.id == field_crop.id)
             )
@@ -166,13 +192,16 @@ class FieldCropService:
             return None
 
         if "field_id" in data:
-            if not await self.field_belongs_to_user(data["field_id"], user_id):
-                raise ValueError("Field not found")
+            if data["field_id"] != field_crop.field_id:
+                raise ValueError("Moving a crop to another field is not supported")
+
+        if "zone_id" in data and data["zone_id"] != field_crop.zone_id:
+            raise ValueError("Moving a crop to another zone is not supported")
 
         if "crop_id" in data:
             result = await self._db.execute(select(Crop).where(Crop.id == data["crop_id"]))
             crop = result.scalar_one_or_none()
-            if crop is None:
+            if crop is None or crop.fao_id is None:
                 raise ValueError("Crop not found")
             field_crop.crop = crop
 
@@ -201,7 +230,11 @@ class FieldCropService:
         if field_crop is None:
             return False
 
-        await self._db.delete(field_crop)
+        if field_crop.historical_crops:
+            field_crop.crop_id = None
+            field_crop.crop = None
+        else:
+            await self._db.delete(field_crop)
 
         try:
             await self._db.commit()
