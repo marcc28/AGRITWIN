@@ -60,7 +60,6 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
-
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user",
         uselist=False,
@@ -72,10 +71,73 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    account_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="client",
+        server_default=text("'client'"),
+    )
     fields: Mapped[list["Field"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    provider_profile: Mapped["Provider | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class Provider(Base):
+    __tablename__ = "providers"
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tax_id: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        unique=True,
+    )
+    business_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    phone: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+    address: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    postal_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+    )
+    city: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    province: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+        default=datetime.utcnow,
+    )
+    user: Mapped["User"] = relationship(
+        back_populates="provider_profile",
     )
 
 
@@ -231,22 +293,146 @@ class ConteMercat(Base):
         default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
+
     product: Mapped[str] = mapped_column(String(255), nullable=False)
-    tecnical_name: Mapped[str | None] = mapped_column(String(255))
+
+    tecnical_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+
+    price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+
     left_units: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0, server_default=text("0")
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
     )
-    image_url: Mapped[str | None] = mapped_column(
-        String(1000),
-        nullable=True,
+
+    is_hidden: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("FALSE"),
+    )
+    image_urls: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
         default=datetime.utcnow,
         server_default=func.current_timestamp(),
+    )
+
+    created_by: Mapped[PyUUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    basket_items: Mapped[list["BasketItem"]] = relationship(
+        back_populates="product",
+        passive_deletes=True,
+    )
+
+
+class ProductManager(Base):
+    __tablename__ = "product_managers"
+
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+
+class Basket(Base):
+    __tablename__ = "baskets"
+
+    id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+    items: Mapped[list["BasketItem"]] = relationship(
+        back_populates="basket",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class BasketItem(Base):
+    __tablename__ = "basket_items"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "basket_id",
+            "product_id",
+            name="uq_basket_product",
+        ),
+        Index(
+            "idx_basket_items_basket_id",
+            "basket_id",
+        ),
+    )
+
+    id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+
+    basket_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("baskets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    product_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conte_mercat.id"),
+        nullable=False,
+    )
+
+    quantity: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+    )
+
+    basket: Mapped["Basket"] = relationship(
+        back_populates="items",
+    )
+
+    product: Mapped["ConteMercat"] = relationship(
+        back_populates="basket_items",
     )
 
 
@@ -285,6 +471,13 @@ class Field(Base):
     size_m2: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     boundary: Mapped[list[dict] | None] = mapped_column(JSONType)
     excluded_zones: Mapped[list[list[dict]] | None] = mapped_column(JSONType)
+    sections: Mapped[list[dict]] = mapped_column(
+        JSONType, default=list, server_default=text("'[]'"), nullable=False
+    )
+    planting_history: Mapped[list[dict]] = mapped_column(
+        JSONType, default=list, server_default=text("'[]'"), nullable=False
+    )
+    photo_data: Mapped[str | None] = mapped_column(Text)
     # When Gemini last reviewed this garden's tasks (see TaskService).
     ai_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(
@@ -324,6 +517,9 @@ class Field(Base):
             "size_m2": float(self.size_m2) if self.size_m2 is not None else None,
             "boundary": self.boundary,
             "excluded_zones": self.excluded_zones or [],
+            "sections": self.sections or [],
+            "planting_history": self.planting_history or [],
+            "photo_data": self.photo_data,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -650,6 +846,54 @@ class GardenTask(Base):
     completion_reason: Mapped[str | None] = mapped_column(Text)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+
+class PlantDiagnosisRecord(Base):
+    """A photo diagnosis of one garden. The photo is not kept, only its description."""
+
+    __tablename__ = "plant_diagnoses"
+    __table_args__ = (
+        CheckConstraint(
+            "water IN ('lack', 'ok', 'excess', 'unknown')",
+            name="chk_plant_diagnoses_water",
+        ),
+        CheckConstraint(
+            "light IN ('lack', 'ok', 'excess', 'unknown')",
+            name="chk_plant_diagnoses_light",
+        ),
+        CheckConstraint(
+            "harvest IN ('ready', 'not_ready', 'no_fruit', 'unknown')",
+            name="chk_plant_diagnoses_harvest",
+        ),
+        Index("idx_plant_diagnoses_field_created", "field_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    field_id: Mapped[int] = mapped_column(
+        BigIntType,
+        ForeignKey("fields.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    healthy: Mapped[bool | None] = mapped_column(Boolean)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    advice: Mapped[str | None] = mapped_column(Text)
+    photo_description: Mapped[str | None] = mapped_column(Text)
+    water: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    light: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    harvest: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="unknown", server_default=text("'unknown'")
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

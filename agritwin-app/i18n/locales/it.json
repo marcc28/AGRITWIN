@@ -1,7 +1,8 @@
 {
   "common": {
     "error": "Errore",
-    "success": "Successo"
+    "success": "Successo",
+    "cancel": "Annulla"
   },
   "home": {
     "titleFirst": "Il tuo orto,",
@@ -122,6 +123,8 @@
     "socialLogin": "Oppure registrati con",
     "logIn": "Accedi",
     "signUp": "Crea account",
+    "createProviderAccount": "Registrati come fornitore",
+    "createClientProviderAccount": "Registrati come cliente-fornitore",
     "creatingAccount": "Creazione account...",
     "acceptPrivacy": "Accetto l'Informativa sulla privacy",
     "acceptSecurity": "Accetto la Politica di sicurezza",
@@ -141,6 +144,100 @@
       "loading": "Caricamento documento...",
       "close": "Chiudi",
       "loadError": "Non è stato possibile caricare il documento"
+    }
+  },
+  "providerSignup": {
+    "title": "Registrazione fornitore",
+    "intro": "Crea il tuo account per iniziare a offrire i tuoi prodotti su AgriTwin.",
+    "backToAccount": "Torna ai dati dell'account",
+    "steps": {
+      "account": {
+        "title": "Dati dell'account",
+        "hint": "Inserisci i dati che userai per accedere ad AgriTwin."
+      },
+      "provider": {
+        "title": "Dati del fornitore",
+        "hint": "Aggiungi i dati fiscali e aziendali della tua attività."
+      },
+      "contact": {
+        "title": "Dati di contatto",
+        "hint": "Aggiungi il telefono e l'indirizzo della tua attività."
+      },
+      "accountType": {
+        "title": "Tipo di account",
+        "hint": "Scegli se vuoi solo offrire prodotti o anche acquistare su AgriTwin."
+      },
+      "legal": {
+        "title": "Condizioni legali",
+        "hint": "Esamina e accetta i documenti per completare la registrazione."
+      }
+    },
+    "sections": {
+      "account": "Dati dell'account",
+      "provider": "Dati del fornitore",
+      "contact": "Dati di contatto"
+    },
+    "fields": {
+      "username": "Nome utente *",
+      "email": "Email *",
+      "password": "Password *",
+      "passwordConfirmation": "Conferma la password *",
+      "taxIdHint": "DNI, NIE o codice fiscale dell'azienda",
+      "taxId": "DNI / NIE / codice fiscale *",
+      "businessName": "Nome dell'azienda o dell'azienda agricola *",
+      "description": "Descrizione dell'attività",
+      "phone": "Telefono *",
+      "address": "Indirizzo *",
+      "postalCode": "Codice postale *",
+      "city": "Città",
+      "province": "Provincia *"
+    },
+    "legal": {
+      "sectionTitle": "Documenti legali",
+      "privacy": "Informativa sulla privacy",
+      "security": "Informativa sulla sicurezza",
+      "acceptPrefix": "Ho letto e accetto:",
+      "acceptJoin": "e",
+      "accessibility": "Accetta l'informativa sulla privacy e quella sulla sicurezza",
+      "version": "Versione {{version}}",
+      "loadError": "Impossibile caricare il documento.",
+      "closeDocument": "Chiudi documento",
+      "loading": "Caricamento del documento...",
+      "close": "Chiudi"
+    },
+    "accountType": {
+      "title": "Tipo di account",
+      "alsoClient": "Voglio anche un account cliente",
+      "clientProviderHint": "Potrai offrire i tuoi prodotti e anche acquistare su AgriTwin.",
+      "providerOnlyHint": "Creerai un account solo per offrire i tuoi prodotti.",
+      "selectedClientProvider": "Tipo selezionato: cliente e fornitore",
+      "selectedProvider": "Tipo selezionato: solo fornitore",
+      "infoButton": "Ulteriori informazioni sul tipo di account",
+      "providerInfoTitle": "Fornitore",
+      "providerInfo": "Questo account vende sul mercato. Non include gli strumenti dell'orto. Registrati con nome utente, password e codice fiscale spagnolo.",
+      "clientProviderInfoTitle": "Cliente e fornitore",
+      "clientProviderInfo": "Questo account usa l'app e vende anche sul mercato. Registrati con nome utente, password e codice fiscale spagnolo."
+    },
+    "errorTitle": "Errore",
+    "submit": "Crea account fornitore",
+    "successTitle": "Registrazione completata",
+    "successMessage": "L'account è stato creato. Ora puoi accedere.",
+    "continue": "Continua",
+    "alreadyHaveAccount": "Hai già un account?",
+    "login": "Accedi",
+    "errors": {
+      "requiredFields": "Compila tutti i campi obbligatori.",
+      "passwordMismatch": "Le password non coincidono.",
+      "passwordMinLength": "La password deve contenere almeno 8 caratteri.",
+      "invalidEmail": "Inserisci un indirizzo email valido.",
+      "legalRequired": "Devi accettare l'informativa sulla privacy e quella sulla sicurezza.",
+      "phoneLength": "Il numero di telefono deve contenere da 9 a 14 cifre.",
+      "taxIdInvalid": "Il DNI, NIE o codice fiscale non è valido.",
+      "emailTaken": "Questa email è già registrata.",
+      "usernameTaken": "Questo nome utente è già registrato.",
+      "taxIdTaken": "Questo codice fiscale è già registrato.",
+      "registrationConflict": "Esiste già un account con questi dati.",
+      "createFailed": "Impossibile creare l'account fornitore."
     }
   },
   "settings": {
@@ -394,6 +491,44 @@
         "removeFailed": "Errore durante la rimozione della coltura"
       }
     },
+    "fieldExtras": {
+      "camera": "Scatta una foto",
+      "gallery": "Scegli dalla galleria",
+      "removePhoto": "Rimuovi la foto",
+      "photoPermission": "È necessario il permesso per accedere alle foto.",
+      "invalidPhoto": "Scegli un’immagine JPEG, PNG o WebP valida.",
+      "largePhoto": "L’immagine deve essere inferiore a 5 MB.",
+      "zones": "Zone del campo",
+      "addZone": "Aggiungi zona sulla mappa",
+      "editZone": "Modifica {{name}}",
+      "deleteZone": "Elimina {{name}}",
+      "zoneName": "Zona {{number}}",
+      "plantingQuestion": "Cosa è coltivato ora o è stato coltivato nell’ultimo anno? (facoltativo)",
+      "current": "Attualmente",
+      "currentCrop": "Coltura attuale",
+      "currentZone": "Zona della coltura attuale",
+      "lastYear": "Nell’ultimo anno",
+      "lastCrop": "Coltura precedente",
+      "lastZone": "Zona della coltura precedente",
+      "wholeField": "Campo intero",
+      "zoneEditorHint": "Il confine verde e le aree escluse rosse restano fissi. Segna i punti della zona in blu.",
+      "zoneArea": "Superficie della zona: {{area}} {{unit}}"
+    },
+    "fieldZonePreview": {
+      "legend": "Verde: confine del campo · Rosso: area esclusa · Viola: zona disegnata"
+    },
+    "fieldPlanting": {
+      "cropNumber": "Coltura {{number}}",
+      "removeCrop": "Rimuovi la coltura {{number}}",
+      "remove": "Rimuovi",
+      "cropPlaceholder": "Inserisci la coltura",
+      "period": "Quando era coltivata?",
+      "cropZones": "In quali zone?",
+      "allZones": "Tutte le zone",
+      "addCrop": "Aggiungi un'altra coltura",
+      "sectionOutside": "La zona deve restare completamente all'interno del campo.",
+      "sectionOverlap": "La zona non può sovrapporsi alle aree escluse o ad altre zone."
+    },
     "fieldForm": {
       "next": "Avanti",
       "previous": "Indietro",
@@ -413,7 +548,7 @@
         },
         "crops": {
           "title": "Cosa stai coltivando?",
-          "hint": "Consulta e gestisci le colture associate al tuo campo."
+          "hint": "Aggiungi tutte le colture che vuoi e indica le zone in cui si trovano o si trovavano."
         },
         "devices": {
           "title": "Connettiti al tuo campo",
@@ -549,6 +684,7 @@
     "loadMore": "Carica altri prodotti",
     "noMatch": "Nessun prodotto corrisponde a “{{query}}”.",
     "noProducts": "Non ci sono ancora prodotti nel mercato.",
+    "hiddenLabel": "Non ancora pubblicato",
     "viewProduct": "Visualizza {{name}}",
     "stock": {
       "outOfStock": "Esaurito",
@@ -581,6 +717,12 @@
       "increaseQuantity": "Aumenta quantità",
       "quantityInKg": "Quantità in chilogrammi",
       "total": "TOTALE ORDINE",
+      "addToBasket": "Aggiungi al carrello",
+      "addingToBasket": "Aggiunta al carrello…",
+      "checkingBasket": "Controllo del carrello…",
+      "addedTapToRemove": "Aggiunto al carrello · Tocca per rimuovere",
+      "removeFromBasket": "Rimuovi il prodotto dal carrello",
+      "removingFromBasket": "Rimozione dal carrello…",
       "footer": "AgriTwin · Agricoltura intelligente",
       "loadError": "Impossibile caricare i dati del prodotto."
     },
@@ -595,7 +737,96 @@
       "preparing": "Preparazione del pagamento…",
       "buy": "Acquista"
     },
-    "come_to_merkat": "Torna al mercato"
+    "come_to_merkat": "Torna al mercato",
+    "addProduct": {
+      "title": "Aggiungi prodotto",
+      "subtitle": "Crea un nuovo prodotto per il mercato AgriTwin.",
+      "eyebrow": "AGRITWIN · MERCATO",
+      "save": "Aggiungi prodotto",
+      "requiredFields": "I campi contrassegnati con * sono obbligatori.",
+      "successTitle": "Prodotto creato",
+      "successMessage": "Il prodotto è stato aggiunto correttamente al mercato.",
+      "fields": {
+        "name": "Nome del prodotto",
+        "technicalName": "Nome tecnico",
+        "price": "Prezzo",
+        "pricePerKg": "Prezzo al kg",
+        "units": "Unità disponibili",
+        "imageUrl": "URL immagine",
+        "hidden": "Prodotto nascosto",
+        "hiddenDescription": "Il prodotto non verrà mostrato nel mercato finché sarà nascosto."
+      },
+      "errors": {
+        "nameRequired": "Inserisci il nome del prodotto.",
+        "invalidPrice": "Inserisci un prezzo valido.",
+        "invalidPricePerKg": "Inserisci un prezzo al kg valido.",
+        "invalidUnits": "Inserisci un numero intero di unità disponibili.",
+        "invalidImageUrl": "Inserisci un URL immagine valido.",
+        "saveFailed": "Impossibile creare il prodotto. Riprova."
+      }
+    },
+    "productManager": {
+      "navigation": {
+        "overview": "Panoramica",
+        "products": "Prodotti",
+        "legal": "Termini legali"
+      },
+      "unexpectedError": "Si è verificato un errore imprevisto.",
+      "successTitle": "Modifica completata correttamente",
+      "hiddenSuccess": "Il prodotto \"{{product}}\" è stato nascosto correttamente.",
+      "publishedSuccess": "Il prodotto \"{{product}}\" è stato pubblicato correttamente.",
+      "actionFailed": "Impossibile completare l’azione",
+      "updateFailed": "Impossibile aggiornare il prodotto.",
+      "private": "Privati",
+      "public": "Pubblici",
+      "unitsAvailable": "{{count}} unità disponibili",
+      "edit": "Modifica",
+      "publish": "Pubblica",
+      "hide": "Nascondi",
+      "eyebrow": "AGRITWIN · AMMINISTRAZIONE",
+      "centerTitle": "Centro di gestione",
+      "centerDescription": "Gestisci prodotti e contenuti del mercato in un unico spazio.",
+      "activitySummary": "Riepilogo attività",
+      "totalProducts": "Prodotti totali",
+      "managementTools": "Strumenti di gestione",
+      "productManagement": "Gestione prodotti",
+      "productManagementDescription": "Crea, modifica e gestisci i prodotti del mercato.",
+      "legalTerms": "Termini legali",
+      "legalTermsDescription": "Gestisci i termini e le condizioni del mercato.",
+      "yourProductsDescription": "Gestisci i prodotti che hai creato.",
+      "createProduct": "Crea prodotto",
+      "total": "Totale",
+      "yourProducts": "I tuoi prodotti",
+      "catalogDescription": "Consulta e aggiorna il tuo catalogo.",
+      "updateError": "Errore durante l’aggiornamento",
+      "emptyTitle": "Non hai ancora prodotti",
+      "emptyDescription": "Aggiungi il primo prodotto per iniziare a gestire il tuo catalogo.",
+      "legalDescription": "Gestisci le informazioni legali del mercato.",
+      "termsAndConditions": "Termini e condizioni",
+      "termsDescription": "In questa sezione potrai creare, modificare e pubblicare i termini d’uso del mercato.",
+      "comingSoon": "Modulo in attesa di collegamento al backend",
+      "loading": "Caricamento del centro di gestione...",
+      "loadFailed": "Impossibile caricare",
+      "retry": "Riprova",
+      "back": "Indietro",
+      "restrictedTitle": "Accesso limitato",
+      "restrictedDescription": "Questa sezione è riservata ai membri del team di gestione del mercato.",
+      "adminPanel": "Pannello di amministrazione",
+      "publishProduct": "Pubblica prodotto",
+      "hideProduct": "Nascondi prodotto",
+      "confirmPublish": "Vuoi pubblicare di nuovo \"{{product}}\" nel mercato pubblico?",
+      "confirmHide": "Vuoi nascondere \"{{product}}\" dal mercato pubblico?",
+      "cancel": "Annulla",
+      "ok": "Va bene",
+      "delete": "Elimina",
+      "deleteProduct": "Elimina prodotto",
+      "deleteConfirmTitle": "Elimina prodotto",
+      "deleteConfirmMessage": "Vuoi eliminare \"{{product}}\"? Questa azione non può essere annullata.",
+      "deleteSuccessTitle": "Prodotto eliminato",
+      "deleteSuccessMessage": "\"{{product}}\" è stato eliminato.",
+      "deleteFailedTitle": "Impossibile eliminare il prodotto",
+      "deleteFailedMessage": "Riprova."
+    }
   },
   "weather": {
     "subtitle": "Previsioni meteo",
@@ -687,6 +918,14 @@
     "waterLabel": "Acqua",
     "lightLabel": "Luce",
     "harvestLabel": "Raccolto",
+    "history": {
+      "title": "Cronologia",
+      "titleWithField": "Cronologia · {{field}}",
+      "empty": "Non ci sono ancora diagnosi in questo orto.",
+      "error": "Non è stato possibile caricare la cronologia.",
+      "open": "Apri la diagnosi {{name}}",
+      "photo": "Descrizione della foto"
+    },
     "water": {
       "lack": "Le manca acqua",
       "ok": "Nessun sintomo",
@@ -786,5 +1025,34 @@
     "createField": "Se ora non colleghi nessuna scheda, il campo mostrerà dati simulati per farti provare l'app. Quando collegherai una scheda, i dati simulati e i consigli dell'IA basati su di essi verranno eliminati e sostituiti da quelli reali.",
     "dataNotice": "Queste letture sono simulate perché il campo non ha ancora nessuna scheda. Quando ne collegherai una, verranno eliminate e vedrai i dati reali.",
     "footnote": "Letture simulate: il campo non ha ancora nessuna scheda collegata."
+  },
+  "basket": {
+    "loading": "Caricamento del carrello…",
+    "back": "Indietro",
+    "backAccessibility": "Torna indietro",
+    "eyebrow": "AGRITWIN · MERCATO",
+    "title": "Il mio carrello",
+    "itemCount_one": "{{count}} prodotto",
+    "itemCount_other": "{{count}} prodotti",
+    "retry": "Riprova",
+    "emptyTitle": "Il carrello è vuoto",
+    "emptyDescription": "Non hai ancora aggiunto alcun prodotto.",
+    "perKg": "/ kg",
+    "removeItem": "Rimuovi {{product}}",
+    "quantity": "Quantità (kg)",
+    "quantityInKg": "Quantità in chilogrammi",
+    "reduceQuantity": "Riduci quantità",
+    "increaseQuantity": "Aumenta quantità",
+    "buyAll": "Acquista tutto",
+    "buyAllWithTotal": "Acquista tutto · {{total}}",
+    "preparingCheckout": "Preparazione dell’acquisto…",
+    "removeTitle": "Rimuovi prodotto",
+    "removeMessage": "Vuoi rimuovere questo prodotto dal carrello?",
+    "remove": "Rimuovi",
+    "cancel": "Annulla",
+    "errors": {
+      "checkoutFailed": "Impossibile avviare il pagamento.",
+      "removeFailed": "Errore durante la rimozione del prodotto."
+    }
   }
 }

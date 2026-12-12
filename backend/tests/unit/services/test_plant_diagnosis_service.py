@@ -24,6 +24,7 @@ DIAGNOSIS = {
     "name": "Míldiu",
     "confidence": 0.876,
     "advice": "Retira les fulles afectades.",
+    "photo_description": "Fulla amb taques grogues.",
     "water": "excess",
     "light": "ok",
     "harvest": "no_fruit",
@@ -146,6 +147,7 @@ async def test_gemini_returns_the_diagnosis():
         name="Míldiu",
         confidence=0.88,
         advice="Retira les fulles afectades.",
+        photo_description="Fulla amb taques grogues.",
         water="excess",
         light="ok",
         harvest="no_fruit",
@@ -204,6 +206,32 @@ async def test_gemini_complete_translates_the_name_and_adds_care():
     assert result.advice == "Retira les fulles."
     assert (result.water, result.light) == ("ok", "lack")
     assert (result.confidence, result.provider) == (0.8, "plantnet")
+
+
+async def test_gemini_is_asked_for_a_description_of_the_photo():
+    def handler(request):
+        body = json.loads(request.read())
+        schema = body["generationConfig"]["responseSchema"]
+        assert "photo_description" in schema["required"]
+        assert "photo_description" in body["contents"][0]["parts"][1]["text"]
+        return gemini_response(DIAGNOSIS)
+
+    await GeminiDiagnosisService(client_for(handler)).diagnose(JPEG, "image/jpeg")
+
+
+async def test_gemini_complete_adds_the_description_of_the_photo():
+    diagnosis = PlantDiagnosis(name="Downy mildew", confidence=0.8, provider="plantnet")
+
+    def handler(_request):
+        return gemini_response(
+            {"name": "Míldiu", "advice": "Retira les fulles.", "photo_description": "Fulla verda."}
+        )
+
+    result = await GeminiDiagnosisService(client_for(handler)).complete(
+        JPEG, "image/jpeg", diagnosis, "ca"
+    )
+
+    assert result.photo_description == "Fulla verda."
 
 
 class FakeService:

@@ -28,6 +28,10 @@ router = APIRouter()
 password_hash = PasswordHash.recommended()
 templates = Jinja2Templates(directory="templates")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
+optional_oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/v1/token",
+    auto_error=False,
+)
 
 
 @router.get("/")
@@ -110,9 +114,7 @@ def create_refresh_token(data: dict) -> str:
     )
 
 
-async def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
-) -> User:
+async def _get_user_from_token(token: str) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -145,6 +147,27 @@ async def get_current_user(
         return user
 
 
+async def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+) -> User:
+    return await _get_user_from_token(token)
+
+
+async def get_optional_current_user(
+    token: Annotated[str | None, Depends(optional_oauth2_scheme)],
+) -> User | None:
+    """
+    Retorna l'usuari autenticat si hi ha un token vàlid.
+    Si no hi ha token, retorna None.
+    Si el token és invàlid o ha caducat, retorna 401.
+    """
+
+    # No hi ha cap sessió iniciada
+    if token is None:
+        return None
+    return await _get_user_from_token(token)
+
+
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -174,6 +197,7 @@ async def login_for_access_token(
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
+        "account_type": user.account_type,
     }
 
 

@@ -25,6 +25,10 @@ export default function MapCanvas({
   boundary,
   onBoundaryChange,
   excludedZones = [],
+  sections = [],
+  contextBoundary = [],
+  contextExcludedZones = [],
+  sectionMode = false,
   activeZone = null,
   readOnly = false,
 }: MapCanvasProps) {
@@ -40,6 +44,10 @@ export default function MapCanvas({
       excludedZones,
       activeZone,
       readOnly,
+      sections,
+      contextBoundary,
+      contextExcludedZones,
+      sectionMode,
     ),
     baseUrl: BASE_URL,
   }));
@@ -50,10 +58,21 @@ export default function MapCanvas({
       activeZone == null ? (boundary ?? []) : (excludedZones[activeZone] ?? []);
     webView.current?.injectJavaScript(
       onBoundaryChange
-        ? `window.setFieldGeometry && window.setFieldGeometry(${JSON.stringify({ boundary: boundary ?? [], excludedZones, activeZone, readOnly })}); true;`
+        ? `window.setFieldGeometry && window.setFieldGeometry(${JSON.stringify({ boundary: boundary ?? [], excludedZones, sections, contextBoundary, contextExcludedZones, sectionMode, activeZone, readOnly })}); true;`
         : `window.setFieldPoint && window.setFieldPoint(${JSON.stringify(point)}); true;`,
     );
-  }, [point, boundary, onBoundaryChange, excludedZones, activeZone, readOnly]);
+  }, [
+    point,
+    boundary,
+    onBoundaryChange,
+    excludedZones,
+    sections,
+    contextBoundary,
+    contextExcludedZones,
+    sectionMode,
+    activeZone,
+    readOnly,
+  ]);
 
   function handleMessage(event: WebViewMessageEvent) {
     try {

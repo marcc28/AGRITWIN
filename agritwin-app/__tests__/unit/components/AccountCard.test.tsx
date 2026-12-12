@@ -16,6 +16,7 @@ import {
   updateMyEmail,
 } from '../../../src/services/api';
 import { clearAuth } from '../../../src/services/auth';
+import { saveLanguage } from '../../../src/services/language';
 
 const mockChangeLanguage = jest.fn();
 
@@ -42,6 +43,10 @@ jest.mock('../../../src/services/api', () => ({
 
 jest.mock('../../../src/services/auth', () => ({
   clearAuth: jest.fn(),
+}));
+
+jest.mock('../../../src/services/language', () => ({
+  saveLanguage: jest.fn(),
 }));
 
 const mockedGetMe = getMe as jest.MockedFunction<typeof getMe>;
@@ -165,6 +170,18 @@ describe('AccountCard', () => {
       expect(mockedUpdateMe).toHaveBeenCalledWith(
         expect.objectContaining({ language: 'es' }),
       );
+    });
+    expect(saveLanguage).toHaveBeenCalledWith('es');
+  });
+
+  it('uses and remembers the language saved in the profile', async () => {
+    mockedGetMe.mockResolvedValue({ ...me, language: 'it' });
+
+    render(<AccountCard />);
+
+    await waitFor(() => {
+      expect(mockChangeLanguage).toHaveBeenCalledWith('it');
+      expect(saveLanguage).toHaveBeenCalledWith('it');
     });
   });
 

@@ -31,6 +31,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/with-ios-scene-lifecycle",
       "expo-router",
       [
         "expo-splash-screen",
@@ -52,8 +53,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow AgriTwin to access your photos to diagnose your plants.",
-          "cameraPermission": "Allow AgriTwin to use the camera to diagnose your plants."
+          "photosPermission": "Allow AgriTwin to access your photos for field pictures and plant diagnosis.",
+          "cameraPermission": "Allow AgriTwin to use the camera for field pictures and plant diagnosis."
         }
       ],
       "expo-web-browser",

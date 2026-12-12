@@ -7,7 +7,7 @@ import {
 describe('gardenPhotos', () => {
   it('keeps photo indexes inside the list', () => {
     expect(defaultPhotoIndex(0)).toBe(0);
-    expect(defaultPhotoIndex(3)).toBe(3);
+    expect(defaultPhotoIndex(3)).toBe(0);
     expect(defaultPhotoIndex(5)).toBe(0);
     expect(defaultPhotoIndex(Number.NaN)).toBe(0);
   });

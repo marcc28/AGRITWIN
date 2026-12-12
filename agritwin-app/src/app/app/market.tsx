@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Animated,
+  Alert,
   Image,
   Platform,
   Pressable,
@@ -12,9 +14,31 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import {
+  addBasketItem,
+  beginBasketCountMutation,
+  deleteBasketItem,
+  getBasketCount,
+  getCachedBasketCount,
+  getBasket,
+  subscribeBasketCount,
+} from '@/services/api_basket';
+import { getAuth } from '@/services/auth';
 
-import { useRouter } from 'expo-router';
+import {
+  getCachedProductManager,
+  refreshProductManager,
+} from '@/services/api_product_manager';
+
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { getMarketStyles, getMarketPalette } from '../../styles/market.styles';
 import { searchMarketProducts } from '@/services/api_market';
@@ -25,6 +49,7 @@ import {
   marketPageQuery,
   queryKeys,
 } from '@/services/queries';
+
 import { queryClient } from '@/services/queryClient';
 import BannerAd from '@/components/adBanner/BannerAd';
 import MarketSkeleton from '@/components/market/MarketSkeleton';
@@ -32,10 +57,11 @@ import MarketSkeleton from '@/components/market/MarketSkeleton';
 type Product = {
   id: string | number;
   product: string;
-  tecnical_name: string;
+  tecnical_name: string | null;
   price: number;
-  price_per_kg: number;
+  price_per_kg: number | null;
   left_units: number;
+  is_hidden?: boolean;
   image_url?: string | null;
   url_image?: string | null;
 };
@@ -53,6 +79,16 @@ queryClient.setQueryDefaults(['market-view'], { meta: { persist: false } });
 
 function productImage(product: Product) {
   return product.image_url ?? product.url_image;
+}
+
+function uniqueProducts(products: Product[]) {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    const id = String(product.id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 /** Market data already in the cache (from this session or the last one). */
@@ -88,54 +124,34 @@ type ProductCardProps = {
   outOfStockLabel: string;
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
+  hiddenLabel: string;
   viewProductLabel: (name: string) => string;
   onPress: () => void;
+  onToggleBasket: () => void;
+  addingToBasket: boolean;
+  addedToBasket: boolean;
 };
 
 type ProductPreviewProps = {
-  title: string;
-  imageUrl?: string | null;
   styles: ReturnType<typeof getMarketStyles>;
   children: ReactNode;
-  onPress: () => void;
-  onHover: (pageX: number, pageY: number) => void;
-  onHoverOut: () => void;
   testID: string;
-  accessibilityLabel: string;
+  isHidden?: boolean;
 };
 
 function ProductPreview({
-  title,
-  imageUrl,
   styles,
   children,
-  onPress,
-  onHover,
-  onHoverOut,
   testID,
-  accessibilityLabel,
+  isHidden = false,
 }: ProductPreviewProps) {
   return (
-    <Pressable
+    <View
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onHoverIn={(event) => {
-        if (imageUrl) {
-          onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
-        }
-      }}
-      onPointerMove={(event) => {
-        if (imageUrl && event.nativeEvent.pointerType === 'mouse') {
-          onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
-        }
-      }}
-      onHoverOut={onHoverOut}
-      onPress={onPress}
-      style={({ pressed }) => [styles.priceCard, pressed && { opacity: 0.75 }]}
+      style={[styles.priceCard, isHidden && styles.priceCardHidden]}
     >
       {children}
-    </Pressable>
+    </View>
   );
 }
 
@@ -225,8 +241,12 @@ function ProductCard({
   outOfStockLabel,
   lowStockLabel,
   availableLabel,
+  hiddenLabel,
   viewProductLabel,
   onPress,
+  onToggleBasket,
+  addingToBasket,
+  addedToBasket,
   onHover,
   onHoverOut,
 }: ProductCardProps & {
@@ -237,6 +257,7 @@ function ProductCard({
 
   const units = Math.max(0, Math.trunc(Number(product.left_units)));
 
+  const isHidden = product.is_hidden === true;
   const outOfStock = units <= 0;
   const lowStock = !outOfStock && units <= LOW_STOCK;
 
@@ -254,16 +275,31 @@ function ProductCard({
 
   return (
     <ProductPreview
-      title={product.product}
-      imageUrl={imageUrl}
       styles={styles}
       testID={`product-item-${product.id}`}
-      accessibilityLabel={viewProductLabel(product.product)}
-      onHover={onHover}
-      onHoverOut={onHoverOut}
-      onPress={onPress}
+      isHidden={isHidden}
     >
-      <View style={styles.priceTop}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          isHidden
+            ? `${viewProductLabel(product.product)} · ${hiddenLabel}`
+            : viewProductLabel(product.product)
+        }
+        onPress={onPress}
+        onHoverIn={(event) => {
+          if (imageUrl) {
+            onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
+          }
+        }}
+        onPointerMove={(event) => {
+          if (imageUrl && event.nativeEvent.pointerType === 'mouse') {
+            onHover(event.nativeEvent.pageX, event.nativeEvent.pageY);
+          }
+        }}
+        onHoverOut={onHoverOut}
+        style={styles.priceTop}
+      >
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
@@ -296,14 +332,21 @@ function ProductCard({
             {product.tecnical_name}
           </Text>
 
-          <View style={styles.stockRow}>
-            <View style={[styles.stockDot, { backgroundColor: stockColor }]} />
+          <View style={[styles.stockRow, isHidden && styles.stockRowHidden]}>
+            {!isHidden ? (
+              <View
+                style={[styles.stockDot, { backgroundColor: stockColor }]}
+              />
+            ) : null}
 
             <Text
               testID={`product-units-${product.id}`}
-              style={[styles.stockText, { color: stockColor }]}
+              style={[
+                styles.stockText,
+                { color: isHidden ? palette.muted : stockColor },
+              ]}
             >
-              {stockLabel}
+              {isHidden ? hiddenLabel : stockLabel}
             </Text>
           </View>
         </View>
@@ -316,22 +359,57 @@ function ProductCard({
             {euros(product.price, language)} €
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.priceBottom}>
         <Text
           testID={`product-price-kg-${product.id}`}
           style={styles.smallInfo}
         >
-          {euros(product.price_per_kg, language)} €/kg
+          {product.price_per_kg == null
+            ? ''
+            : `${euros(product.price_per_kg, language)} €/kg`}
         </Text>
 
-        <HeartbeatBuyButton
-          product={product}
-          label={buyLabel}
-          styles={styles}
-          outOfStockLabel={outOfStockLabel}
-        />
+        <View style={styles.actionButtons}>
+          <Pressable
+            style={[
+              styles.addShoppingButton,
+              addedToBasket && styles.addShoppingButtonAdded,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              addedToBasket
+                ? `Eliminar ${product.product} de la cistella`
+                : `Afegir ${product.product} a la cistella`
+            }
+            accessibilityState={{
+              selected: addedToBasket,
+              disabled:
+                isHidden || (!addedToBasket && outOfStock) || addingToBasket,
+              busy: addingToBasket,
+            }}
+            disabled={
+              isHidden || (!addedToBasket && outOfStock) || addingToBasket
+            }
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggleBasket();
+            }}
+          >
+            {addingToBasket ? (
+              <ActivityIndicator size="small" color={palette.ok} />
+            ) : addedToBasket ? (
+              <Ionicons name="checkmark" size={21} color={palette.ok} />
+            ) : (
+              <Image
+                source={require('@assets/images/add_shopping.png')}
+                style={styles.addShoppingIcon}
+                resizeMode="contain"
+              />
+            )}
+          </Pressable>
+        </View>
       </View>
     </ProductPreview>
   );
@@ -356,6 +434,7 @@ type MarketListContentProps = {
   outOfStockLabel: string;
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
+  hiddenLabel: string;
   noMatchLabel: (query: string) => string;
   noProductsLabel: string;
   viewProductLabel: (name: string) => string;
@@ -364,12 +443,15 @@ type MarketListContentProps = {
   loadMoreLabel: string;
   onLoadMore: () => void;
   onOpenProduct: (productId: string | number) => void;
+  onToggleBasket: (productId: string | number) => void;
+  addingProductIds: Set<string>;
   onHover: (
     title: string,
     imageUrl: string | null | undefined,
     pageX: number,
     pageY: number,
   ) => void;
+  basketProductIds: Set<string>;
   onHoverOut: () => void;
 };
 
@@ -392,6 +474,7 @@ function MarketListContent({
   outOfStockLabel,
   lowStockLabel,
   availableLabel,
+  hiddenLabel,
   noMatchLabel,
   noProductsLabel,
   viewProductLabel,
@@ -400,9 +483,14 @@ function MarketListContent({
   loadMoreLabel,
   onLoadMore,
   onOpenProduct,
+  onToggleBasket,
+  addingProductIds,
+  basketProductIds,
   onHover,
   onHoverOut,
 }: MarketListContentProps) {
+  const uniqueProductList = uniqueProducts(products);
+
   if (loading || searching) {
     return (
       <MarketSkeleton
@@ -418,7 +506,7 @@ function MarketListContent({
     return <Text style={styles.statusText}>{searchError}</Text>;
   }
 
-  if (products.length === 0) {
+  if (uniqueProductList.length === 0) {
     const emptyMessage = isSearching
       ? noMatchLabel(searchQuery.trim())
       : noProductsLabel;
@@ -427,7 +515,7 @@ function MarketListContent({
 
   return (
     <>
-      {products.map((product) => (
+      {uniqueProductList.map((product) => (
         <ProductCard
           key={product.id}
           product={product}
@@ -438,8 +526,12 @@ function MarketListContent({
           outOfStockLabel={outOfStockLabel}
           lowStockLabel={lowStockLabel}
           availableLabel={availableLabel}
+          hiddenLabel={hiddenLabel}
           viewProductLabel={viewProductLabel}
           onPress={() => onOpenProduct(product.id)}
+          onToggleBasket={() => onToggleBasket(product.id)}
+          addingToBasket={addingProductIds.has(String(product.id))}
+          addedToBasket={basketProductIds.has(String(product.id))}
           onHover={(pageX, pageY) =>
             onHover(
               product.product,
@@ -492,6 +584,10 @@ export default function MarketScreen() {
   const compactLandscape = width > height && height < 600;
   const styles = getMarketStyles(colors, { width, height });
   const palette = getMarketPalette(colors);
+  const [basketProductIds, setBasketProductIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const basketProductIdsRef = useRef(basketProductIds);
   const skeletonCardWidth =
     typeof styles.priceCard.width === 'number'
       ? styles.priceCard.width
@@ -507,6 +603,13 @@ export default function MarketScreen() {
   );
   const scrollY = useRef(savedView?.scrollY ?? 0);
   const restoredScroll = useRef(false);
+
+  const [basketCount, setBasketCount] = useState(getCachedBasketCount);
+  const [username, setUsername] = useState('');
+  const [productManager, setProductManager] = useState(false);
+  const [productManagerUsername, setProductManagerUsername] = useState<
+    string | null
+  >(null);
 
   const [hoverPreview, setHoverPreview] = useState<{
     title: string;
@@ -557,10 +660,10 @@ export default function MarketScreen() {
   const [cached] = useState(() => readCachedMarket(language));
 
   const [products, setProducts] = useState<Product[]>(
-    savedView?.products ?? cached.products,
+    uniqueProducts(savedView?.products ?? cached.products),
   );
   const [allProducts, setAllProducts] = useState<Product[]>(
-    savedView?.allProducts ?? cached.products,
+    uniqueProducts(savedView?.allProducts ?? cached.products),
   );
   const [currentItems, setCurrentItems] = useState<Product[]>([]);
   const [productsTotal, setProductsTotal] = useState(cached.total);
@@ -571,6 +674,10 @@ export default function MarketScreen() {
   const [searchQuery, setSearchQuery] = useState(savedView?.searchQuery ?? '');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [addingProductIds, setAddingProductIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const addingProductIdsRef = useRef(new Set<string>());
 
   const isSearching = Boolean(searchQuery.trim());
   const loadingMoreRef = useRef(false);
@@ -582,9 +689,9 @@ export default function MarketScreen() {
     const view = queryClient.getQueryData<MarketViewState>(
       marketViewKey(language),
     );
-    setProducts(view?.products ?? localeCache.products);
-    setAllProducts(view?.allProducts ?? localeCache.products);
-    setCurrentItems(view?.products ?? localeCache.products);
+    setProducts(uniqueProducts(view?.products ?? localeCache.products));
+    setAllProducts(uniqueProducts(view?.allProducts ?? localeCache.products));
+    setCurrentItems(uniqueProducts(view?.products ?? localeCache.products));
     setProductsTotal(localeCache.total);
     setHasMore(localeCache.hasMore);
     setLoading(!localeCache.ready);
@@ -607,10 +714,10 @@ export default function MarketScreen() {
           const firstIds = new Set(
             firstPage.map((product) => String(product.id)),
           );
-          const merge = [
+          const merge = uniqueProducts([
             ...firstPage,
             ...tail.filter((product) => !firstIds.has(String(product.id))),
-          ];
+          ]);
 
           setProductsTotal(productsCount);
           setAllProducts(merge);
@@ -681,7 +788,105 @@ export default function MarketScreen() {
     };
   }, [searchQuery, loading, allProducts, language, t]);
 
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const loadBasketProducts = async () => {
+        try {
+          const basket = await getBasket();
+
+          if (!active) return;
+
+          const ids = new Set(
+            basket.items.map((item) => String(item.product_id)),
+          );
+          basketProductIdsRef.current = ids;
+          setBasketProductIds(ids);
+        } catch (error) {
+          console.error('Error carregant els productes del basket:', error);
+        }
+      };
+
+      void loadBasketProducts();
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
   useEffect(() => {}, [searchQuery]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setBasketCount(getCachedBasketCount());
+
+      const unsubscribe = subscribeBasketCount((count) => {
+        if (active) setBasketCount(count);
+      });
+
+      const refreshBasketCount = async () => {
+        try {
+          await getBasketCount();
+        } catch {
+          // Keep the last known count if the server is temporarily unreachable.
+        }
+      };
+
+      void refreshBasketCount();
+      const interval = setInterval(() => void refreshBasketCount(), 15_000);
+
+      return () => {
+        active = false;
+        clearInterval(interval);
+        unsubscribe();
+      };
+    }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const refreshPermission = async () => {
+        const auth = await getAuth();
+        const currentUsername = auth?.username ?? null;
+        if (!active) return;
+
+        setUsername(currentUsername ?? '');
+
+        if (!auth?.token || !currentUsername) {
+          setProductManagerUsername(null);
+          setProductManager(false);
+          return;
+        }
+
+        const cachedPermission = getCachedProductManager(currentUsername);
+        if (cachedPermission !== undefined) {
+          setProductManagerUsername(currentUsername);
+          setProductManager(cachedPermission);
+        } else {
+          setProductManagerUsername(null);
+          setProductManager(false);
+        }
+
+        try {
+          const result = await refreshProductManager();
+          if (active && result.username === currentUsername) {
+            setProductManagerUsername(currentUsername);
+            setProductManager(result.isProductManager);
+          }
+        } catch {
+          // Keep the cached permission while the market is temporarily offline.
+        }
+      };
+
+      void refreshPermission();
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   const loadMoreProducts = async () => {
     if (
@@ -710,11 +915,12 @@ export default function MarketScreen() {
         return;
       }
 
-      setAllProducts((previous) => [...previous, ...batch]);
-      setProducts((previous) => [...previous, ...batch]);
+      const mergedProducts = uniqueProducts([...allProducts, ...batch]);
+      setAllProducts(mergedProducts);
+      setProducts((previous) => uniqueProducts([...previous, ...batch]));
 
       // Comprovem si encara queden productes per carregar
-      setHasMore(offset + batch.length < productsTotal);
+      setHasMore(mergedProducts.length < productsTotal);
     } catch (error) {
       console.error('Error carregant més productes:', error);
     } finally {
@@ -760,7 +966,61 @@ export default function MarketScreen() {
       params: { id: String(productId) },
     });
   };
+  const toggleProductInBasket = async (productId: string | number) => {
+    const id = String(productId);
 
+    if (addingProductIdsRef.current.has(id)) return;
+
+    const removing = basketProductIdsRef.current.has(id);
+    const basketCountMutation = beginBasketCountMutation(removing ? -1 : 1);
+
+    const nextAddingIds = new Set(addingProductIdsRef.current);
+    nextAddingIds.add(id);
+    addingProductIdsRef.current = nextAddingIds;
+    setAddingProductIds(nextAddingIds);
+
+    const nextBasketIds = new Set(basketProductIdsRef.current);
+    if (removing) {
+      nextBasketIds.delete(id);
+    } else {
+      nextBasketIds.add(id);
+    }
+    basketProductIdsRef.current = nextBasketIds;
+    setBasketProductIds(nextBasketIds);
+
+    try {
+      if (removing) {
+        await deleteBasketItem(id);
+      } else {
+        await addBasketItem(id, 1);
+      }
+      basketCountMutation.commit();
+    } catch (error) {
+      const restoredBasketIds = new Set(basketProductIdsRef.current);
+      if (removing) {
+        restoredBasketIds.add(id);
+      } else {
+        restoredBasketIds.delete(id);
+      }
+      basketProductIdsRef.current = restoredBasketIds;
+      setBasketProductIds(restoredBasketIds);
+      basketCountMutation.rollback();
+
+      Alert.alert(
+        'Error',
+        error instanceof Error
+          ? error.message
+          : removing
+            ? 'No s’ha pogut eliminar el producte. Torna-ho a provar.'
+            : 'No s’ha pogut afegir el producte. Torna-ho a provar.',
+      );
+    } finally {
+      const remainingAddingIds = new Set(addingProductIdsRef.current);
+      remainingAddingIds.delete(id);
+      addingProductIdsRef.current = remainingAddingIds;
+      setAddingProductIds(remainingAddingIds);
+    }
+  };
   return (
     <View
       ref={marketRef}
@@ -772,42 +1032,65 @@ export default function MarketScreen() {
         backgroundColor: colors.background,
       }}
     >
-      <View style={styles.searchWrap}>
-        <Image
-          source={require('@assets/images/search.png')}
-          style={{
-            width: compactLandscape ? 16 : 20,
-            height: compactLandscape ? 16 : 20,
-            marginRight: compactLandscape ? 6 : 10,
-          }}
-          resizeMode="contain"
-        />
+      <View style={styles.TapWrap}>
+        <View style={styles.searchWrap}>
+          <Image
+            source={require('@assets/images/search.png')}
+            style={{
+              width: compactLandscape ? 16 : 20,
+              height: compactLandscape ? 16 : 20,
+              marginRight: compactLandscape ? 6 : 10,
+            }}
+            resizeMode="contain"
+          />
 
-        <TextInput
-          style={styles.searchInput}
-          placeholder={t('market.searchPlaceholder')}
-          placeholderTextColor={palette.muted}
-          value={searchQuery}
-          onChangeText={(value) => {
-            scrollY.current = 0;
-            scrollRef.current?.scrollTo({ y: 0, animated: false });
-            setSearchQuery(value);
-          }}
-          returnKeyType="search"
-        />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={t('market.searchPlaceholder')}
+            placeholderTextColor={palette.muted}
+            value={searchQuery}
+            onChangeText={(value) => {
+              scrollY.current = 0;
+              scrollRef.current?.scrollTo({ y: 0, animated: false });
+              setSearchQuery(value);
+            }}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('market.clearSearch')}
+              onPress={() => setSearchQuery('')}
+            >
+              <Text style={styles.clearText}>×</Text>
+            </Pressable>
+          )}
+        </View>
 
-        {searchQuery.length > 0 && (
-          <Pressable
-            style={styles.clearButton}
-            accessibilityRole="button"
-            accessibilityLabel={t('market.clearSearch')}
-            onPress={() => setSearchQuery('')}
-          >
-            <Text style={styles.clearText}>×</Text>
-          </Pressable>
-        )}
+        <Pressable
+          testID="header-market-basket"
+          accessibilityRole="button"
+          accessibilityLabel={`${t('tabs.market')}: ${basketCount}`}
+          onPress={() => router.push('/market/basket')}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.searchBasketButton,
+            { opacity: pressed ? 0.65 : 1 },
+          ]}
+        >
+          <Image
+            source={require('@assets/images/shopping.png')}
+            style={styles.searchBasketIcon}
+            resizeMode="contain"
+          />
+          <View style={styles.searchBasketBadge}>
+            <Text style={styles.searchBasketBadgeText}>
+              {basketCount > 99 ? '99+' : basketCount}
+            </Text>
+          </View>
+        </Pressable>
       </View>
-
       <ScrollView
         ref={scrollRef}
         testID="market-scroll-view"
@@ -847,6 +1130,7 @@ export default function MarketScreen() {
           availableLabel={(units) =>
             t('market.stock.available', { count: units })
           }
+          hiddenLabel={t('market.hiddenLabel')}
           noMatchLabel={(query) => t('market.noMatch', { query })}
           noProductsLabel={t('market.noProducts')}
           viewProductLabel={(name) => t('market.viewProduct', { name })}
@@ -855,6 +1139,9 @@ export default function MarketScreen() {
           loadMoreLabel={t('market.loadMore')}
           onLoadMore={loadMoreProducts}
           onOpenProduct={openProduct}
+          onToggleBasket={toggleProductInBasket}
+          addingProductIds={addingProductIds}
+          basketProductIds={basketProductIds}
           onHover={showImagePreview}
           onHoverOut={() => setHoverPreview(null)}
         />

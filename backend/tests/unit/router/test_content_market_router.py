@@ -1,3 +1,4 @@
+import json
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -17,6 +18,11 @@ def service():
     return AsyncMock()
 
 
+@pytest.fixture
+def provider_service():
+    return AsyncMock()
+
+
 def market_product(**overrides):
     values = {
         "id": uuid4(),
@@ -25,8 +31,9 @@ def market_product(**overrides):
         "price": Decimal("2.50"),
         "price_per_kg": Decimal("2.50"),
         "left_units": 10,
+        "is_hidden": False,
         "created_at": datetime(2026, 11, 20, tzinfo=UTC),
-        "image_url": "https://example.test/tomato.png",
+        "image_urls": ["https://example.test/tomato.png"],
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -143,16 +150,23 @@ async def test_list_count_search_and_get_products(service):
     service.get_conte_mercat_by_product.return_value = [product]
     service.get_conte_mercat_by_id.return_value = product
 
-    assert await content_market.get_conte_mercat(offset=10, limit=4, service=service) == [product]
-    assert await content_market.count_content_market(service=service) == {"total": 8}
-    assert await content_market.search_conte_mercat(product="patata", service=service) == [product]
+    assert await content_market.get_conte_mercat(
+        offset=10, limit=4, user=None, service=service
+    ) == [product]
+    assert await content_market.count_content_market(user=None, service=service) == {"total": 8}
+    assert await content_market.search_conte_mercat(
+        product="patata", user=None, service=service
+    ) == [product]
     assert (
-        await content_market.get_conte_mercat_by_id(conte_mercat_id=product.id, service=service)
+        await content_market.get_conte_mercat_by_id(
+            conte_mercat_id=product.id, user=None, service=service
+        )
         is product
     )
 
-    service.list_conte_mercat.assert_awaited_once_with(offset=10, limit=4)
-    service.get_conte_mercat_by_product.assert_awaited_once_with("patata")
+    service.list_conte_mercat.assert_awaited_once_with(offset=10, limit=4, user_id=None)
+    service.count_content_market.assert_awaited_once_with(user_id=None)
+    service.get_conte_mercat_by_product.assert_awaited_once_with("patata", user_id=None)
 
 
 @pytest.mark.asyncio
@@ -160,16 +174,20 @@ async def test_get_missing_product_returns_404(service):
     service.get_conte_mercat_by_id.return_value = None
 
     with pytest.raises(HTTPException) as exc:
-        await content_market.get_conte_mercat_by_id(conte_mercat_id=uuid4(), service=service)
+        await content_market.get_conte_mercat_by_id(
+            conte_mercat_id=uuid4(), user=None, service=service
+        )
 
     assert exc.value.status_code == 404
     assert exc.value.detail == "Conte mercat not found"
 
 
 @pytest.mark.asyncio
-async def test_create_product_without_image(service):
+async def test_create_product_without_image(service, provider_service):
     product = SimpleNamespace(id=uuid4())
     service.create_conte_mercat.return_value = product
+    provider_service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
 
     result = await content_market.create_conte_mercat(
         product="Tomata",
@@ -177,8 +195,11 @@ async def test_create_product_without_image(service):
         price=2.5,
         price_per_kg=2.5,
         left_units=7,
+        images=[],
         image=None,
+        user=user,
         service=service,
+        provider_service=provider_service,
     )
 
     assert result is product
@@ -188,25 +209,37 @@ async def test_create_product_without_image(service):
         price=2.5,
         price_per_kg=2.5,
         left_units=7,
+        is_hidden=False,
+        created_by=user.id,
     )
 
 
 @pytest.mark.asyncio
-async def test_create_product_uploads_image_and_persists_url(service, monkeypatch):
-    product = SimpleNamespace(id=uuid4(), image_url=None)
-    image = object()
+async def test_create_product_uploads_multiple_images_and_persists_urls(
+    service, provider_service, monkeypatch
+):
+    product = SimpleNamespace(id=uuid4(), image_urls=[])
+    images = [
+        SimpleNamespace(
+            content_type="image/png",
+            read=AsyncMock(return_value=b"image"),
+            seek=AsyncMock(),
+        )
+        for _ in range(2)
+    ]
     service.create_conte_mercat.return_value = product
     service._db = AsyncMock()
+    provider_service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
 
     class Storage:
         async def upload_product_image(self, file, product_id):
-            assert file is image
+            assert file in images
             assert product_id == product.id
-            return "products/tomata.png"
+            return f"products/{images.index(file)}.png"
 
         def get_product_image_url(self, path):
-            assert path == "products/tomata.png"
-            return "https://cdn.test/tomata.png"
+            return f"https://cdn.test/{path}"
 
     monkeypatch.setattr(content_market, "SupabaseService", Storage)
 
@@ -216,21 +249,34 @@ async def test_create_product_uploads_image_and_persists_url(service, monkeypatc
         price=2.5,
         price_per_kg=None,
         left_units=1,
-        image=image,
+        images=images,
+        image=None,
+        user=user,
         service=service,
+        provider_service=provider_service,
     )
 
     assert result is product
-    assert product.image_url == "https://cdn.test/tomata.png"
+    assert product.image_urls == [
+        "https://cdn.test/products/0.png",
+        "https://cdn.test/products/1.png",
+    ]
     service._db.commit.assert_awaited_once()
     service._db.refresh.assert_awaited_once_with(product)
 
 
 @pytest.mark.asyncio
-async def test_create_product_rolls_back_on_image_error(service, monkeypatch):
+async def test_create_product_rolls_back_on_image_error(service, provider_service, monkeypatch):
     product = SimpleNamespace(id=uuid4())
     service.create_conte_mercat.return_value = product
     service._db = AsyncMock()
+    provider_service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
+    image = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"image"),
+        seek=AsyncMock(),
+    )
 
     class Storage:
         async def upload_product_image(self, **kwargs):
@@ -245,8 +291,11 @@ async def test_create_product_rolls_back_on_image_error(service, monkeypatch):
             price=2.5,
             price_per_kg=None,
             left_units=1,
-            image=object(),
+            images=[],
+            image=image,
+            user=user,
             service=service,
+            provider_service=provider_service,
         )
 
     assert exc.value.status_code == 500
@@ -280,3 +329,315 @@ async def test_content_market_service_dependency_closes_session(monkeypatch):
     assert events == ["open"]
     await dependency.aclose()
     assert events == ["open", "close"]
+
+
+@pytest.mark.asyncio
+async def test_manager_status_and_owned_catalog(service, provider_service):
+    user = SimpleNamespace(id=uuid4())
+    products = [market_product()]
+    provider_service.is_product_manager.return_value = True
+    service.get_my_conte_mercat.return_value = products
+
+    assert await content_market.product_manager_status(user, provider_service) == {
+        "can_manage_products": True
+    }
+    assert await content_market.get_my_conte_mercat(user, service, provider_service) == products
+    provider_service.is_product_manager.assert_awaited_with(user.id)
+    service.get_my_conte_mercat.assert_awaited_once_with(user.id)
+
+
+@pytest.mark.asyncio
+async def test_manager_catalog_is_forbidden_for_non_managers(service, provider_service):
+    provider_service.is_product_manager.return_value = False
+    user = SimpleNamespace(id=uuid4())
+
+    with pytest.raises(HTTPException) as error:
+        await content_market.get_my_conte_mercat(user, service, provider_service)
+
+    assert error.value.status_code == 403
+    service.get_my_conte_mercat.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_product_rejects_non_managers_and_blank_names(service, provider_service):
+    user = SimpleNamespace(id=uuid4())
+    provider_service.is_product_manager.return_value = False
+
+    with pytest.raises(HTTPException) as error:
+        await content_market.create_conte_mercat(
+            product="Tomata",
+            price=2,
+            images=[],
+            user=user,
+            service=service,
+            provider_service=provider_service,
+        )
+    assert error.value.status_code == 403
+
+    provider_service.is_product_manager.return_value = True
+    with pytest.raises(HTTPException) as error:
+        await content_market.create_conte_mercat(
+            product="  ",
+            price=2,
+            images=[],
+            user=user,
+            service=service,
+            provider_service=provider_service,
+        )
+    assert error.value.status_code == 422
+    service.create_conte_mercat.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_product_validates_image_type_and_size(service, provider_service):
+    provider_service.is_product_manager.return_value = True
+    user = SimpleNamespace(id=uuid4())
+    invalid_type = SimpleNamespace(content_type="text/plain", read=AsyncMock(), seek=AsyncMock())
+
+    with pytest.raises(HTTPException) as error:
+        await content_market.create_conte_mercat(
+            product="Tomata",
+            price=2,
+            images=[],
+            image=invalid_type,
+            user=user,
+            service=service,
+            provider_service=provider_service,
+        )
+    assert error.value.status_code == 415
+
+    too_large = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"x" * (5 * 1024 * 1024 + 1)),
+        seek=AsyncMock(),
+    )
+    with pytest.raises(HTTPException) as error:
+        await content_market.create_conte_mercat(
+            product="Tomata",
+            price=2,
+            images=[],
+            image=too_large,
+            user=user,
+            service=service,
+            provider_service=provider_service,
+        )
+    assert error.value.status_code == 413
+    too_large.seek.assert_not_awaited()
+
+
+def update_args(user, service, provider_service, **overrides):
+    args = {
+        "conte_mercat_id": uuid4(),
+        "product": None,
+        "tecnical_name": None,
+        "price": None,
+        "price_per_kg": None,
+        "left_units": None,
+        "is_hidden": None,
+        "images": [],
+        "keep_image_urls": None,
+        "image": None,
+        "remove_image": False,
+        "user": user,
+        "service": service,
+        "provider_service": provider_service,
+    }
+    args.update(overrides)
+    return args
+
+
+@pytest.mark.asyncio
+async def test_update_product_validates_manager_and_patch_fields(service, provider_service):
+    user = SimpleNamespace(id=uuid4())
+    provider_service.is_product_manager.return_value = False
+    with pytest.raises(HTTPException) as error:
+        await content_market.update_conte_mercat(**update_args(user, service, provider_service))
+    assert error.value.status_code == 403
+
+    provider_service.is_product_manager.return_value = True
+    for fields, expected_status in [
+        ({"product": "  "}, 422),
+        ({"price": 0}, 422),
+        ({"price_per_kg": -1}, 422),
+        ({"left_units": -1}, 422),
+        ({}, 400),
+    ]:
+        with pytest.raises(HTTPException) as error:
+            await content_market.update_conte_mercat(
+                **update_args(user, service, provider_service, **fields)
+            )
+        assert error.value.status_code == expected_status
+
+    service.update_conte_mercat.return_value = None
+    with pytest.raises(HTTPException) as error:
+        await content_market.update_conte_mercat(
+            **update_args(
+                user, service, provider_service, product="  Tomata nova  ", tecnical_name="  "
+            )
+        )
+    assert error.value.status_code == 404
+    service.update_conte_mercat.assert_awaited_with(
+        conte_mercat_id=service.update_conte_mercat.await_args.kwargs["conte_mercat_id"],
+        user_id=user.id,
+        changes={"product": "Tomata nova", "tecnical_name": None},
+    )
+
+
+@pytest.mark.asyncio
+async def test_update_product_removes_or_replaces_image(service, provider_service, monkeypatch):
+    user = SimpleNamespace(id=uuid4())
+    product = market_product()
+    provider_service.is_product_manager.return_value = True
+    service.update_conte_mercat.return_value = product
+    service.get_my_conte_mercat_by_id.return_value = market_product()
+
+    removed = await content_market.update_conte_mercat(
+        **update_args(user, service, provider_service, remove_image=True)
+    )
+    assert removed is product
+    assert service.update_conte_mercat.await_args.kwargs["changes"] == {"image_urls": []}
+
+    image = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"image"),
+        seek=AsyncMock(),
+    )
+
+    class Storage:
+        async def upload_product_image(self, **kwargs):
+            assert kwargs["file"] is image
+            return "products/new.png"
+
+        def get_product_image_url(self, path):
+            return f"https://cdn.test/{path}"
+
+    monkeypatch.setattr(content_market, "SupabaseService", Storage)
+    result = await content_market.update_conte_mercat(
+        **update_args(user, service, provider_service, image=image, price=3, is_hidden=True)
+    )
+    assert result is product
+    image.seek.assert_awaited_once_with(0)
+    assert service.update_conte_mercat.await_args.kwargs["changes"] == {
+        "price": 3,
+        "is_hidden": True,
+        "image_urls": ["https://cdn.test/products/new.png"],
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_product_keeps_selected_images_and_appends_multiple_uploads(
+    service, provider_service, monkeypatch
+):
+    user = SimpleNamespace(id=uuid4())
+    product = market_product()
+    existing_urls = ["https://cdn.test/old-1.png", "https://cdn.test/old-2.png"]
+    uploads = [
+        SimpleNamespace(
+            content_type="image/png",
+            read=AsyncMock(return_value=b"image"),
+            seek=AsyncMock(),
+        )
+        for _ in range(2)
+    ]
+    provider_service.is_product_manager.return_value = True
+    service.get_my_conte_mercat_by_id.return_value = market_product(image_urls=existing_urls)
+    service.update_conte_mercat.return_value = product
+
+    class Storage:
+        async def upload_product_image(self, file, product_id):
+            assert file in uploads
+            assert product_id == product.id
+            return f"products/{uploads.index(file)}.png"
+
+        def get_product_image_url(self, path):
+            return f"https://cdn.test/{path}"
+
+    monkeypatch.setattr(content_market, "SupabaseService", Storage)
+
+    result = await content_market.update_conte_mercat(
+        **update_args(
+            user,
+            service,
+            provider_service,
+            conte_mercat_id=product.id,
+            images=uploads,
+            keep_image_urls=json.dumps([existing_urls[1]]),
+        )
+    )
+
+    assert result is product
+    assert service.update_conte_mercat.await_args.kwargs["changes"] == {
+        "image_urls": [
+            existing_urls[1],
+            "https://cdn.test/products/0.png",
+            "https://cdn.test/products/1.png",
+        ]
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_product_rejects_bad_image_and_storage_failures(
+    service, provider_service, monkeypatch
+):
+    user = SimpleNamespace(id=uuid4())
+    provider_service.is_product_manager.return_value = True
+    bad_type = SimpleNamespace(content_type="text/plain", read=AsyncMock())
+
+    with pytest.raises(HTTPException) as error:
+        await content_market.update_conte_mercat(
+            **update_args(user, service, provider_service, image=bad_type)
+        )
+    assert error.value.status_code == 415
+
+    too_large = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"x" * (5 * 1024 * 1024 + 1)),
+        seek=AsyncMock(),
+    )
+    with pytest.raises(HTTPException) as error:
+        await content_market.update_conte_mercat(
+            **update_args(user, service, provider_service, image=too_large)
+        )
+    assert error.value.status_code == 413
+
+    image = SimpleNamespace(
+        content_type="image/png",
+        read=AsyncMock(return_value=b"image"),
+        seek=AsyncMock(),
+    )
+    service.get_my_conte_mercat_by_id.return_value = market_product()
+
+    class BrokenStorage:
+        async def upload_product_image(self, **kwargs):
+            raise RuntimeError("storage offline")
+
+    monkeypatch.setattr(content_market, "SupabaseService", BrokenStorage)
+    with pytest.raises(HTTPException) as error:
+        await content_market.update_conte_mercat(
+            **update_args(user, service, provider_service, image=image)
+        )
+    assert error.value.status_code == 500
+
+
+@pytest.mark.asyncio
+async def test_delete_product_requires_manager_and_product_ownership(service, provider_service):
+    user = SimpleNamespace(id=uuid4())
+    product_id = uuid4()
+    provider_service.is_product_manager.return_value = False
+
+    with pytest.raises(HTTPException) as error:
+        await content_market.delete_conte_mercat(product_id, user, service, provider_service)
+    assert error.value.status_code == 403
+
+    provider_service.is_product_manager.return_value = True
+    service.delete_my_conte_mercat.return_value = False
+    with pytest.raises(HTTPException) as error:
+        await content_market.delete_conte_mercat(product_id, user, service, provider_service)
+    assert error.value.status_code == 404
+
+    service.delete_my_conte_mercat.return_value = True
+    assert (
+        await content_market.delete_conte_mercat(product_id, user, service, provider_service)
+        is None
+    )
+    service.delete_my_conte_mercat.assert_awaited_with(product_id, user.id)

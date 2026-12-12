@@ -17,11 +17,7 @@ export const GARDEN_PHOTOS: ImageSourcePropType[] = [
 ];
 
 export function defaultPhotoIndex(fieldId: number): number {
-  if (!Number.isFinite(fieldId)) {
-    return 0;
-  }
-  const count = GARDEN_PHOTOS.length;
-  return ((fieldId % count) + count) % count;
+  return 0;
 }
 
 export function gardenPhotoAt(index: number): ImageSourcePropType {

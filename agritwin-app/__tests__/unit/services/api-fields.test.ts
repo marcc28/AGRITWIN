@@ -102,6 +102,7 @@ describe('fields api', () => {
           email: 'a@test.com',
           password: 'password',
           password_conf: 'password',
+          account_type: 'client',
           privacy_terms_accepted: true,
           security_terms_accepted: true,
         }),
@@ -685,6 +686,25 @@ describe('boundary-capable field API', () => {
       'http://localhost:8000/api/v1/fields',
       expect.objectContaining({ body: JSON.stringify(payload) }),
     );
+  });
+  it('does not save zones on a server that would silently discard them', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        components: {
+          schemas: {
+            FieldCreate: { properties: { boundary: {}, excluded_zones: {} } },
+          },
+        },
+      }),
+    });
+    await expect(
+      createField({
+        ...payload,
+        sections: [{ name: 'Zone 1', points: payload.boundary }],
+      }),
+    ).rejects.toThrow('backend must be updated');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
   it('reverse geocodes the selected coordinates through the authenticated API', async () => {
     global.fetch = jest.fn().mockResolvedValue({

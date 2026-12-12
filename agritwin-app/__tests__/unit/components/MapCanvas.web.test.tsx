@@ -9,6 +9,10 @@ jest.mock('leaflet', () => ({
   map: jest.fn(),
   circleMarker: jest.fn(),
   tileLayer: jest.fn(),
+  layerGroup: jest.fn(),
+  polygon: jest.fn(),
+  polyline: jest.fn(),
+  latLngBounds: jest.fn((points) => points),
 }));
 jest.mock('leaflet/dist/leaflet.css', () => ({}));
 jest.mock('../../../src/components/field-location/loadLeaflet', () => ({
@@ -21,6 +25,7 @@ jest.mock('react-i18next', () => ({
 const listeners: Record<string, (...args: unknown[]) => void> = {};
 const mockMap = {
   setView: jest.fn().mockReturnThis(),
+  fitBounds: jest.fn(),
   getZoom: () => 6,
   on: jest.fn((event: string, callback: (...args: unknown[]) => void) => {
     listeners[event] = callback;
@@ -31,6 +36,10 @@ const mockMap = {
 const mockMarker = {
   setLatLng: jest.fn().mockReturnThis(),
   addTo: jest.fn().mockReturnThis(),
+};
+const mockGroup = {
+  addTo: jest.fn().mockReturnThis(),
+  clearLayers: jest.fn(),
 };
 const mockTiles = {
   on: jest.fn(function (
@@ -73,6 +82,13 @@ describe('OpenStreetMap web point selection', () => {
     jest
       .mocked(L.tileLayer)
       .mockReturnValue(mockTiles as unknown as L.TileLayer);
+    jest
+      .mocked(L.layerGroup)
+      .mockReturnValue(mockGroup as unknown as L.LayerGroup);
+    jest.mocked(L.polygon).mockReturnValue(mockMarker as unknown as L.Polygon);
+    jest
+      .mocked(L.polyline)
+      .mockReturnValue(mockMarker as unknown as L.Polyline);
   });
   afterEach(async () => {
     await act(async () => root.unmount());
@@ -159,5 +175,111 @@ describe('OpenStreetMap web point selection', () => {
     expect(container.textContent).toContain(
       'settings.createField.map.loadError',
     );
+  });
+
+  it('draws the fixed field, excluded area and stored zones when editing', async () => {
+    const outer = [
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 1 },
+      { lat: 1, lon: 1 },
+      { lat: 1, lon: 0 },
+    ];
+    const hole = [
+      { lat: 0.1, lon: 0.1 },
+      { lat: 0.1, lon: 0.2 },
+      { lat: 0.2, lon: 0.2 },
+    ];
+    const zone = [
+      { lat: 0.3, lon: 0.3 },
+      { lat: 0.3, lon: 0.6 },
+      { lat: 0.6, lon: 0.6 },
+    ];
+    const storedZone = [
+      { lat: 0.7, lon: 0.3 },
+      { lat: 0.7, lon: 0.6 },
+      { lat: 0.9, lon: 0.6 },
+    ];
+    const onBoundaryChange = jest.fn();
+    await act(async () =>
+      root.render(
+        <MapCanvas
+          point={null}
+          onSelect={jest.fn()}
+          boundary={zone}
+          onBoundaryChange={onBoundaryChange}
+          sections={[storedZone]}
+          contextBoundary={outer}
+          contextExcludedZones={[hole]}
+          sectionMode
+        />,
+      ),
+    );
+    expect(L.polygon).toHaveBeenCalledWith(
+      [outer.map((p) => [p.lat, p.lon]), hole.map((p) => [p.lat, p.lon])],
+      expect.objectContaining({ color: '#46614F', interactive: false }),
+    );
+    expect(L.polygon).toHaveBeenCalledWith(
+      storedZone.map((p) => [p.lat, p.lon]),
+      expect.objectContaining({ color: '#8262A4', interactive: false }),
+    );
+    expect(mockMap.fitBounds).toHaveBeenCalledWith(
+      outer.map((p) => [p.lat, p.lon]),
+      expect.objectContaining({ animate: false }),
+    );
+    await act(async () =>
+      listeners.click({ latlng: { wrap: () => ({ lat: 0.4, lng: 0.4 }) } }),
+    );
+    expect(onBoundaryChange).toHaveBeenCalledWith([
+      ...zone,
+      { lat: 0.4, lon: 0.4 },
+    ]);
+  });
+
+  it('edits an excluded ring and ignores clicks in read-only mode', async () => {
+    const hole = [
+      { lat: 0.1, lon: 0.1 },
+      { lat: 0.1, lon: 0.2 },
+    ];
+    const onBoundaryChange = jest.fn();
+    await act(async () =>
+      root.render(
+        <MapCanvas
+          point={null}
+          onSelect={jest.fn()}
+          boundary={[]}
+          excludedZones={[hole]}
+          activeZone={0}
+          onBoundaryChange={onBoundaryChange}
+        />,
+      ),
+    );
+    expect(L.polyline).toHaveBeenCalledWith(
+      hole.map((p) => [p.lat, p.lon]),
+      expect.objectContaining({ color: '#B34D38' }),
+    );
+    await act(async () =>
+      listeners.click({ latlng: { wrap: () => ({ lat: 0.2, lng: 0.2 }) } }),
+    );
+    expect(onBoundaryChange).toHaveBeenCalledWith([
+      ...hole,
+      { lat: 0.2, lon: 0.2 },
+    ]);
+    await act(async () =>
+      root.render(
+        <MapCanvas
+          point={null}
+          onSelect={jest.fn()}
+          boundary={[]}
+          excludedZones={[hole]}
+          activeZone={0}
+          onBoundaryChange={onBoundaryChange}
+          readOnly
+        />,
+      ),
+    );
+    await act(async () =>
+      listeners.click({ latlng: { wrap: () => ({ lat: 0.3, lng: 0.3 }) } }),
+    );
+    expect(onBoundaryChange).toHaveBeenCalledTimes(1);
   });
 });

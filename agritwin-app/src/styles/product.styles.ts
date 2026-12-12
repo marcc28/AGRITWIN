@@ -515,6 +515,76 @@ export function getProductStyles(
       fontVariant: ['tabular-nums'],
     },
 
+    basketButton: {
+      minHeight: 58,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 12,
+      backgroundColor: C.primary,
+      paddingHorizontal: 20,
+      paddingVertical: 13,
+      borderRadius: 18,
+      marginTop: 18,
+      borderWidth: 1,
+      borderColor: C.primaryDark,
+      shadowColor: C.primaryDark,
+      shadowOffset: { width: 0, height: 5 },
+      shadowOpacity: 0.2,
+      shadowRadius: 9,
+      elevation: 3,
+      marginBottom: 18,
+    },
+
+    basketButtonDisabled: {
+      backgroundColor: C.muted,
+      borderColor: C.border,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
+
+    basketButtonIconWrap: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.18)',
+    },
+
+    basketButtonText: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '800',
+      letterSpacing: 0.2,
+    },
+
+    basketAddedNotice: {
+      minHeight: 54,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      backgroundColor: C.successBackground,
+      borderWidth: 1,
+      borderColor: C.successText,
+      borderRadius: 16,
+      paddingHorizontal: 16,
+      paddingVertical: 13,
+      marginTop: 18,
+      marginBottom: 18,
+    },
+
+    basketAddedText: {
+      color: C.successText,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+
+    basketAddedIcon: {
+      color: C.successText,
+    },
+
     footerText: {
       color: C.muted,
       textAlign: 'center',
@@ -554,6 +624,60 @@ export function getProductStyles(
     backButtonPressed: {
       opacity: 0.7,
       transform: [{ scale: 0.98 }],
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+
+    container: {
+      width: '100%',
+      maxWidth: 420,
+      padding: 20,
+      borderRadius: 16,
+      elevation: 8,
+      shadowColor: '#000',
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+    },
+
+    buttons: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+      marginTop: 8,
+    },
+
+    cancelButton: {
+      paddingVertical: 12,
+      paddingHorizontal: 18,
+      borderRadius: 8,
+      backgroundColor: '#e9ecef',
+    },
+
+    cancelText: {
+      color: '#343a40',
+      fontWeight: '600',
+    },
+
+    confirmButton: {
+      paddingVertical: 12,
+      paddingHorizontal: 18,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    confirmText: {
+      color: '#FFFFFF',
+      fontWeight: '700',
     },
   });
 }

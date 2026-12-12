@@ -35,6 +35,7 @@ export async function signup(
       email,
       password,
       password_conf: passwordConfirm,
+      account_type: 'client',
       privacy_terms_accepted: privacyAccepted,
       security_terms_accepted: securityAccepted,
     }),
@@ -75,6 +76,7 @@ export async function login(username: string, password: string) {
 
   return data;
 }
+
 // --------------------------------------------------
 // PRIVACY NOTICE
 // --------------------------------------------------
@@ -319,6 +321,9 @@ export type Field = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
+  sections?: { name: string; points: { lat: number; lon: number }[] }[];
+  planting_history?: { crop: string; period: string; section: string | null }[];
+  photo_data?: string | null;
   device_count: number;
   devices_online?: number;
   /** True while the garden has no real board and shows simulated data. */
@@ -335,6 +340,9 @@ export type FieldPayload = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
+  sections?: { name: string; points: { lat: number; lon: number }[] }[];
+  planting_history?: { crop: string; period: string; section: string | null }[];
+  photo_data?: string | null;
 };
 
 export type GeoLocation = {
@@ -535,10 +543,11 @@ export async function createField(payload: FieldPayload): Promise<Field> {
     throw new Error('Not authenticated');
   }
 
-  if (payload.boundary)
+  if (payload.boundary || payload.sections?.length)
     await requireGeometrySupport(
       'FieldCreate',
       !!payload.excluded_zones?.length,
+      !!payload.sections?.length,
     );
 
   const response = await authenticatedFetch(`${API_URL}/api/v1/fields`, {
@@ -595,10 +604,11 @@ export async function updateField(
     throw new Error('Not authenticated');
   }
 
-  if ('boundary' in payload)
+  if ('boundary' in payload || payload.sections?.length)
     await requireGeometrySupport(
       'FieldUpdate',
       !!payload.excluded_zones?.length,
+      !!payload.sections?.length,
     );
 
   const response = await authenticatedFetch(`${API_URL}/api/v1/fields/${id}`, {
@@ -780,17 +790,22 @@ export async function reverseGeocodeLocation(
   return data as GeoLocation;
 }
 
-async function requireGeometrySupport(model: string, exclusions: boolean) {
+async function requireGeometrySupport(
+  model: string,
+  exclusions: boolean,
+  sections: boolean,
+) {
   const specification = await fetch(`${API_URL}/openapi.json`);
   const schema = await specification.json();
   const properties = schema?.components?.schemas?.[model]?.properties;
   if (
     !specification.ok ||
     !properties?.boundary ||
-    (exclusions && !properties.excluded_zones)
+    (exclusions && !properties.excluded_zones) ||
+    (sections && !properties.sections)
   ) {
     throw new Error(
-      'The backend must be updated before saving field boundaries',
+      'The backend must be updated before saving field boundaries and zones',
     );
   }
 }

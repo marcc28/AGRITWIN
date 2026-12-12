@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
-import { defaultPhotoIndex, gardenPhotoAt } from '../constants/gardenPhotos';
+import { gardenPhotoAt } from '../constants/gardenPhotos';
+import { getField } from '../services/api';
 import {
   getFieldPhotoIndex,
   subscribeFieldPhotos,
@@ -13,25 +14,31 @@ type Props = Readonly<{
 }>;
 
 export function FieldPhoto({ fieldId, style }: Props) {
-  const [index, setIndex] = useState(defaultPhotoIndex(fieldId));
+  const [photoData, setPhotoData] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
 
     async function load() {
-      const next = await getFieldPhotoIndex(fieldId);
-      if (live) {
-        setIndex(next);
+      try {
+        const field = await getField(fieldId);
+        if (live) setPhotoData(field.photo_data ?? null);
+      } catch {
+        /* Keep the shared default while offline. */
       }
     }
 
     void load();
-    return subscribeFieldPhotos(() => {
-      void load();
-    });
+    return () => {
+      live = false;
+    };
   }, [fieldId]);
 
   return (
-    <Image source={gardenPhotoAt(index)} style={style} resizeMode="cover" />
+    <Image
+      source={photoData ? { uri: photoData } : gardenPhotoAt(0)}
+      style={style}
+      resizeMode="cover"
+    />
   );
 }

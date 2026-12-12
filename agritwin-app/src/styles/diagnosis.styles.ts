@@ -304,6 +304,84 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
 
+  photoDescription: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: C.background,
+  },
+
+  photoDescriptionText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: C.textMuted,
+  },
+
+  historyLoading: {
+    marginVertical: 12,
+  },
+
+  historyMessage: {
+    gap: 4,
+  },
+
+  historyEmpty: {
+    marginTop: 6,
+    fontSize: 13,
+    color: C.textMuted,
+  },
+
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+  },
+
+  historyText: {
+    flex: 1,
+  },
+
+  historyName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: C.text,
+  },
+
+  historyDate: {
+    fontSize: 12,
+    color: C.textMuted,
+  },
+
+  historyOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+
+  historySheet: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '90%',
+    alignSelf: 'center',
+    padding: 16,
+    borderRadius: 24,
+    backgroundColor: C.background,
+  },
+
+  historySheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+
   settingsButton: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -208,7 +208,13 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    minHeight: 44,
+    paddingHorizontal: 12,
     paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.primaryDark,
+    marginTop: 8,
   },
   coords: {
     marginTop: 8,
@@ -294,6 +300,8 @@ export const styles = StyleSheet.create({
   primaryText: {
     fontWeight: '700',
     color: Colors.light.surface,
+    paddingHorizontal: 8,
+    textAlign: 'center',
   },
 
   logoutLink: {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View, useColorScheme } from 'react-native';
+import { Image, Pressable, Text, View, useColorScheme } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -7,8 +7,10 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
+
 import DeviceStatusDot from '@/components/DeviceStatusDot';
 import { clearAuth, getAuth } from '@/services/auth';
+
 import { isAuthError, type Field } from '@/services/api';
 import {
   DEVICE_HEALTH_LABEL,

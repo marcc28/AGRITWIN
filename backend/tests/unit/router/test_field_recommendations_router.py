@@ -205,9 +205,7 @@ def test_refresh_field_recommendations_forces_regeneration(client, service):
 def test_refresh_field_recommendations_passes_requested_language(client, service):
     service.get_or_generate_recommendations.return_value = [recommendation()]
 
-    response = client.post(
-        "/api/v1/fields/7/recommendations/refresh?language=fr-CA"
-    )
+    response = client.post("/api/v1/fields/7/recommendations/refresh?language=fr-CA")
 
     assert response.status_code == 200
     service.get_or_generate_recommendations.assert_awaited_once_with(

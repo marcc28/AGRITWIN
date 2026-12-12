@@ -3,10 +3,18 @@ import { Alert } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import CheckoutForm from '@/components/checkout-form.native';
-import { useStripe } from '@stripe/stripe-react-native';
+import { authenticatedFetch, getAuth } from '@/services/auth';
+import * as WebBrowser from 'expo-web-browser';
 
-jest.mock('@stripe/stripe-react-native', () => ({
-  useStripe: jest.fn(),
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: jest.fn(),
+}));
+
+jest.mock('@/services/auth', () => ({
+  getAuth: jest.fn(),
+  authenticatedFetch: jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+    global.fetch(input, init),
+  ),
 }));
 
 jest.mock('react-i18next', () => {
@@ -23,76 +31,76 @@ jest.mock('react-i18next', () => {
   return { useTranslation: () => ({ t }) };
 });
 
-const mockInitPaymentSheet = jest.fn();
-const mockPresentPaymentSheet = jest.fn();
 const mockFetch = jest.fn();
+const mockOpenBrowser = jest.mocked(WebBrowser.openBrowserAsync);
+const mockGetAuth = jest.mocked(getAuth);
+const mockAuthenticatedFetch = jest.mocked(authenticatedFetch);
 let mockAlert: jest.SpyInstance;
 
-const paymentResponse = {
-  paymentIntent: 'pi_secret',
-  ephemeralKey: 'ek_secret',
-  customer: 'cus_123',
+const checkoutResponse = {
+  url: 'https://checkout.stripe.com/session',
 };
 
-describe('CheckoutForm native (Stripe PaymentSheet)', () => {
+describe('CheckoutForm native (Stripe Hosted Checkout)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     process.env.EXPO_PUBLIC_API_URL = 'https://api.example.com/';
     global.fetch = mockFetch as typeof fetch;
-    (useStripe as jest.Mock).mockReturnValue({
-      initPaymentSheet: mockInitPaymentSheet,
-      presentPaymentSheet: mockPresentPaymentSheet,
+    mockGetAuth.mockResolvedValue({
+      token: 'test-token',
+      refreshToken: null,
+      username: 'test-user',
     });
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => paymentResponse,
+      json: async () => checkoutResponse,
     });
-    mockInitPaymentSheet.mockResolvedValue({});
-    mockPresentPaymentSheet.mockResolvedValue({});
+    mockOpenBrowser.mockResolvedValue({
+      type: 'opened',
+    } as Awaited<ReturnType<typeof WebBrowser.openBrowserAsync>>);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('creates and presents a PaymentSheet for the selected product and quantity', async () => {
+  it('creates an authenticated checkout session and opens Stripe', async () => {
     const screen = render(
       <CheckoutForm productId="42" quantity={3} disabled={false} />,
     );
 
     fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
 
-    await waitFor(() => expect(mockPresentPaymentSheet).toHaveBeenCalled());
-    expect(mockFetch).toHaveBeenCalledWith(
-      'https://api.example.com/api/v1/payments/payment-sheet',
+    await waitFor(() =>
+      expect(mockOpenBrowser).toHaveBeenCalledWith(checkoutResponse.url),
+    );
+    expect(mockGetAuth).toHaveBeenCalled();
+    expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
+      'https://api.example.com/api/v1/payments/checkout-session',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: '42', quantity: 3 }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify({ items: [{ productId: '42', quantity: 3 }] }),
       }),
+      'test-token',
     );
-    expect(mockInitPaymentSheet).toHaveBeenCalledWith({
-      merchantDisplayName: 'AgriTwin',
-      customerId: 'cus_123',
-      customerEphemeralKeySecret: 'ek_secret',
-      paymentIntentClientSecret: 'pi_secret',
-      returnURL: 'agritwin://stripe-redirect',
-    });
-    expect(mockAlert).toHaveBeenCalledWith(
-      'Pagament enviat',
-      expect.stringContaining('confirmació definitiva'),
-    );
+    expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Comprar' })).toBeEnabled();
+    expect(mockAlert).not.toHaveBeenCalled();
   });
 
-  it('does not request a payment when disabled', () => {
+  it('does not request checkout when disabled', () => {
     const screen = render(
       <CheckoutForm productId="42" quantity={1} disabled />,
     );
 
     expect(screen.getByRole('button', { name: 'Comprar' })).toBeDisabled();
     fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
+    expect(mockGetAuth).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -110,7 +118,26 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
         'Falta configurar l’URL de l’API.',
       ),
     );
+    expect(mockGetAuth).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('requires an authenticated user', async () => {
+    mockGetAuth.mockResolvedValueOnce(null);
+    const screen = render(
+      <CheckoutForm productId="42" quantity={1} disabled={false} />,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
+
+    await waitFor(() =>
+      expect(mockAlert).toHaveBeenCalledWith(
+        'Error de pagament',
+        'Inicia sessió per poder comprar.',
+      ),
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockOpenBrowser).not.toHaveBeenCalled();
   });
 
   it('reports server errors and restores the button', async () => {
@@ -132,7 +159,7 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
       ),
     );
     expect(screen.getByRole('button', { name: 'Comprar' })).toBeEnabled();
-    expect(mockInitPaymentSheet).not.toHaveBeenCalled();
+    expect(mockOpenBrowser).not.toHaveBeenCalled();
   });
 
   it('uses the server message when its detail is not text', async () => {
@@ -173,16 +200,13 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
         'Error de pagament',
-        'Error del servidor: HTTP 502',
+        'Error HTTP 502',
       ),
     );
   });
 
-  it('rejects incomplete Stripe credentials', async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ paymentIntent: 'pi_secret' }),
-    });
+  it('does not open Stripe when the response has no checkout URL', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
     const screen = render(
       <CheckoutForm productId="42" quantity={1} disabled={false} />,
     );
@@ -192,16 +216,29 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
         'Error de pagament',
-        'La resposta del servidor és incompleta.',
+        "El servidor no ha retornat l'URL de Stripe.",
       ),
     );
-    expect(mockInitPaymentSheet).not.toHaveBeenCalled();
+    expect(mockOpenBrowser).not.toHaveBeenCalled();
   });
 
-  it('shows Stripe setup failures', async () => {
-    mockInitPaymentSheet.mockResolvedValueOnce({
-      error: { message: 'No es pot configurar Stripe' },
-    });
+  it('normalizes an API URL with a trailing slash', async () => {
+    const screen = render(
+      <CheckoutForm productId="42" quantity={1} disabled={false} />,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
+
+    await waitFor(() => expect(mockOpenBrowser).toHaveBeenCalled());
+    expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
+      'https://api.example.com/api/v1/payments/checkout-session',
+      expect.any(Object),
+      'test-token',
+    );
+  });
+
+  it('handles network errors and permits retry', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Connexió rebutjada'));
     const screen = render(
       <CheckoutForm productId="42" quantity={1} disabled={false} />,
     );
@@ -211,47 +248,13 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
         'Error de pagament',
-        'No es pot configurar Stripe',
-      ),
-    );
-    expect(mockPresentPaymentSheet).not.toHaveBeenCalled();
-  });
-
-  it('silently handles a cancelled payment and permits retry', async () => {
-    mockPresentPaymentSheet.mockResolvedValueOnce({
-      error: { code: 'Canceled', message: 'Cancelled' },
-    });
-    const screen = render(
-      <CheckoutForm productId="42" quantity={1} disabled={false} />,
-    );
-
-    fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
-
-    await waitFor(() => expect(mockPresentPaymentSheet).toHaveBeenCalled());
-    expect(mockAlert).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Comprar' })).toBeEnabled();
-  });
-
-  it('reports a non-cancelled Stripe payment error and permits retry', async () => {
-    mockPresentPaymentSheet.mockResolvedValueOnce({
-      error: { code: 'Failed', message: 'La targeta ha estat rebutjada' },
-    });
-    const screen = render(
-      <CheckoutForm productId="42" quantity={1} disabled={false} />,
-    );
-
-    fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
-
-    await waitFor(() =>
-      expect(mockAlert).toHaveBeenCalledWith(
-        'Pagament no completat',
-        'La targeta ha estat rebutjada',
+        'Connexió rebutjada',
       ),
     );
     expect(screen.getByRole('button', { name: 'Comprar' })).toBeEnabled();
   });
 
-  it('ignores a second press while the payment is being prepared', async () => {
+  it('ignores a second press while the checkout session is being prepared', async () => {
     let resolveFetch: ((value: Response) => void) | undefined;
     mockFetch.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -267,16 +270,16 @@ describe('CheckoutForm native (Stripe PaymentSheet)', () => {
       screen.getByRole('button', { name: 'Preparant pagament…' }),
     );
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
 
     resolveFetch?.({
       ok: true,
-      json: async () => paymentResponse,
+      json: async () => checkoutResponse,
     } as Response);
-    await waitFor(() => expect(mockPresentPaymentSheet).toHaveBeenCalled());
+    await waitFor(() => expect(mockOpenBrowser).toHaveBeenCalled());
   });
 
-  it('handles unexpected non-Error failures with a fallback message', async () => {
+  it('uses a fallback message for unexpected failures', async () => {
     mockFetch.mockRejectedValueOnce('network failure');
     const screen = render(
       <CheckoutForm productId="42" quantity={1} disabled={false} />,

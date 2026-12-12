@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import i18next from 'i18next';
@@ -11,6 +11,7 @@ import { isAuthError } from '../services/api';
 import { setupAppFocusRefetch } from '../services/appFocus';
 import { clearAuth, getAuth, refreshAuth } from '../services/auth';
 import { getCurrentField } from '../services/currentField';
+import { applySavedLanguage } from '../services/language';
 import {
   getCachedGardenPickerFields,
   loadGardenPickerFields,
@@ -19,9 +20,18 @@ import { preloadAppData } from '../services/queries';
 import { queryClient } from '../services/queryClient';
 import { persistOptions } from '../services/queryPersistence';
 import '../../i18n';
+import { styles } from '@/styles/RootLayout.styles';
+
+// Keep native screens in the light palette while returning from external
+// checkout browsers. app.json also declares a light interface.
+if (Platform.OS !== 'web') {
+  Appearance.setColorScheme('light');
+}
 
 export default function RootLayout() {
-  const segments = useSegments();
+  // Expo's generated route type narrows this to a one-item tuple here, while
+  // nested routes (for example market/edit/[id]) return multiple segments.
+  const segments = useSegments() as string[];
   const { t } = useTranslation();
   // The single loading screen of the app: shown while the session is
   // checked and, the first time, while all the data is loaded.
@@ -45,6 +55,7 @@ export default function RootLayout() {
     }
 
     async function routeBySession() {
+      await applySavedLanguage();
       let auth = await getAuth();
       if (active) setLoadingProgress(0.25);
 
@@ -60,6 +71,19 @@ export default function RootLayout() {
       }
 
       if (!active) return;
+
+      // Provider accounts use the product manager and do not enter the
+      // client garden-selection flow. Keep this check here as well as in
+      // routeAfterAuth so persisted sessions behave the same as a fresh login.
+      if (auth?.token && auth.account_type === 'provider') {
+        const providerMarketRoutes =
+          segments[0] === 'market' &&
+          ['product_manager', 'add-product', 'edit'].includes(segments[1]);
+        if (!providerMarketRoutes) {
+          router.replace('/market/product_manager');
+        }
+        return;
+      }
 
       const inAuthGroup = segments[0] === 'auth';
       const onCreateField = segments[0] === 'create-field';
@@ -143,7 +167,6 @@ export default function RootLayout() {
     }
 
     void checkAuth().catch(() => undefined);
-
     return () => {
       active = false;
     };
@@ -162,7 +185,7 @@ export default function RootLayout() {
         }}
       />
       {preparing ? (
-        <View style={StyleSheet.absoluteFill}>
+        <View style={styles.loadingContainer}>
           <AgritwinLoadingScreen
             label={t('startup.loading')}
             progress={loadingProgress}

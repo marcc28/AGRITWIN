@@ -19,6 +19,14 @@ import {
   findProductInMarketPages,
   marketProductQuery,
 } from '@/services/queries';
+import { Alert, ActivityIndicator } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  addBasketItem,
+  beginBasketCountMutation,
+  deleteBasketItem,
+  getBasket,
+} from '@/services/api_basket';
 
 import CheckoutForm from '@/components/checkout-form';
 import { Colors } from '../../constants/theme';
@@ -169,6 +177,11 @@ export default function ProductScreen() {
   const { id } = useLocalSearchParams<{
     id: string | string[];
   }>();
+  const [addingToBasket, setAddingToBasket] = useState(false);
+  const [removingFromBasket, setRemovingFromBasket] = useState(false);
+  const [basketStatus, setBasketStatus] = useState<
+    'checking' | 'added' | 'not-added'
+  >('checking');
 
   const productId = Array.isArray(id) ? id[0] : id;
 
@@ -186,6 +199,39 @@ export default function ProductScreen() {
     t('market.detail.missingProductId'),
     t('market.detail.loadError'),
   );
+
+  useEffect(() => {
+    let active = true;
+
+    if (!product) {
+      setBasketStatus('checking');
+      return () => {
+        active = false;
+      };
+    }
+
+    setBasketStatus('checking');
+    getBasket()
+      .then((basket) => {
+        if (active) {
+          setBasketStatus(
+            basket.items.some(
+              (item) => String(item.product_id) === String(product.id),
+            )
+              ? 'added'
+              : 'not-added',
+          );
+        }
+      })
+      .catch((error) => {
+        console.error('Error comprovant la cistella:', error);
+        if (active) setBasketStatus('not-added');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [product?.id]);
 
   const handleBack = () => router.dismissTo('/app/market');
 
@@ -280,6 +326,57 @@ export default function ProductScreen() {
     }).format(value);
 
   const incrementDisabled = outOfStock || quantity >= maxQuantity;
+  const handleAddToBasket = async () => {
+    if (outOfStock || addingToBasket || basketStatus !== 'not-added') return;
+
+    const basketCountMutation = beginBasketCountMutation(1);
+
+    try {
+      setAddingToBasket(true);
+
+      await addBasketItem(String(product.id), quantity);
+      setBasketStatus('added');
+      basketCountMutation.commit();
+
+      Alert.alert(
+        'Producte afegit',
+        `${formatQuantity(quantity, language)} kg de ${product.product} s'han afegit a la cistella.`,
+      );
+    } catch (error) {
+      basketCountMutation.rollback();
+      Alert.alert(
+        'Error',
+        error instanceof Error
+          ? error.message
+          : 'No s’ha pogut afegir el producte a la cistella.',
+      );
+    } finally {
+      setAddingToBasket(false);
+    }
+  };
+
+  const handleRemoveFromBasket = async () => {
+    if (removingFromBasket || basketStatus !== 'added') return;
+
+    const basketCountMutation = beginBasketCountMutation(-1);
+
+    try {
+      setRemovingFromBasket(true);
+      await deleteBasketItem(String(product.id));
+      setBasketStatus('not-added');
+      basketCountMutation.commit();
+    } catch (error) {
+      basketCountMutation.rollback();
+      Alert.alert(
+        'Error',
+        error instanceof Error
+          ? error.message
+          : 'No s’ha pogut eliminar el producte de la cistella.',
+      );
+    } finally {
+      setRemovingFromBasket(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -460,6 +557,84 @@ export default function ProductScreen() {
 
             <Text style={styles.totalPrice}>{formatPrice(total)}</Text>
           </View>
+
+          {/* Afegir a la cistella */}
+          {basketStatus === 'added' ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.basketAddedNotice,
+                pressed && !removingFromBasket && styles.backButtonPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('market.detail.removeFromBasket')}
+              accessibilityState={{ busy: removingFromBasket }}
+              disabled={removingFromBasket}
+              onPress={handleRemoveFromBasket}
+            >
+              {removingFromBasket ? (
+                <ActivityIndicator
+                  size="small"
+                  color={Colors.light.successText}
+                />
+              ) : (
+                <MaterialCommunityIcons
+                  name="cart-remove"
+                  size={23}
+                  style={styles.basketAddedIcon}
+                />
+              )}
+              <Text style={styles.basketAddedText}>
+                {removingFromBasket
+                  ? t('market.detail.removingFromBasket')
+                  : t('market.detail.addedTapToRemove')}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('market.detail.addToBasket')}
+              accessibilityState={{
+                disabled:
+                  outOfStock || addingToBasket || basketStatus === 'checking',
+                busy: addingToBasket || basketStatus === 'checking',
+              }}
+              disabled={
+                outOfStock || addingToBasket || basketStatus === 'checking'
+              }
+              onPress={handleAddToBasket}
+              style={({ pressed }) => [
+                styles.basketButton,
+                (outOfStock || basketStatus === 'checking') &&
+                  styles.basketButtonDisabled,
+                pressed &&
+                  !outOfStock && {
+                    opacity: 0.88,
+                    transform: [{ scale: 0.99 }],
+                  },
+              ]}
+            >
+              <View style={styles.basketButtonIconWrap}>
+                {addingToBasket || basketStatus === 'checking' ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <MaterialCommunityIcons
+                    name="cart-plus"
+                    size={22}
+                    color="#FFFFFF"
+                  />
+                )}
+              </View>
+              <Text style={styles.basketButtonText}>
+                {addingToBasket
+                  ? t('market.detail.addingToBasket')
+                  : basketStatus === 'checking'
+                    ? t('market.detail.checkingBasket')
+                    : outOfStock
+                      ? t('market.detail.noStock')
+                      : t('market.detail.addToBasket')}
+              </Text>
+            </Pressable>
+          )}
 
           {/* Pagament Stripe */}
           <CheckoutForm
