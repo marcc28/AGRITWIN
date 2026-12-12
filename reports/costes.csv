@@ -62,6 +62,7 @@ SPRINT 3,Phone notifications,9,atnic15,0,0%,135,0,0,135,,,,,,,,
 SPRINT 3,Photo diagnosis history,10.2,atnic15,6.7,100%,153,100.5,153,52.5,,,,,,,,
 SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0%,90,0,0,90,,,,,,,,
 SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
+SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
 SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,0,0%,75,0,0,75,,,,,,,,
@@ -69,4 +70,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,231.9,,240.2,,3478.5,3603,3478.5,-124.5,10168,0.965445,1,-124.5,0,10531.92583,6928.92583,-363.92583
-SPRINT 3,TOTAL SPRINT 3,143.2,,79.6,,2148,1194,1158,954,10168,0.969849,0.539106,-36,-990,10484.103627,9290.103627,-316.103627
+SPRINT 3,TOTAL SPRINT 3,148.2,,84.6,,2223,1269,1233,954,10168,0.971631,0.554656,-36,-990,10464.875912,9195.875912,-296.875912
