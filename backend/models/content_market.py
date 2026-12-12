@@ -8,8 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class ConteMercatCreate(BaseModel):
     product: str
     tecnical_name: str | None = None
+    description: str | None = None
     price: Decimal
-    price_per_kg: Decimal | None = None
+    price_per_kg: Decimal
     left_units: int = 0
 
 
@@ -19,6 +20,7 @@ class ConteMercatRead(BaseModel):
     id: PyUUID
     product: str
     tecnical_name: str | None
+    description: str | None = None
     price: Decimal
     price_per_kg: Decimal | None
     left_units: int
@@ -37,6 +39,7 @@ class ConteMercatRead(BaseModel):
                 "id": getattr(value, "id", None),
                 "product": getattr(value, "product", None),
                 "tecnical_name": getattr(value, "tecnical_name", None),
+                "description": getattr(value, "description", None),
                 "price": getattr(value, "price", None),
                 "price_per_kg": getattr(value, "price_per_kg", None),
                 "left_units": getattr(value, "left_units", None),
@@ -59,6 +62,7 @@ class ConteMercatUpdate(BaseModel):
 
     product: str | None = Field(default=None, min_length=1, max_length=255)
     tecnical_name: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
     price: float | None = Field(default=None, gt=0)
     price_per_kg: float | None = Field(default=None, gt=0)
     left_units: int | None = Field(default=None, ge=0)

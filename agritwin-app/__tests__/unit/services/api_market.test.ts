@@ -8,10 +8,11 @@ import {
   getNewsById,
   getAnuncesCount,
   createMarketProduct,
-  deleteMarketProduct,
+  getMyMarketProduct,
   getMyMarketProducts,
   getProductManagerStatus,
   updateMarketProduct,
+  withdrawMarketProduct,
 } from '../../../src/services/api_market';
 import { Platform } from 'react-native';
 
@@ -126,7 +127,7 @@ describe('market api', () => {
         product: 'Tomata',
         tecnical_name: null,
         price: 2,
-        price_per_kg: null,
+        price_per_kg: 2,
         left_units: 1,
         is_hidden: false,
       }),
@@ -141,7 +142,7 @@ describe('market api', () => {
         product: 'Tomata',
         tecnical_name: null,
         price: 2,
-        price_per_kg: null,
+        price_per_kg: 2,
         left_units: 1,
         is_hidden: false,
         images: [{ uri: 'blob:missing-file', width: 1, height: 1 } as never],
@@ -167,7 +168,7 @@ describe('market api', () => {
       product: 'Tomata',
       tecnical_name: ' Solanum ',
       price: 2,
-      price_per_kg: null,
+      price_per_kg: 2,
       left_units: 1,
       is_hidden: false,
       images: [
@@ -215,7 +216,7 @@ describe('market api', () => {
         product: 'Tomata',
         tecnical_name: null,
         price: 2,
-        price_per_kg: null,
+        price_per_kg: 2,
         left_units: 1,
         is_hidden: false,
         images: [image],
@@ -348,7 +349,8 @@ describe('market api', () => {
 
   it.each([
     [401, 'La sessió ha caducat. Torna a iniciar sessió.'],
-    [403, 'No tens permisos per gestionar productes.'],
+    // Without a backend code the screen shows the "not allowed" text.
+    [403, 'PRODUCT_MANAGER_REQUIRED'],
     [500, 'S’ha produït un error en comunicar-se amb el servidor.'],
   ])(
     'maps manager API status %s to a useful error',
@@ -391,7 +393,7 @@ describe('market api', () => {
     );
   });
 
-  it('requires a session for manager routes and deletes a product by encoded id', async () => {
+  it('requires a session for manager routes and withdraws a product by encoded id', async () => {
     mockGetAuth.mockResolvedValueOnce(null);
     await expect(getMyMarketProducts()).rejects.toThrow(
       'Has d’iniciar sessió.',
@@ -402,10 +404,26 @@ describe('market api', () => {
       ok: true,
       json: async () => ({}),
     }) as jest.Mock;
-    await expect(deleteMarketProduct('tomato / 1')).resolves.toBeUndefined();
+    await expect(withdrawMarketProduct('tomato / 1')).resolves.toBeUndefined();
     expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/conte_mercat/tomato%20%2F%201',
       expect.objectContaining({ method: 'DELETE' }),
+      'manager-token',
+    );
+
+    // The edit form reads an own product from /mine, even when withdrawn.
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tomato / 1', is_hidden: true }),
+    }) as jest.Mock;
+    await expect(getMyMarketProduct('tomato / 1')).resolves.toEqual({
+      id: 'tomato / 1',
+      is_hidden: true,
+    });
+    expect(mockAuthenticatedFetch).toHaveBeenLastCalledWith(
+      'http://localhost:8000/api/v1/conte_mercat/mine/tomato%20%2F%201',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
       'manager-token',
     );
   });
