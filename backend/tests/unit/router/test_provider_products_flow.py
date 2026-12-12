@@ -84,13 +84,14 @@ async def create_database(engine):
                 )
             )
         await session.flush()
-        # A provider and a client-provider have their business data.
-        for user_id, tax_id in [
-            (PROVIDER, "12345678Z"),
-            (OTHER_PROVIDER, "B12345674"),
-            (CLIENT_PROVIDER, "87654321X"),
+        # A provider and a client-provider have their business data. The tax id
+        # and the business name are required (#353).
+        for user_id, tax_id, business_name in [
+            (PROVIDER, "12345678Z", "Farm"),
+            (OTHER_PROVIDER, "B12345674", "Orchard"),
+            (CLIENT_PROVIDER, "87654321X", "Both"),
         ]:
-            session.add(Provider(user_id=user_id, tax_id=tax_id))
+            session.add(Provider(user_id=user_id, tax_id=tax_id, business_name=business_name))
         await session.commit()
     return factory
 
