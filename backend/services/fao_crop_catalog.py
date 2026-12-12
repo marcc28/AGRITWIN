@@ -3,7 +3,7 @@
 import asyncio
 import time
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import httpx
 
@@ -72,9 +72,31 @@ class FaoCropCatalog:
                 return self._crops
             try:
                 async with httpx.AsyncClient(timeout=10) as client:
-                    response = await client.get(FAO_CROPS_URL)
+                    response = await client.get(FAO_CROPS_URL, params={"language": "es"})
                     response.raise_for_status()
                     crops = parse_fao_crops(response.json())
+                    try:
+                        english_response = await client.get(
+                            FAO_CROPS_URL, params={"language": "en"}
+                        )
+                        english_response.raise_for_status()
+                        english = {
+                            crop.fao_id: crop for crop in parse_fao_crops(english_response.json())
+                        }
+                        crops = [
+                            replace(
+                                crop,
+                                aliases=tuple(
+                                    sorted(set(crop.aliases) | set(english[crop.fao_id].aliases))
+                                ),
+                            )
+                            if crop.fao_id in english
+                            else crop
+                            for crop in crops
+                        ]
+                    except (httpx.HTTPError, ValueError):
+                        # Spanish names remain usable if the optional English request fails.
+                        pass
                 if not crops:
                     raise ValueError("FAO returned an empty crop list")
                 self._crops = crops

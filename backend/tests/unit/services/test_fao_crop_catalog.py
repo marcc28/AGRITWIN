@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, call
 
 import httpx
 import pytest
@@ -71,11 +71,71 @@ async def test_catalog_uses_cache_when_fao_is_temporarily_unavailable(monkeypatc
     monkeypatch.setattr("services.fao_crop_catalog.httpx.AsyncClient", lambda **_kwargs: client)
     assert (await catalog.all())[0].name == "Tomate"
     assert (await catalog.all())[0].fao_id == "0356"
-    assert client.get.await_count == 1
+    assert client.get.await_count == 2
+    client.get.assert_any_await(
+        "https://api-cropcalendar.apps.fao.org/api/v1/crops",
+        params={"language": "es"},
+    )
     catalog._expires_at = 0
     client.get.side_effect = httpx.ConnectError("offline")
     assert (await catalog.all())[0].name == "Tomate"
-    assert client.get.await_count == 2
+    assert client.get.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_catalog_keeps_spanish_names_and_searches_english_aliases(monkeypatch):
+    catalog = FaoCropCatalog()
+    spanish = Mock()
+    spanish.json.return_value = [
+        {"id": "0283", "name": "Patata"},
+        {"id": "0202", "name": "Lechuga"},
+    ]
+    english = Mock()
+    english.json.return_value = [
+        {"id": "0283", "name": "Potato"},
+        {"id": "0202", "name": "Lettuce"},
+    ]
+    client = AsyncMock()
+    client.get.side_effect = [spanish, english]
+    client.__aenter__.return_value = client
+    client.__aexit__.return_value = None
+    monkeypatch.setattr("services.fao_crop_catalog.httpx.AsyncClient", lambda **_kwargs: client)
+
+    assert [(crop.fao_id, crop.name) for crop in await catalog.search("patata")] == [
+        ("0283", "Patata")
+    ]
+    assert [(crop.fao_id, crop.name) for crop in await catalog.search("potato")] == [
+        ("0283", "Patata")
+    ]
+    assert [(crop.fao_id, crop.name) for crop in await catalog.search("lechuga")] == [
+        ("0202", "Lechuga")
+    ]
+    assert client.get.await_args_list == [
+        call(
+            "https://api-cropcalendar.apps.fao.org/api/v1/crops",
+            params={"language": "es"},
+        ),
+        call(
+            "https://api-cropcalendar.apps.fao.org/api/v1/crops",
+            params={"language": "en"},
+        ),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_catalog_still_serves_spanish_names_if_english_request_fails(monkeypatch):
+    catalog = FaoCropCatalog()
+    spanish = Mock()
+    spanish.json.return_value = [{"id": "0283", "name": "Patata"}]
+    client = AsyncMock()
+    client.get.side_effect = [spanish, httpx.ConnectError("English unavailable")]
+    client.__aenter__.return_value = client
+    client.__aexit__.return_value = None
+    monkeypatch.setattr("services.fao_crop_catalog.httpx.AsyncClient", lambda **_kwargs: client)
+
+    assert [(crop.fao_id, crop.name) for crop in await catalog.search("patata")] == [
+        ("0283", "Patata")
+    ]
 
 
 @pytest.mark.asyncio
