@@ -89,7 +89,7 @@ describe('provider routes', () => {
     [['add-device'], false],
     [['field-selection'], false],
     [['market', 'basket'], false],
-    [['product', '[id]'], false],
+    [['product', '[id]'], true],
   ])('a provider can open %j: %s', (segments, allowed) => {
     expect(isProviderRoute(segments)).toBe(allowed);
   });

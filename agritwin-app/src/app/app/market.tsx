@@ -290,8 +290,6 @@ function ProductCard({
             ? `${viewProductLabel(product.product)} · ${hiddenLabel}`
             : viewProductLabel(product.product)
         }
-        // The product page is where a client buys, so a provider stays here.
-        disabled={!canBuy}
         onPress={onPress}
         onHoverIn={(event) => {
           if (imageUrl) {

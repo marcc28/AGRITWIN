@@ -702,6 +702,7 @@
       "missingProductId": "No s’ha indicat cap producte.",
       "loading": "Carregant producte…",
       "loadingDescription": "Estem obtenint les dades del mercat.",
+      "productDescription": "Descripció",
       "back": "Tornar al mercat",
       "eyebrow": "AGRITWIN · MERCAT",
       "price": "PREU DEL PRODUCTE",

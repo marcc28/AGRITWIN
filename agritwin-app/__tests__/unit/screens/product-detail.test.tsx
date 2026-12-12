@@ -79,6 +79,12 @@ jest.mock('@expo/vector-icons', () => ({
   MaterialCommunityIcons: () => null,
 }));
 
+let mockAccountType: string | undefined = 'client';
+
+jest.mock('@/hooks/use-account-type', () => ({
+  useAccountType: () => mockAccountType,
+}));
+
 const savedProduct = {
   id: 'tomato',
   product: 'Tomata',
@@ -120,6 +126,7 @@ describe('Market product detail screen', () => {
     jest.clearAllMocks();
 
     mockProductId = 'tomato';
+    mockAccountType = 'client';
 
     setProduct();
 
@@ -270,6 +277,68 @@ describe('Market product detail screen', () => {
     render(<ProductScreen />);
 
     expect(screen.queryByText('Solanum lycopersicum')).toBeNull();
+  });
+
+  it('renders the product description when it exists', () => {
+    setProduct({
+      ...savedProduct,
+      description: 'Collida aquesta setmana',
+    } as typeof savedProduct);
+
+    render(<ProductScreen />);
+
+    expect(screen.getByText('market.detail.productDescription')).toBeTruthy();
+    expect(screen.getByText('Collida aquesta setmana')).toBeTruthy();
+  });
+
+  it('does not render a description section when it is missing', () => {
+    render(<ProductScreen />);
+
+    expect(screen.queryByText('market.detail.productDescription')).toBeNull();
+  });
+
+  it('shows a provider the full card without the order, basket or payment', () => {
+    mockAccountType = 'provider';
+    setProduct({
+      ...savedProduct,
+      description: 'Collida aquesta setmana',
+    } as typeof savedProduct);
+
+    render(<ProductScreen />);
+
+    expect(screen.getByText('Tomata')).toBeTruthy();
+    expect(screen.getByText('Collida aquesta setmana')).toBeTruthy();
+    expect(screen.queryByLabelText('market.detail.quantityInKg')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'market.detail.addToBasket' }),
+    ).toBeNull();
+    expect(screen.queryByTestId('checkout-form')).toBeNull();
+    expect(getBasket).not.toHaveBeenCalled();
+  });
+
+  it('sends a provider back to the provider market', () => {
+    mockAccountType = 'provider';
+    mockProductId = undefined;
+    mockUseCachedQuery.mockReturnValue({
+      data: undefined,
+      isError: false,
+      error: null,
+      isPlaceholderData: false,
+    });
+
+    render(<ProductScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'market.detail.back' }));
+
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/provider/market');
+  });
+
+  it('does not read the basket until the account type is known', () => {
+    mockAccountType = undefined;
+
+    render(<ProductScreen />);
+
+    expect(getBasket).not.toHaveBeenCalled();
   });
 
   it('supports an array product ID from the route', () => {
