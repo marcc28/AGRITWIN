@@ -202,7 +202,7 @@ export default function SignupScreen() {
   function changeProviderStep(target: number) {
     if (target > providerStep) {
       if (providerStep === 0 && !validateProviderAccount()) return;
-      if (providerStep === 1 && !taxId.trim()) {
+      if (providerStep === 1 && (!taxId.trim() || !businessName.trim())) {
         setErrorMessage(t('providerSignup.errors.requiredFields'));
         return;
       }
@@ -231,7 +231,7 @@ export default function SignupScreen() {
       setProviderStep(0);
       return;
     }
-    if (!taxId.trim()) {
+    if (!taxId.trim() || !businessName.trim()) {
       setErrorMessage(t('providerSignup.errors.requiredFields'));
       setProviderStep(1);
       return;
@@ -263,7 +263,7 @@ export default function SignupScreen() {
         privacy_terms_accepted: legalAccepted,
         security_terms_accepted: legalAccepted,
         tax_id: taxId.trim().toUpperCase().replace(/[\s-]/g, ''),
-        business_name: businessName.trim() || null,
+        business_name: businessName.trim(),
         description: description.trim() || null,
         phone: phone.trim(),
         address: address.trim(),

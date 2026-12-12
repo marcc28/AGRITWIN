@@ -1019,6 +1019,31 @@ describe('provider signup wizard', () => {
     });
   });
 
+  it('does not leave provider details without a business name', async () => {
+    startProviderWizard();
+
+    fillProviderAccountStep();
+    goToProviderDetails();
+
+    fireEvent.changeText(
+      screen.getByTestId('provider-tax-id-input'),
+      '12345678Z',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('provider-business-name-input'),
+      '   ',
+    );
+
+    goToProviderContact();
+
+    expect(
+      await screen.findByText('providerSignup.errors.requiredFields'),
+    ).toBeTruthy();
+    expect(screen.getByTestId('provider-business-name-input')).toBeTruthy();
+    expect(screen.queryByTestId('provider-phone-input')).toBeNull();
+    expect(mockedSignupProvider).not.toHaveBeenCalled();
+  });
+
   it('sends null for optional business fields when they are empty', async () => {
     mockedSignupProvider.mockResolvedValue({} as never);
 
@@ -1031,6 +1056,10 @@ describe('provider signup wizard', () => {
       screen.getByTestId('provider-tax-id-input'),
       '12345678Z',
     );
+    fireEvent.changeText(
+      screen.getByTestId('provider-business-name-input'),
+      'Granja Test',
+    );
 
     goToProviderContact();
     fillProviderContact();
@@ -1041,7 +1070,7 @@ describe('provider signup wizard', () => {
     await waitFor(() => {
       expect(mockedSignupProvider).toHaveBeenCalledWith(
         expect.objectContaining({
-          business_name: null,
+          business_name: 'Granja Test',
           description: null,
           city: null,
         }),

@@ -102,9 +102,9 @@ class Provider(Base):
         nullable=False,
         unique=True,
     )
-    business_name: Mapped[str | None] = mapped_column(
+    business_name: Mapped[str] = mapped_column(
         String(255),
-        nullable=True,
+        nullable=False,
     )
     description: Mapped[str | None] = mapped_column(
         Text,

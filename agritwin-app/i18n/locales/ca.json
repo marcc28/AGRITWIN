@@ -186,7 +186,7 @@
       "password": "Contrasenya *",
       "passwordConfirmation": "Confirma la contrasenya *",
       "taxId": "DNI / NIE / NIF *",
-      "businessName": "Nom de l'empresa o explotació",
+      "businessName": "Nom de l'empresa o explotació *",
       "description": "Descripció de l'activitat",
       "phone": "Telèfon *",
       "address": "Adreça *",
