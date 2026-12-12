@@ -30,7 +30,7 @@ area has two tabs and the app header.
 
 | Screen                                                    | What it shows                                                                                                                                                                                                                                                         |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Market (`/provider/market`)                               | Every product on sale, including the products of other providers. There is no buy button, no basket and the product page does not open.                                                                                                                               |
+| Market (`/provider/market`)                               | Every product on sale, including the products of other providers. There is no buy button and no basket. A product opens its full card (photo, price, stock and description) without the order, basket or payment.                                                     |
 | My products (`/provider/products`)                        | Only this provider's products, on sale or withdrawn. Create, edit, withdraw and publish again. An empty list shows an empty state with a create button. The Total, On sale and Withdrawn cards filter the list; pressing the selected card again shows every product. |
 | Product form (`/market/add-product`, `/market/edit/[id]`) | Create or edit one product. Each wrong required field shows its error under it, with a red border and a warning icon, and the page scrolls to the first one. The optional fields are marked as optional.                                                              |
 | Profile (`/profile`, from the header)                     | Name, email, password, language and log out, as for the other accounts. The garden (weather) alerts are not shown.                                                                                                                                                    |
@@ -56,7 +56,8 @@ All the texts are in Catalan, Spanish, English and Italian.
 | Description    | `description`   | No       | 2000 characters at most. An empty value is stored as empty (`NULL`). |
 
 The photos are uploaded before the product is saved, so a product is never
-stored without a photo. On edit, the current photo stays if no new photo is
+stored without a photo. If a photo upload or the save fails, the photos already
+uploaded by that request are removed from Storage. On edit, the current photo stays if no new photo is
 chosen, and the last photo cannot be removed without adding a new one.
 
 A product remembers its owner in `conte_mercat.created_by`.
@@ -129,6 +130,8 @@ The database change is in `backend/migrations/20261209_provider_products.sql`
 - `agritwin-app/__tests__/unit/provider/`: the provider market without a buy
   button, the profile without garden alerts and the screens a provider can
   open.
+- `agritwin-app/__tests__/unit/screens/product-detail.test.tsx`: the product
+  card with its description, and without the order or payment for a provider.
 - `agritwin-app/__tests__/unit/market/`: the product form (required fields
   and their errors, withdraw) and the filters of "My products".
 - `agritwin-app/__tests__/unit/services/market-cache.test.ts`: every product

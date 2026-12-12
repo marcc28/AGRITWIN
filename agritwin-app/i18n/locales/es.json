@@ -707,6 +707,7 @@
       "missingProductId": "No se especificó ningún producto.",
       "loading": "Cargando producto…",
       "loadingDescription": "Estamos obteniendo los datos del mercado.",
+      "productDescription": "Descripción",
       "back": "Volver al mercado",
       "eyebrow": "AGRITWIN · MERCADO",
       "price": "PRECIO DEL PRODUCTO",

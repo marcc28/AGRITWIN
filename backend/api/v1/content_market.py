@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -11,6 +12,8 @@ from models.content_market import ConteMercatRead
 from services.content_market_service import ConteMercatService
 from services.provider_service import ProviderService
 from services.supabase_storage_service import SupabaseService
+
+logger = logging.getLogger(__name__)
 
 LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
 LANGUAGE_RE = re.compile(LANGUAGE_PATTERN)
@@ -53,6 +56,30 @@ async def _validate_product_images(images: list[UploadFile]) -> None:
                 detail="Cada imatge no pot superar els 5 MB",
             )
         await image.seek(0)
+
+
+async def _remove_product_images(storage: SupabaseService, paths: list[str]) -> None:
+    """Remove photos that no product row points to."""
+    for path in paths:
+        try:
+            await storage.delete_product_image(path)
+        except Exception:
+            # The original error is the one the user must see.
+            logger.warning("Could not remove orphan product image %s", path, exc_info=True)
+
+
+async def _upload_product_images(
+    storage: SupabaseService, images: list[UploadFile], product_id: UUID
+) -> list[str]:
+    """Upload every photo, or none: a failed upload removes the ones already stored."""
+    paths = []
+    try:
+        for image_file in images:
+            paths.append(await storage.upload_product_image(file=image_file, product_id=product_id))
+    except Exception:
+        await _remove_product_images(storage, paths)
+        raise
+    return paths
 
 
 # Error codes the app translates into the user's language.
@@ -293,13 +320,7 @@ async def create_conte_mercat(
     product_id = uuid4()
     storage = SupabaseService()
     try:
-        image_urls = []
-        for image_file in images_to_upload:
-            path = await storage.upload_product_image(
-                file=image_file,
-                product_id=product_id,
-            )
-            image_urls.append(storage.get_product_image_url(path))
+        paths = await _upload_product_images(storage, images_to_upload, product_id)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -307,18 +328,22 @@ async def create_conte_mercat(
         ) from exc
 
     # 5. Save the product with its owner
-    return await service.create_conte_mercat(
-        id=product_id,
-        product=product,
-        tecnical_name=_optional_text(tecnical_name),
-        description=_optional_text(description),
-        price=price,
-        price_per_kg=price_per_kg,
-        left_units=left_units,
-        is_hidden=is_hidden,
-        image_urls=image_urls,
-        created_by=user.id,
-    )
+    try:
+        return await service.create_conte_mercat(
+            id=product_id,
+            product=product,
+            tecnical_name=_optional_text(tecnical_name),
+            description=_optional_text(description),
+            price=price,
+            price_per_kg=price_per_kg,
+            left_units=left_units,
+            is_hidden=is_hidden,
+            image_urls=[storage.get_product_image_url(path) for path in paths],
+            created_by=user.id,
+        )
+    except Exception:
+        await _remove_product_images(storage, paths)
+        raise
 
 
 @router.patch(
@@ -396,6 +421,8 @@ async def update_conte_mercat(
     images_to_upload = [*images, *([image] if image is not None else [])]
     await _validate_product_images(images_to_upload)
 
+    storage = None
+    new_paths: list[str] = []
     if images_to_upload or keep_image_urls is not None or remove_image:
         if keep_image_urls is not None:
             try:
@@ -437,19 +464,17 @@ async def update_conte_mercat(
 
         try:
             storage = SupabaseService()
-            for image_file in images_to_upload:
-                path = await storage.upload_product_image(
-                    file=image_file,
-                    product_id=conte_mercat_id,
-                )
-                kept_urls.append(storage.get_product_image_url(path))
+            new_paths = await _upload_product_images(storage, images_to_upload, conte_mercat_id)
         except Exception as exc:
             raise HTTPException(
                 status_code=500,
                 detail="Error en pujar les noves imatges",
             ) from exc
 
-        changes["image_urls"] = kept_urls
+        changes["image_urls"] = [
+            *kept_urls,
+            *(storage.get_product_image_url(path) for path in new_paths),
+        ]
 
     # 3. Check that something changes
     if not changes:
@@ -459,13 +484,20 @@ async def update_conte_mercat(
         )
 
     # 4. Update only if the product belongs to this owner
-    conte_mercat = await service.update_conte_mercat(
-        conte_mercat_id=conte_mercat_id,
-        user_id=user.id,
-        changes=changes,
-    )
+    try:
+        conte_mercat = await service.update_conte_mercat(
+            conte_mercat_id=conte_mercat_id,
+            user_id=user.id,
+            changes=changes,
+        )
+    except Exception:
+        if storage is not None:
+            await _remove_product_images(storage, new_paths)
+        raise
 
     if conte_mercat is None:
+        if storage is not None:
+            await _remove_product_images(storage, new_paths)
         raise HTTPException(
             status_code=404,
             detail=PRODUCT_NOT_FOUND,

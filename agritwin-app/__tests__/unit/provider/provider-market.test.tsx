@@ -142,14 +142,17 @@ describe('provider market', () => {
     expect(getBasketCount).not.toHaveBeenCalled();
   });
 
-  it('does not open the product page, where a client buys', async () => {
+  it('opens the full product card', async () => {
     await renderMarket(<ProviderMarketScreen />);
 
     fireEvent.press(
       await screen.findByLabelText('Veure el producte Tomata de la casa'),
     );
 
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/product/[id]',
+      params: { id: 'own' },
+    });
   });
 
   it('keeps the buy button and the basket in the client market', async () => {

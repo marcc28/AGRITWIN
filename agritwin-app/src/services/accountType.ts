@@ -24,6 +24,8 @@ export function isProviderRoute(segments: readonly string[]) {
   const [first, second] = segments;
   if (first === 'provider') return true;
   if (first === 'profile' || first === 'change-password') return true;
+  // The product page shows the full card; a provider sees it without buying.
+  if (first === 'product') return true;
   // The product form (create and edit) is shared with the client-provider.
   return first === 'market' && (second === 'add-product' || second === 'edit');
 }
