@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '@/constants/theme';
 
 import DeviceStatusDot from '@/components/DeviceStatusDot';
+import { PROVIDER_MARKET_ROUTE } from '@/services/accountType';
 import { clearAuth, getAuth } from '@/services/auth';
 
 import { isAuthError, type Field } from '@/services/api';
@@ -31,9 +32,17 @@ import {
 
 type AppHeaderProps = Readonly<{
   showProfile?: boolean;
+  /**
+   * A provider has no gardens: the header does not load them and the logo
+   * goes back to the market.
+   */
+  provider?: boolean;
 }>;
 
-export default function AppHeader({ showProfile = false }: AppHeaderProps) {
+export default function AppHeader({
+  showProfile = false,
+  provider = false,
+}: AppHeaderProps) {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const insets = useSafeAreaInsets();
@@ -70,6 +79,10 @@ export default function AppHeader({ showProfile = false }: AppHeaderProps) {
       }
 
       setUsername(auth?.username ?? '');
+
+      if (provider) {
+        return;
+      }
 
       if (!auth?.token) {
         setFields([]);
@@ -122,6 +135,13 @@ export default function AppHeader({ showProfile = false }: AppHeaderProps) {
       }
     }
 
+    if (provider) {
+      void loadHeader();
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const refreshTimer = setInterval(() => {
       void getAuth()
         .then((auth) => {
@@ -154,7 +174,7 @@ export default function AppHeader({ showProfile = false }: AppHeaderProps) {
       unsubscribePicker();
       setGardenPicker({ open: false });
     };
-  }, []);
+  }, [provider]);
 
   function handleTogglePicker() {
     if (!canOpen) {
@@ -212,7 +232,9 @@ export default function AppHeader({ showProfile = false }: AppHeaderProps) {
       <Pressable
         testID="header-logo"
         accessibilityRole="button"
-        onPress={() => router.push('/field-selection')}
+        onPress={() =>
+          router.push(provider ? PROVIDER_MARKET_ROUTE : '/field-selection')
+        }
         style={{ flex: 1, minWidth: 0 }}
       >
         <Text
@@ -264,7 +286,7 @@ export default function AppHeader({ showProfile = false }: AppHeaderProps) {
             {username || t('settings.profile')}
           </Text>
         </Pressable>
-      ) : gardenName ? (
+      ) : gardenName && !provider ? (
         <View>
           <Pressable
             onPress={() => void handleTogglePicker()}

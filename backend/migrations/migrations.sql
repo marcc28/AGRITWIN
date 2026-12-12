@@ -118,6 +118,7 @@ CREATE TABLE conte_mercat (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     product VARCHAR(255) NOT NULL,
     tecnical_name VARCHAR(255),
+    description TEXT,
     price NUMERIC(10, 2) NOT NULL,
     price_per_kg NUMERIC(10, 2),
     left_units INTEGER NOT NULL DEFAULT 0,

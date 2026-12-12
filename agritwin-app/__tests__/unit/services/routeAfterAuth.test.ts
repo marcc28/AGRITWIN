@@ -27,7 +27,7 @@ describe('routeAfterAuth', () => {
     mockedGetAuth.mockResolvedValue(null);
   });
 
-  it('routes provider accounts directly to product management', async () => {
+  it('routes provider accounts to the provider market', async () => {
     mockedGetAuth.mockResolvedValue({
       token: 'provider-token',
       refreshToken: null,
@@ -37,7 +37,7 @@ describe('routeAfterAuth', () => {
 
     await routeAfterAuth();
 
-    expect(router.replace).toHaveBeenCalledWith('/market/product_manager');
+    expect(router.replace).toHaveBeenCalledWith('/provider/market');
     expect(mockedGetFields).not.toHaveBeenCalled();
   });
 

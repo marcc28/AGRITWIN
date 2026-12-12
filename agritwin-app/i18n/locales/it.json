@@ -23,7 +23,8 @@
     "profile": "Profilo",
     "calendar": "Calendario",
     "diagnosis": "Diagnosi",
-    "Crops": "Colture"
+    "Crops": "Colture",
+    "myProducts": "I miei prodotti"
   },
   "tasks": {
     "title": "Attività",
@@ -754,7 +755,15 @@
         "units": "Unità disponibili",
         "imageUrl": "URL immagine",
         "hidden": "Prodotto nascosto",
-        "hiddenDescription": "Il prodotto non verrà mostrato nel mercato finché sarà nascosto."
+        "hiddenDescription": "Il prodotto non verrà mostrato nel mercato finché sarà nascosto.",
+        "description": "Descrizione",
+        "optional": "facoltativo",
+        "photos": "Foto del prodotto",
+        "addPhotos": "Aggiungi foto",
+        "dropPhotos": "Oppure trascina qui le foto",
+        "dropPhotosHere": "Rilascia qui le foto",
+        "removePhoto": "Rimuovi la foto {{number}}",
+        "removeNewPhoto": "Rimuovi la nuova foto {{number}}"
       },
       "errors": {
         "nameRequired": "Inserisci il nome del prodotto.",
@@ -762,8 +771,13 @@
         "invalidPricePerKg": "Inserisci un prezzo al kg valido.",
         "invalidUnits": "Inserisci un numero intero di unità disponibili.",
         "invalidImageUrl": "Inserisci un URL immagine valido.",
-        "saveFailed": "Impossibile creare il prodotto. Riprova."
-      }
+        "saveFailed": "Impossibile creare il prodotto. Riprova.",
+        "photoRequired": "Aggiungi almeno una foto del prodotto.",
+        "validationTitle": "Controlla il modulo"
+      },
+      "photoPermissionTitle": "Permesso necessario",
+      "photoPermissionMessage": "Consenti l’accesso alla galleria per scegliere una foto.",
+      "galleryError": "Non è stato possibile aprire la galleria delle foto."
     },
     "productManager": {
       "navigation": {
@@ -825,7 +839,35 @@
       "deleteSuccessTitle": "Prodotto eliminato",
       "deleteSuccessMessage": "\"{{product}}\" è stato eliminato.",
       "deleteFailedTitle": "Impossibile eliminare il prodotto",
-      "deleteFailedMessage": "Riprova."
+      "deleteFailedMessage": "Riprova.",
+      "onSale": "In vendita",
+      "withdrawn": "Ritirato",
+      "withdraw": "Ritira",
+      "withdrawProduct": "Ritira il prodotto",
+      "confirmWithdraw": "Vuoi ritirare «{{product}}» dal mercato? Non comparirà più nel mercato, ma resterà nella tua lista e potrai pubblicarlo di nuovo.",
+      "withdrawSuccess": "«{{product}}» è stato ritirato dal mercato.",
+      "myProductsTitle": "I miei prodotti",
+      "myProductsDescription": "Crea, modifica e ritira i tuoi prodotti dal mercato.",
+      "errors": {
+        "notFound": "Questo prodotto non esiste.",
+        "notOwned": "Questo prodotto appartiene a un altro fornitore. Puoi modificare solo i tuoi prodotti.",
+        "notAllowed": "Solo un fornitore può gestire i prodotti."
+      },
+      "showFilter": "Mostra: {{filter}}",
+      "emptyOnSale": "Non hai prodotti in vendita.",
+      "emptyWithdrawn": "Non hai prodotti ritirati.",
+      "showAll": "Mostra tutti"
+    },
+    "editProduct": {
+      "title": "Modifica prodotto",
+      "subtitle": "Modifica le informazioni del tuo prodotto.",
+      "save": "Salva modifiche",
+      "loading": "Caricamento del prodotto…",
+      "savedTitle": "Modifiche salvate",
+      "savedMessage": "Il prodotto è stato aggiornato.",
+      "missingId": "Nessun prodotto indicato.",
+      "loadFailed": "Non è stato possibile caricare il prodotto.",
+      "saveFailed": "Non è stato possibile salvare le modifiche."
     }
   },
   "weather": {
