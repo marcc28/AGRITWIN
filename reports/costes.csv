@@ -55,7 +55,7 @@ SPRINT 3,Crop zones on the field,6,marcc28,6,100%,90,90,90,0,,,,,,,,
 SPRINT 3,Dashboard,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 3,Final documentation,6,flaviaserret04 & Tigre44 & ainhoaaf & marcc28 & atnic15,0,0%,90,0,0,90,,,,,,,,
 SPRINT 3,Garden tasks in the user's language,6,ainhoaaf,4.5,100%,90,67.5,90,22.5,,,,,,,,
-SPRINT 3,"Loading, language and back navigation",8,atnic15,7.4,0%,120,111,0,9,,,,,,,,
+SPRINT 3,"Loading, language and back navigation",8,atnic15,7.4,100%,120,111,120,9,,,,,,,,
 SPRINT 3,Market basket and admin panel,10,flaviaserret04,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,One promotion on a provider's product,0,atnic15,0,0%,0,0,0,0,,,,,,,,
 SPRINT 3,Phone notifications,9,atnic15,0,0%,135,0,0,135,,,,,,,,
@@ -69,4 +69,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,231.9,,240.2,,3478.5,3603,3478.5,-124.5,10168,0.965445,1,-124.5,0,10531.92583,6928.92583,-363.92583
-SPRINT 3,TOTAL SPRINT 3,143.2,,79.6,,2148,1194,1158,954,10168,0.969849,0.539106,-36,-990,10484.103627,9290.103627,-316.103627
+SPRINT 3,TOTAL SPRINT 3,143.2,,79.6,,2148,1194,1278,954,10168,1.070352,0.594972,84,-870,9499.680751,8305.680751,668.319249
