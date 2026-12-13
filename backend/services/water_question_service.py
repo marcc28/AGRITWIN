@@ -1,0 +1,553 @@
+"""Answer a what-if water question about a garden.
+
+1. Gemini reads the question and returns the arguments of the water simulation as JSON
+   (intent, days, amount, interval). The arguments are validated by the same model as
+   the simulation route. If Gemini fails, a keyword reading of the question is used.
+2. The backend runs the FAO-56 simulation. For the rain question it runs twice, with
+   and without the forecast rain, and compares the irrigation needed.
+3. Gemini explains the result in the user's language from the calculated numbers only.
+   Every number in its text must be one of those numbers: otherwise, or if Gemini
+   fails, the backend writes the explanation from a fixed template with the same
+   numbers. The model never decides a moisture value.
+"""
+
+import asyncio
+import json
+import logging
+import os
+import re
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from google import genai
+
+from models.water_question import RainComparison, WaterQuestionRequest, WaterQuestionResponse
+from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
+from prompts.water_question_prompt import INTENTS, build_explain_prompt, build_interpret_prompt
+from services.water_forecast_service import MAX_SIMULATION_DAYS
+from services.water_simulation_service import WaterSimulationService
+
+logger = logging.getLogger(__name__)
+
+GEMINI_TIMEOUT_SECONDS = 30
+MAX_EXPLANATION_CHARS = 1200
+# A number in the explanation may differ from a calculated one by this much (rounding).
+NUMBER_TOLERANCE = 0.051
+# Beyond this many days the forecast is less reliable.
+RELIABLE_FORECAST_DAYS = 7
+
+DEFAULT_DAYS = {
+    "water_need": 7,
+    "no_irrigation": 10,
+    "rain_vs_irrigation": 7,
+    "fixed_irrigation": 7,
+}
+DEFAULT_FIXED_AMOUNT_MM = 10.0
+DEFAULT_FIXED_EVERY_DAYS = 2
+
+AskModel = Callable[[str], Awaitable[str]]
+
+
+@dataclass(frozen=True)
+class Interpretation:
+    intent: str
+    days: int | None = None
+    amount_mm: float | None = None
+    every_days: int | None = None
+
+
+async def ask_gemini(prompt: str) -> str:
+    """One Gemini call with the model and key used by the other AI features."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    model = os.getenv("MODEL_USE_IN_RECOMENDATION", "").strip()
+    if not api_key or not model:
+        raise RuntimeError("Gemini is not configured")
+    client = genai.Client(api_key=api_key)
+    response = await asyncio.wait_for(
+        client.aio.interactions.create(
+            model=model,
+            input=prompt,
+            generation_config={"temperature": 0.1, "max_output_tokens": 800},
+        ),
+        timeout=GEMINI_TIMEOUT_SECONDS,
+    )
+    text = response.output_text
+    if not text:
+        raise RuntimeError("Gemini returned an empty response")
+    return text
+
+
+# 1. Reading the question -------------------------------------------------------------
+
+
+def json_object(raw: str) -> dict:
+    """The JSON object in the model answer, even inside a code fence or a sentence."""
+    text = raw.strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("No JSON object in the answer")
+    # Text between the first "{" and the last "}" can only be an object or invalid.
+    return json.loads(text[start : end + 1])
+
+
+def _positive_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if value > 0 else None
+
+
+def parse_interpretation(raw: str) -> Interpretation:
+    data = json_object(raw)
+    intent = data.get("intent")
+    if intent not in INTENTS:
+        raise ValueError(f"Unknown intent: {intent!r}")
+    days = _positive_number(data.get("days"))
+    every = _positive_number(data.get("every_days"))
+    return Interpretation(
+        intent=intent,
+        days=int(round(days)) if days else None,
+        amount_mm=_positive_number(data.get("amount_mm")),
+        every_days=int(round(every)) if every else None,
+    )
+
+
+_NO_IRRIGATION = re.compile(
+    r"(without|no|not|don't|dont|sin|sense|senza|non)\s+(\w+\s+)?(irrig|water|reg|rieg|innaff|annaff|bagn)",
+    re.IGNORECASE,
+)
+_RAIN = re.compile(r"\b(rain|lluvia|lloviendo|llueve|pluja|plou|pioggia|piove)", re.IGNORECASE)
+_WATER = re.compile(
+    r"(water|irrig|agua|regar|riego|aigua|reg|acqua|innaff|humedad|humitat|umidit|moisture)",
+    re.IGNORECASE,
+)
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def guess_interpretation(question: str) -> Interpretation:
+    """Keyword reading of the question, used when Gemini is not available."""
+    numbers = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", question)]
+    days = int(numbers[0]) if numbers and 1 <= numbers[0] <= MAX_SIMULATION_DAYS else None
+    if _NO_IRRIGATION.search(question):
+        return Interpretation("no_irrigation", days=days)
+    if _RAIN.search(question):
+        return Interpretation("rain_vs_irrigation", days=days)
+    if _WATER.search(question):
+        return Interpretation("water_need", days=days)
+    return Interpretation("unsupported")
+
+
+def scenario_for(interpretation: Interpretation) -> WaterSimulationRequest:
+    intent = interpretation.intent
+    days = interpretation.days or DEFAULT_DAYS[intent]
+    days = max(1, min(days, MAX_SIMULATION_DAYS))
+    if intent == "no_irrigation":
+        return WaterSimulationRequest(days=days, irrigation="none")
+    if intent == "fixed_irrigation":
+        amount = min(interpretation.amount_mm or DEFAULT_FIXED_AMOUNT_MM, 100.0)
+        every = interpretation.every_days or DEFAULT_FIXED_EVERY_DAYS
+        every = max(1, min(every, MAX_SIMULATION_DAYS))
+        return WaterSimulationRequest(
+            days=days, irrigation="fixed", amount_mm=amount, every_days=every
+        )
+    return WaterSimulationRequest(days=days, irrigation="auto")
+
+
+# 2. Facts for the explanation ---------------------------------------------------------
+
+
+def _sum(values: Iterable[float | None]) -> float | None:
+    values = list(values)
+    if any(value is None for value in values):
+        return None
+    return round(sum(values), 1)
+
+
+def rain_comparison(
+    with_rain: WaterSimulationResponse, without_rain: WaterSimulationResponse
+) -> RainComparison:
+    with_mm = round(sum(zone.total_irrigation_mm for zone in with_rain.zones), 1)
+    without_mm = round(sum(zone.total_irrigation_mm for zone in without_rain.zones), 1)
+    with_l = _sum(zone.total_irrigation_liters for zone in with_rain.zones)
+    without_l = _sum(zone.total_irrigation_liters for zone in without_rain.zones)
+    saved = round(without_l - with_l, 1) if with_l is not None and without_l is not None else None
+    return RainComparison(
+        irrigation_with_rain_mm=with_mm,
+        irrigation_without_rain_mm=without_mm,
+        irrigation_with_rain_liters=with_l,
+        irrigation_without_rain_liters=without_l,
+        saved_liters=saved,
+        rain_replaces_irrigation=with_mm == 0 and without_mm > 0,
+    )
+
+
+def build_facts(
+    question: str,
+    intent: str,
+    simulation: WaterSimulationResponse,
+    comparison: RainComparison | None,
+) -> dict:
+    scenario = simulation.scenario
+    first_days = simulation.zones[0].days if simulation.zones else []
+    facts: dict[str, Any] = {
+        "question": question,
+        "intent": intent,
+        "forecast_days": len(first_days),
+        "first_day": first_days[0].date if first_days else None,
+        "last_day": first_days[-1].date if first_days else None,
+        "simulated_data": simulation.simulated_data,
+        "irrigation_plan": scenario.irrigation,
+        "forecast_rain_mm": round(sum(day.rain_mm for day in first_days), 1),
+        "zones": [
+            {
+                "zone": zone.zone_name,
+                "crop": zone.crop_name,
+                "start_soil_moisture_percent": zone.initial_soil_moisture_percent,
+                "end_soil_moisture_percent": zone.final_soil_moisture_percent,
+                "lowest_soil_moisture_percent": min(
+                    (day.soil_moisture_percent for day in zone.days),
+                    default=zone.final_soil_moisture_percent,
+                ),
+                "water_stress_days": zone.stress_days,
+                "first_water_stress_date": zone.first_stress_date,
+                "irrigation_mm": zone.total_irrigation_mm,
+                "irrigation_liters": zone.total_irrigation_liters,
+            }
+            for zone in simulation.zones
+        ],
+    }
+    if scenario.irrigation == "fixed":
+        facts["irrigation_amount_mm"] = scenario.amount_mm
+        facts["irrigation_every_days"] = scenario.every_days
+    if comparison is not None:
+        facts["rain_comparison"] = comparison.model_dump()
+    return facts
+
+
+# 3. Number check ----------------------------------------------------------------------
+
+
+def _collect_numbers(value: Any, numbers: set[float]) -> None:
+    if isinstance(value, bool) or value is None:
+        return
+    if isinstance(value, int | float):
+        numbers.update({float(value), float(round(value)), round(float(value), 1)})
+    elif isinstance(value, date):
+        numbers.update({float(value.year), float(value.month), float(value.day)})
+    elif isinstance(value, str):
+        try:
+            _collect_numbers(date.fromisoformat(value), numbers)
+        except ValueError:
+            for token in _NUMBER.findall(value):
+                for number in _token_values(token):
+                    numbers.add(number)
+    elif isinstance(value, dict):
+        for item in value.values():
+            _collect_numbers(item, numbers)
+    elif isinstance(value, list | tuple):
+        for item in value:
+            _collect_numbers(item, numbers)
+
+
+def allowed_numbers(facts: dict) -> set[float]:
+    numbers: set[float] = set()
+    _collect_numbers(facts, numbers)
+    return numbers
+
+
+def _token_values(token: str) -> set[float]:
+    """Possible values of a written number: 12,5 / 12.5 / 1.234,5 / 1,234.5."""
+    values = set()
+    separators = re.findall(r"[.,]", token)
+    digits = re.sub(r"[.,]", "", token)
+    values.add(float(digits))  # every separator is a thousands separator
+    if len(separators) == 1:
+        values.add(float(token.replace(",", ".")))
+    elif separators:
+        last = max(token.rfind("."), token.rfind(","))
+        whole = re.sub(r"[.,]", "", token[:last])
+        values.add(float(f"{whole}.{token[last + 1 :]}"))
+    return values
+
+
+def uses_only_known_numbers(text: str, facts: dict) -> bool:
+    allowed = allowed_numbers(facts)
+    for token in _NUMBER.findall(text):
+        candidates = _token_values(token)
+        if not any(abs(c - a) <= NUMBER_TOLERANCE for c in candidates for a in allowed):
+            return False
+    return True
+
+
+# 4. Template explanation --------------------------------------------------------------
+
+TEXTS: dict[str, dict[str, str]] = {
+    "en": {
+        "need": "{zone} ({crop}): in the next {days} days it needs {mm} mm of water{liters}.",
+        "need_none": "{zone} ({crop}): in the next {days} days it does not need irrigation.",
+        "liters": " ({liters} litres)",
+        "dry": "{zone} ({crop}): without irrigation the soil moisture goes from {start}% to "
+        "{end}% in {days} days",
+        "stress": "; the plant is short of water from {date}.",
+        "no_stress": "; the plant is not short of water.",
+        "fixed": "{zone} ({crop}): with {amount} mm every {every} days the soil moisture "
+        "ends at {end}%",
+        "rain": "With the forecast rain the garden needs {with_} of irrigation, without "
+        "rain {without}.",
+        "rain_replaces": " The forecast rain replaces the irrigation.",
+        "rain_saves": " The rain saves {saved}.",
+        "mm": "{value} mm",
+        "litres": "{value} litres",
+        "simulated": "The starting moisture comes from simulated data.",
+        "horizon": "The last days of the forecast are less reliable.",
+        "no_location": "This garden has no location, so its forecast cannot be read.",
+        "no_crop_zone": "This garden has no planted crop to simulate.",
+        "no_soil_reading": "This garden has no soil reading from the last 72 hours, so it "
+        "cannot be simulated.",
+        "unsupported": "I can answer questions about the water of this garden: how much "
+        "water it needs, what happens without irrigation, or whether the rain replaces "
+        "irrigation.",
+    },
+    "es": {
+        "need": "{zone} ({crop}): en los próximos {days} días necesita {mm} mm de agua{liters}.",
+        "need_none": "{zone} ({crop}): en los próximos {days} días no necesita riego.",
+        "liters": " ({liters} litros)",
+        "dry": "{zone} ({crop}): sin regar, la humedad del suelo pasa del {start}% al {end}% "
+        "en {days} días",
+        "stress": "; la planta sufre falta de agua desde el {date}.",
+        "no_stress": "; la planta no sufre falta de agua.",
+        "fixed": "{zone} ({crop}): con {amount} mm cada {every} días la humedad del suelo "
+        "termina en el {end}%",
+        "rain": "Con la lluvia prevista el huerto necesita {with_} de riego; sin lluvia, "
+        "{without}.",
+        "rain_replaces": " La lluvia prevista sustituye el riego.",
+        "rain_saves": " La lluvia ahorra {saved}.",
+        "mm": "{value} mm",
+        "litres": "{value} litros",
+        "simulated": "La humedad inicial viene de datos simulados.",
+        "horizon": "Los últimos días de la previsión son menos fiables.",
+        "no_location": "Este huerto no tiene ubicación, así que no se puede leer su previsión.",
+        "no_crop_zone": "Este huerto no tiene ningún cultivo plantado que simular.",
+        "no_soil_reading": "Este huerto no tiene lecturas del suelo de las últimas 72 horas, "
+        "así que no se puede simular.",
+        "unsupported": "Puedo responder preguntas sobre el agua de este huerto: cuánta agua "
+        "necesita, qué pasa si no se riega o si la lluvia sustituye el riego.",
+    },
+    "ca": {
+        "need": "{zone} ({crop}): en els propers {days} dies necessita {mm} mm d'aigua{liters}.",
+        "need_none": "{zone} ({crop}): en els propers {days} dies no necessita reg.",
+        "liters": " ({liters} litres)",
+        "dry": "{zone} ({crop}): sense regar, la humitat del sòl passa del {start}% al {end}% "
+        "en {days} dies",
+        "stress": "; la planta pateix manca d'aigua des del {date}.",
+        "no_stress": "; la planta no pateix manca d'aigua.",
+        "fixed": "{zone} ({crop}): amb {amount} mm cada {every} dies la humitat del sòl "
+        "acaba al {end}%",
+        "rain": "Amb la pluja prevista l'hort necessita {with_} de reg; sense pluja, {without}.",
+        "rain_replaces": " La pluja prevista substitueix el reg.",
+        "rain_saves": " La pluja estalvia {saved}.",
+        "mm": "{value} mm",
+        "litres": "{value} litres",
+        "simulated": "La humitat inicial ve de dades simulades.",
+        "horizon": "Els últims dies de la previsió són menys fiables.",
+        "no_location": "Aquest hort no té ubicació, així que no se'n pot llegir la previsió.",
+        "no_crop_zone": "Aquest hort no té cap cultiu plantat per simular.",
+        "no_soil_reading": "Aquest hort no té lectures del sòl de les últimes 72 hores, així "
+        "que no es pot simular.",
+        "unsupported": "Puc respondre preguntes sobre l'aigua d'aquest hort: quanta aigua "
+        "necessita, què passa si no es rega o si la pluja substitueix el reg.",
+    },
+    "it": {
+        "need": "{zone} ({crop}): nei prossimi {days} giorni servono {mm} mm di acqua{liters}.",
+        "need_none": "{zone} ({crop}): nei prossimi {days} giorni non serve irrigare.",
+        "liters": " ({liters} litri)",
+        "dry": "{zone} ({crop}): senza irrigare l'umidità del suolo passa dal {start}% al "
+        "{end}% in {days} giorni",
+        "stress": "; la pianta va in stress idrico dal {date}.",
+        "no_stress": "; la pianta non va in stress idrico.",
+        "fixed": "{zone} ({crop}): con {amount} mm ogni {every} giorni l'umidità del suolo "
+        "finisce al {end}%",
+        "rain": "Con la pioggia prevista l'orto ha bisogno di {with_} di irrigazione; senza "
+        "pioggia, {without}.",
+        "rain_replaces": " La pioggia prevista sostituisce l'irrigazione.",
+        "rain_saves": " La pioggia fa risparmiare {saved}.",
+        "mm": "{value} mm",
+        "litres": "{value} litri",
+        "simulated": "L'umidità di partenza viene da dati simulati.",
+        "horizon": "Gli ultimi giorni della previsione sono meno affidabili.",
+        "no_location": "Questo orto non ha una posizione, quindi non si può leggere la previsione.",
+        "no_crop_zone": "Questo orto non ha nessuna coltura piantata da simulare.",
+        "no_soil_reading": "Questo orto non ha letture del suolo nelle ultime 72 ore, quindi "
+        "non si può simulare.",
+        "unsupported": "Posso rispondere a domande sull'acqua di questo orto: quanta acqua "
+        "serve, cosa succede se non si irriga o se la pioggia sostituisce l'irrigazione.",
+    },
+}
+
+
+def number(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{value:.1f}"
+
+
+def _amount(texts: dict[str, str], liters: float | None, mm: float) -> str:
+    if liters is not None:
+        return texts["litres"].format(value=number(liters))
+    return texts["mm"].format(value=number(mm))
+
+
+def _zone_sentence(texts: dict[str, str], intent: str, zone, days: int, scenario) -> str:
+    names = {"zone": zone.zone_name, "crop": zone.crop_name, "days": days}
+    if intent == "no_irrigation" or intent == "fixed_irrigation":
+        if intent == "no_irrigation":
+            start = texts["dry"].format(
+                start=number(zone.initial_soil_moisture_percent),
+                end=number(zone.final_soil_moisture_percent),
+                **names,
+            )
+        else:
+            start = texts["fixed"].format(
+                amount=number(scenario.amount_mm),
+                every=scenario.every_days,
+                end=number(zone.final_soil_moisture_percent),
+                **names,
+            )
+        if zone.first_stress_date:
+            return start + texts["stress"].format(date=zone.first_stress_date.isoformat())
+        return start + texts["no_stress"]
+    if zone.total_irrigation_mm <= 0:
+        return texts["need_none"].format(**names)
+    liters = (
+        texts["liters"].format(liters=number(zone.total_irrigation_liters))
+        if zone.total_irrigation_liters is not None
+        else ""
+    )
+    return texts["need"].format(mm=number(zone.total_irrigation_mm), liters=liters, **names)
+
+
+def template_explanation(
+    intent: str,
+    language: str,
+    simulation: WaterSimulationResponse | None,
+    comparison: RainComparison | None = None,
+) -> str:
+    texts = TEXTS.get(language, TEXTS["en"])
+    if intent == "unsupported" or simulation is None:
+        return texts["unsupported"]
+    if simulation.status != "ok":
+        return texts[simulation.status]
+
+    days = len(simulation.zones[0].days) if simulation.zones else simulation.scenario.days
+    sentences: list[str] = []
+    if comparison is not None:
+        sentence = texts["rain"].format(
+            with_=_amount(
+                texts, comparison.irrigation_with_rain_liters, comparison.irrigation_with_rain_mm
+            ),
+            without=_amount(
+                texts,
+                comparison.irrigation_without_rain_liters,
+                comparison.irrigation_without_rain_mm,
+            ),
+        )
+        if comparison.rain_replaces_irrigation:
+            sentence += texts["rain_replaces"]
+        elif comparison.saved_liters:
+            sentence += texts["rain_saves"].format(
+                saved=texts["litres"].format(value=number(comparison.saved_liters))
+            )
+        sentences.append(sentence)
+    else:
+        sentences.extend(
+            _zone_sentence(texts, intent, zone, days, simulation.scenario)
+            for zone in simulation.zones
+        )
+    if simulation.simulated_data:
+        sentences.append(texts["simulated"])
+    if days > RELIABLE_FORECAST_DAYS:
+        sentences.append(texts["horizon"])
+    return " ".join(sentences)
+
+
+# 5. The service -----------------------------------------------------------------------
+
+
+class WaterQuestionService:
+    def __init__(self, simulation: WaterSimulationService, ask: AskModel = ask_gemini):
+        self._simulation = simulation
+        self._ask = ask
+
+    async def _interpret(self, question: str) -> Interpretation:
+        try:
+            raw = await self._ask(build_interpret_prompt(question, MAX_SIMULATION_DAYS))
+            return parse_interpretation(raw)
+        except Exception:
+            logger.warning("Gemini could not read the water question; using keywords")
+            return guess_interpretation(question)
+
+    async def _explain(self, facts: dict, language: str) -> str | None:
+        """Gemini's explanation, or None if it fails or writes an unknown number."""
+        try:
+            text = (await self._ask(build_explain_prompt(facts, language))).strip()
+        except Exception:
+            logger.warning("Gemini could not explain the water simulation")
+            return None
+        if not text or len(text) > MAX_EXPLANATION_CHARS:
+            return None
+        if not uses_only_known_numbers(text, facts):
+            logger.warning("Gemini wrote a number that is not in the simulation; not used")
+            return None
+        return text
+
+    async def answer(
+        self, user_id: UUID, field_id: int, request: WaterQuestionRequest
+    ) -> WaterQuestionResponse:
+        interpretation = await self._interpret(request.question)
+
+        def response(**values) -> WaterQuestionResponse:
+            return WaterQuestionResponse(
+                question=request.question,
+                language=request.lang,
+                intent=interpretation.intent,
+                **values,
+            )
+
+        if interpretation.intent == "unsupported":
+            # Still checks that the garden is the user's own.
+            await self._simulation.ensure_field_of_user(user_id, field_id)
+            return response(
+                explanation_source="template",
+                explanation=template_explanation("unsupported", request.lang, None),
+            )
+
+        scenario = scenario_for(interpretation)
+        simulation = await self._simulation.simulate(user_id, field_id, scenario)
+
+        comparison = None
+        if interpretation.intent == "rain_vs_irrigation" and simulation.status == "ok":
+            dry = await self._simulation.simulate(
+                user_id, field_id, scenario.model_copy(update={"ignore_rain": True})
+            )
+            if dry.status == "ok":
+                comparison = rain_comparison(simulation, dry)
+
+        explanation, source = None, "template"
+        if simulation.status == "ok":
+            facts = build_facts(request.question, interpretation.intent, simulation, comparison)
+            explanation = await self._explain(facts, request.lang)
+            source = "gemini" if explanation else "template"
+        if explanation is None:
+            explanation = template_explanation(
+                interpretation.intent, request.lang, simulation, comparison
+            )
+        return response(
+            explanation_source=source,
+            explanation=explanation,
+            scenario=scenario,
+            simulation=simulation,
+            rain_comparison=comparison,
+        )
