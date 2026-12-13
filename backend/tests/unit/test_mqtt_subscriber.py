@@ -296,3 +296,11 @@ def test_simulator_run_simulation_and_data_generation(monkeypatch):
     published_payload = json.loads(published_args[1])
     assert "device_id" in published_payload
     assert "sensors" in published_payload
+
+
+def test_the_device_monitor_notifies_the_phone_when_a_board_stops(monkeypatch):
+    _, mock_monitor_cls = _mock_client_and_monitor(monkeypatch)
+
+    mqtt_subscriber.MqttBackgroundService().start()
+
+    mock_monitor_cls.assert_called_once_with(on_stopped=mqtt_subscriber.notify_board_stopped)
