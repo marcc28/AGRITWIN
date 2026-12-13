@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "322506135666",
+    "project_id": "agritwin-dad3f",
+    "storage_bucket": "agritwin-dad3f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:322506135666:android:4f75faa18fda6a895f4aeb",
+        "android_client_info": {
+          "package_name": "com.AgriTwin.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5KymUScvskNQ6e2PlI64M_gY6Fc3NfSw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
