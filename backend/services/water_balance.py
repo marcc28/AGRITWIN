@@ -64,9 +64,14 @@ class IrrigationPlan:
 
 @dataclass(frozen=True)
 class DayWeather:
+    """One forecast day. Only ET0 and rain enter the balance; the rest is context."""
+
     day: date
     et0_mm: float
     rain_mm: float
+    rain_probability_percent: float | None = None
+    temperature_max_c: float | None = None
+    temperature_min_c: float | None = None
 
 
 @dataclass(frozen=True)
