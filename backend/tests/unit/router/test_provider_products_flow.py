@@ -13,6 +13,7 @@ os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SECRET_KEY", "test-secret-key")
 
 import asyncio
+from datetime import date
 
 import pytest
 from fastapi import FastAPI
@@ -23,8 +24,9 @@ from sqlalchemy.pool import StaticPool
 
 from api.v1 import auth, content_market
 from db.schema import Base, ConteMercat, Provider, User
+from services import task_service
 
-# Full flow of a provider's products (#358, #359, #361):
+# Full flow of a provider's products (#358, #359, #361, #368):
 # route -> service -> database, with a real login token.
 # The database is an in-memory SQLite, like in test_weather_flow.py.
 
@@ -349,3 +351,222 @@ def test_an_edit_cannot_remove_the_last_photo(flow):
     assert response.status_code == 422
     assert response.json() == {"detail": "PRODUCT_PHOTO_REQUIRED"}
     assert stored_product(sessions, created["id"]).image_urls == created["image_urls"]
+
+
+# One promotion per product (#368): the owner saves, changes and removes it,
+# and the market shows the offer only inside its dates.
+
+TODAY = date(2026, 12, 14)
+
+
+def promotion(promotion_type="percent_20", starts_on="2026-12-10", ends_on="2026-12-20"):
+    return {"type": promotion_type, "starts_on": starts_on, "ends_on": ends_on}
+
+
+def promotion_url(product_id):
+    return f"{MARKET}/mine/{product_id}/promotion"
+
+
+@pytest.fixture
+def today(monkeypatch):
+    # The offer applies on the Madrid date; the tests fix it.
+    monkeypatch.setattr(task_service, "madrid_today", lambda: TODAY)
+    return TODAY
+
+
+@pytest.mark.parametrize(
+    "promotion_type", ["two_for_one", "three_for_one", "percent_20", "percent_50"]
+)
+def test_the_owner_saves_a_promotion_of_each_type(flow, today, promotion_type):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+
+    response = client.post(
+        promotion_url(product_id), json=promotion(promotion_type), headers=login("farm")
+    )
+
+    assert response.status_code == 201
+    assert response.json()["promotion"]["type"] == promotion_type
+    assert response.json()["promotion"]["starts_on"] == "2026-12-10"
+    assert response.json()["promotion"]["ends_on"] == "2026-12-20"
+    own = client.get(f"{MARKET}/mine/{product_id}", headers=login("farm")).json()
+    assert own["promotion"]["type"] == promotion_type
+
+
+def test_a_second_promotion_on_the_same_product_is_rejected(flow, today):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    farm = login("farm")
+    client.post(promotion_url(product_id), json=promotion(), headers=farm)
+
+    response = client.post(promotion_url(product_id), json=promotion("two_for_one"), headers=farm)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "PROMOTION_ALREADY_EXISTS"}
+    own = client.get(f"{MARKET}/mine/{product_id}", headers=farm).json()
+    assert own["promotion"]["type"] == "percent_20"
+
+
+def test_the_owner_changes_the_promotion_they_have(flow, today):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    farm = login("farm")
+    client.post(promotion_url(product_id), json=promotion(), headers=farm)
+
+    response = client.put(
+        promotion_url(product_id),
+        json=promotion("three_for_one", "2026-12-14", "2026-12-14"),
+        headers=farm,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["promotion"]["type"] == "three_for_one"
+    assert response.json()["promotion"]["is_active"] is True
+
+
+def test_a_promotion_cannot_be_changed_or_removed_when_there_is_none(flow, today):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    farm = login("farm")
+
+    changed = client.put(promotion_url(product_id), json=promotion(), headers=farm)
+    removed = client.delete(promotion_url(product_id), headers=farm)
+
+    assert changed.status_code == 404
+    assert changed.json() == {"detail": "PROMOTION_NOT_FOUND"}
+    assert removed.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        promotion("percent_30"),
+        {"type": "percent_20", "starts_on": "2026-12-10"},
+        {**promotion(), "price": "1.00"},
+    ],
+)
+def test_an_invalid_promotion_is_rejected_and_not_stored(flow, today, body):
+    client, sessions = flow
+    product_id = create(client).json()["id"]
+
+    response = client.post(promotion_url(product_id), json=body, headers=login("farm"))
+
+    assert response.status_code == 422
+    assert stored_product(sessions, product_id).promotion is None
+
+
+def test_an_end_date_before_the_start_date_is_rejected_with_its_own_code(flow, today):
+    client, sessions = flow
+    product_id = create(client).json()["id"]
+
+    response = client.post(
+        promotion_url(product_id),
+        json=promotion(starts_on="2026-12-20", ends_on="2026-12-10"),
+        headers=login("farm"),
+    )
+
+    assert response.status_code == 422
+    assert "PROMOTION_DATES_INVALID" in response.json()["detail"][0]["msg"]
+    assert stored_product(sessions, product_id).promotion is None
+
+
+@pytest.mark.parametrize(
+    ("username", "code"),
+    [("orchard", "PRODUCT_NOT_OWNED"), ("buyer", "PRODUCT_MANAGER_REQUIRED")],
+)
+def test_another_provider_and_a_client_cannot_change_the_promotion(flow, today, username, code):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    client.post(promotion_url(product_id), json=promotion(), headers=login("farm"))
+    headers = login(username)
+
+    for response in [
+        client.post(promotion_url(product_id), json=promotion("two_for_one"), headers=headers),
+        client.put(promotion_url(product_id), json=promotion("two_for_one"), headers=headers),
+        client.delete(promotion_url(product_id), headers=headers),
+    ]:
+        assert response.status_code == 403
+        assert response.json() == {"detail": code}
+
+    own = client.get(f"{MARKET}/mine/{product_id}", headers=login("farm")).json()
+    assert own["promotion"]["type"] == "percent_20"
+
+
+@pytest.mark.parametrize(
+    ("promotion_type", "offer_price"),
+    [
+        ("percent_20", "2.00"),
+        ("percent_50", "1.25"),
+        ("two_for_one", "2.50"),
+        ("three_for_one", "2.50"),
+    ],
+)
+def test_inside_the_dates_the_market_shows_the_offer_price(
+    flow, today, promotion_type, offer_price
+):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    client.post(promotion_url(product_id), json=promotion(promotion_type), headers=login("farm"))
+
+    listed = client.get(MARKET).json()[0]["promotion"]
+    detail = client.get(f"{MARKET}/{product_id}", headers=login("buyer")).json()["promotion"]
+
+    for offer in [listed, detail]:
+        assert offer["is_active"] is True
+        assert offer["offer_price"] == offer_price
+
+
+@pytest.mark.parametrize(
+    ("starts_on", "ends_on"),
+    [("2026-12-01", "2026-12-13"), ("2026-12-15", "2026-12-31")],
+)
+def test_outside_the_dates_the_offer_is_not_active(flow, today, starts_on, ends_on):
+    client, _ = flow
+    product_id = create(client).json()["id"]
+    client.post(
+        promotion_url(product_id),
+        json=promotion("percent_50", starts_on, ends_on),
+        headers=login("farm"),
+    )
+
+    offer = client.get(MARKET).json()[0]["promotion"]
+
+    assert offer["is_active"] is False
+    assert offer["offer_price"] == "1.25"
+
+
+def test_the_first_and_the_last_day_are_inside_the_dates(flow, today):
+    client, _ = flow
+    first = create(client, product="Primer").json()["id"]
+    last = create(client, product="Darrer").json()["id"]
+    farm = login("farm")
+    client.post(promotion_url(first), json=promotion(starts_on="2026-12-14"), headers=farm)
+    client.post(
+        promotion_url(last),
+        json=promotion(starts_on="2026-12-01", ends_on="2026-12-14"),
+        headers=farm,
+    )
+
+    offers = [item["promotion"]["is_active"] for item in client.get(MARKET).json()]
+
+    assert offers == [True, True]
+
+
+def test_removing_the_promotion_keeps_the_product_on_sale(flow, today):
+    client, sessions = flow
+    product_id = create(client).json()["id"]
+    farm = login("farm")
+    client.post(promotion_url(product_id), json=promotion(), headers=farm)
+
+    response = client.delete(promotion_url(product_id), headers=farm)
+
+    assert response.status_code == 200
+    assert response.json()["promotion"] is None
+    row = stored_product(sessions, product_id)
+    assert row is not None
+    assert row.is_hidden is False
+    assert row.promotion is None
+    assert market_ids(client, "buyer") == [product_id]
+    # Without a promotion the owner can save a new one.
+    again = client.post(promotion_url(product_id), json=promotion("two_for_one"), headers=farm)
+    assert again.status_code == 201
