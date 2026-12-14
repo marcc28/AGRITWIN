@@ -27,6 +27,7 @@ from google import genai
 from models.water_question import RainComparison, WaterQuestionRequest, WaterQuestionResponse
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
 from prompts.water_question_prompt import INTENTS, build_explain_prompt, build_interpret_prompt
+from services.crop_water_params import normalize
 from services.water_forecast_service import MAX_SIMULATION_DAYS
 from services.water_simulation_service import WaterSimulationService
 
@@ -129,10 +130,59 @@ _WATER = re.compile(
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
+_DAY_WORDS = r"(?:days?|dias?|dies|giorn[oi])"
+_WEEK_WORDS = r"(?:weeks?|semanas?|setman(?:a|es)|settiman[ae])"
+_NUMBER_WORDS = {
+    "a": 1,
+    "one": 1,
+    "un": 1,
+    "una": 1,
+    "uno": 1,
+    "two": 2,
+    "dos": 2,
+    "dues": 2,
+    "due": 2,
+    "three": 3,
+    "tres": 3,
+    "tre": 3,
+}
+_COUNT = r"(\d+|" + "|".join(_NUMBER_WORDS) + r")"
+_DAYS_PERIOD = re.compile(rf"\b{_COUNT}\s+{_DAY_WORDS}\b")
+_WEEKS_PERIOD = re.compile(rf"\b{_COUNT}\s+{_WEEK_WORDS}\b")
+_FORTNIGHT = re.compile(r"\b(fortnight|quince dias|quinze dies|quindici giorni)\b")
+# "next week", "la semana que viene", "la setmana vinent", "la prossima settimana"
+_SINGLE_WEEK = re.compile(rf"\b{_WEEK_WORDS}\b")
+
+
+def _count(value: str) -> int:
+    return int(value) if value.isdigit() else _NUMBER_WORDS[value]
+
+
+def guess_days(question: str) -> int | None:
+    """Days asked in the question: "10 dies" is 10, "2 settimane" is 14, "next week" is 7.
+
+    Periods longer than the forecast are cut to its last day.
+    """
+    text = normalize(question)
+    days = None
+    if match := _DAYS_PERIOD.search(text):
+        days = _count(match.group(1))
+    elif match := _WEEKS_PERIOD.search(text):
+        days = _count(match.group(1)) * 7
+    elif _FORTNIGHT.search(text):
+        days = 14
+    elif _SINGLE_WEEK.search(text):
+        days = 7
+    elif numbers := re.findall(r"\d+", text):
+        days = int(numbers[0])
+    if not days:
+        return None
+    return min(days, MAX_SIMULATION_DAYS)
+
+
 def guess_interpretation(question: str) -> Interpretation:
     """Keyword reading of the question, used when Gemini is not available."""
-    numbers = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", question)]
-    days = int(numbers[0]) if numbers and 1 <= numbers[0] <= MAX_SIMULATION_DAYS else None
+    days = guess_days(question)
     if _NO_IRRIGATION.search(question):
         return Interpretation("no_irrigation", days=days)
     if _RAIN.search(question):
