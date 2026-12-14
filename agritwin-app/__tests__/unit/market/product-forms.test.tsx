@@ -17,6 +17,7 @@ import {
   createMarketProduct,
   withdrawMarketProduct,
   getMyMarketProduct,
+  saveProductPromotion,
   updateMarketProduct,
 } from '@/services/api_market';
 
@@ -42,7 +43,30 @@ jest.mock('@/services/api_market', () => ({
   createMarketProduct: jest.fn(),
   withdrawMarketProduct: jest.fn(),
   getMyMarketProduct: jest.fn(),
+  saveProductPromotion: jest.fn(),
   updateMarketProduct: jest.fn(),
+}));
+
+// The date picker is native: a text input stands in for it.
+jest.mock('@/components/DateField', () => ({
+  DateField: ({
+    value,
+    onChange,
+    placeholder,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+  }) => {
+    const React = jest.requireActual<typeof import('react')>('react');
+    const { TextInput } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return React.createElement(TextInput, {
+      value,
+      onChangeText: onChange,
+      placeholder,
+    });
+  },
 }));
 
 jest.mock('@/services/auth', () => ({
@@ -131,6 +155,7 @@ describe('market product forms', () => {
     (getMyMarketProduct as jest.Mock).mockResolvedValue(savedProduct);
     (updateMarketProduct as jest.Mock).mockResolvedValue(savedProduct);
     (withdrawMarketProduct as jest.Mock).mockResolvedValue(undefined);
+    (saveProductPromotion as jest.Mock).mockResolvedValue(null);
   });
 
   afterEach(() => timeoutSpy.mockRestore());
@@ -575,5 +600,143 @@ describe('market product forms', () => {
     ).toBeTruthy();
     await runNavigationAfter(1200);
     expect(mockRouter.replace).toHaveBeenCalledWith('/market/product_manager');
+  });
+
+  describe('promotion', () => {
+    const savedPromotion = {
+      type: 'percent_20',
+      starts_on: '2026-12-10',
+      ends_on: '2026-12-20',
+      is_active: true,
+      offer_price: '2.00',
+    };
+
+    const save = () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Desar canvis' }));
+
+    it('saves a new promotion with its type and dates', async () => {
+      render(<EditProductScreen />);
+      await screen.findByDisplayValue('Tomata');
+
+      fireEvent.press(screen.getByTestId('promotion-type-two_for_one'));
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data d’inici'),
+        '2026-12-14',
+      );
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data de fi'),
+        '2026-12-21',
+      );
+      save();
+
+      await waitFor(() =>
+        expect(saveProductPromotion).toHaveBeenCalledWith(
+          'tomato',
+          {
+            type: 'two_for_one',
+            starts_on: '2026-12-14',
+            ends_on: '2026-12-21',
+          },
+          false,
+        ),
+      );
+      expect(updateMarketProduct).toHaveBeenCalled();
+    });
+
+    it('edits the promotion the product already has', async () => {
+      (getMyMarketProduct as jest.Mock).mockResolvedValue({
+        ...savedProduct,
+        promotion: savedPromotion,
+      });
+      render(<EditProductScreen />);
+
+      expect(await screen.findByDisplayValue('2026-12-10')).toBeTruthy();
+      expect(
+        screen.getByTestId('promotion-type-percent_20').props.accessibilityState
+          .selected,
+      ).toBe(true);
+      fireEvent.press(screen.getByTestId('promotion-type-percent_50'));
+      save();
+
+      await waitFor(() =>
+        expect(saveProductPromotion).toHaveBeenCalledWith(
+          'tomato',
+          {
+            type: 'percent_50',
+            starts_on: '2026-12-10',
+            ends_on: '2026-12-20',
+          },
+          true,
+        ),
+      );
+    });
+
+    it('removes the promotion when the owner takes it out', async () => {
+      (getMyMarketProduct as jest.Mock).mockResolvedValue({
+        ...savedProduct,
+        promotion: savedPromotion,
+      });
+      render(<EditProductScreen />);
+      await screen.findByDisplayValue('2026-12-10');
+
+      fireEvent.press(screen.getByTestId('promotion-remove'));
+
+      expect(screen.queryByTestId('promotion-remove')).toBeNull();
+      expect(screen.getByPlaceholderText('Data d’inici').props.value).toBe('');
+      save();
+      await waitFor(() =>
+        expect(saveProductPromotion).toHaveBeenCalledWith('tomato', null, true),
+      );
+    });
+
+    it('does not save a wrong promotion and shows why under it', async () => {
+      render(<EditProductScreen />);
+      await screen.findByDisplayValue('Tomata');
+
+      fireEvent.press(screen.getByTestId('promotion-type-percent_20'));
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data d’inici'),
+        '2026-12-21',
+      );
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data de fi'),
+        '2026-12-14',
+      );
+      save();
+
+      expect(screen.getByTestId('promotion-error')).toHaveTextContent(
+        /La data de fi no pot ser anterior a la d’inici\./,
+      );
+      expect(updateMarketProduct).not.toHaveBeenCalled();
+      expect(saveProductPromotion).not.toHaveBeenCalled();
+
+      // Changing the promotion clears its message.
+      fireEvent.press(screen.getByTestId('promotion-type-percent_50'));
+      expect(screen.queryByTestId('promotion-error')).toBeNull();
+    });
+
+    it('shows the backend promotion error in the user language', async () => {
+      (saveProductPromotion as jest.Mock).mockRejectedValue(
+        new Error('PROMOTION_ALREADY_EXISTS'),
+      );
+      render(<EditProductScreen />);
+      await screen.findByDisplayValue('Tomata');
+
+      fireEvent.press(screen.getByTestId('promotion-type-three_for_one'));
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data d’inici'),
+        '2026-12-14',
+      );
+      fireEvent.changeText(
+        screen.getByPlaceholderText('Data de fi'),
+        '2026-12-14',
+      );
+      save();
+
+      expect(
+        await screen.findByText('Aquest producte ja té una promoció.'),
+      ).toBeTruthy();
+      expect(mockRouter.replace).not.toHaveBeenCalled();
+    });
   });
 });

@@ -246,6 +246,58 @@ describe('MarketScreen', () => {
       ).toBe(false);
     });
 
+    it('shows the offer of a promotion inside its dates', async () => {
+      const promotion = {
+        starts_on: '2026-12-10',
+        ends_on: '2026-12-20',
+        is_active: true,
+      };
+      (getcontentfeed as jest.Mock).mockResolvedValue([
+        {
+          ...mockProducts[1],
+          promotion: { ...promotion, type: 'percent_20', offer_price: '2.80' },
+        },
+        {
+          ...mockProducts[2],
+          promotion: { ...promotion, type: 'two_for_one', offer_price: '4.50' },
+        },
+        {
+          ...mockProducts[3],
+          promotion: {
+            ...promotion,
+            type: 'percent_50',
+            offer_price: '2.75',
+            is_active: false,
+          },
+        },
+      ]);
+
+      const screen = await renderScreen();
+
+      // 20 percent: the old price and the reduced one.
+      await waitFor(() => {
+        expect(screen.getByTestId('product-price-2')).toHaveTextContent(
+          '2,80 €',
+        );
+      });
+      expect(screen.getByTestId('product-old-price-2')).toHaveTextContent(
+        '3,50 €',
+      );
+      expect(screen.getByTestId('product-promotion-2')).toHaveTextContent(
+        '-20%',
+      );
+      // 2 for 1: the unit price and its label.
+      expect(screen.getByTestId('product-price-3')).toHaveTextContent('4,50 €');
+      expect(screen.queryByTestId('product-old-price-3')).toBeNull();
+      expect(screen.getByTestId('product-promotion-3')).toHaveTextContent(
+        '2x1',
+      );
+      // Outside its dates the offer is not shown.
+      expect(screen.getByTestId('product-price-4')).toHaveTextContent('5,50 €');
+      expect(screen.queryByTestId('product-old-price-4')).toBeNull();
+      expect(screen.queryByTestId('product-promotion-4')).toBeNull();
+    });
+
     it('does not render more than five products initially', async () => {
       const screen = await renderScreen();
 
