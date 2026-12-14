@@ -3,6 +3,9 @@ from decimal import Decimal
 from uuid import UUID as PyUUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import inspect
+
+from models.promotion import PromotionRead, describe_promotion
 
 
 class ConteMercatCreate(BaseModel):
@@ -12,6 +15,14 @@ class ConteMercatCreate(BaseModel):
     price: Decimal
     price_per_kg: Decimal
     left_units: int = 0
+
+
+def _loaded_promotion(product):
+    """The promotion when it was loaded with the product, without a new query."""
+    state = inspect(product, raiseerr=False)
+    if state is None or "promotion" in state.unloaded:
+        return None
+    return product.promotion
 
 
 class ConteMercatRead(BaseModel):
@@ -28,6 +39,7 @@ class ConteMercatRead(BaseModel):
     created_at: datetime
     image_url: str | None = None
     image_urls: list[str] | None = None
+    promotion: PromotionRead | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -46,7 +58,10 @@ class ConteMercatRead(BaseModel):
                 "is_hidden": getattr(value, "is_hidden", None),
                 "created_at": getattr(value, "created_at", None),
                 "image_urls": getattr(value, "image_urls", None),
+                "promotion": _loaded_promotion(value),
             }
+            if data["promotion"] is not None:
+                data["promotion"] = describe_promotion(data["promotion"], data["price"])
 
         image_urls = data.get("image_urls") or []
         legacy_image_url = data.get("image_url")
