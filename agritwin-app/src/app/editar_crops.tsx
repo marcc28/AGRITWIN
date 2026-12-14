@@ -21,12 +21,14 @@ import {
   type FieldZone,
   type FieldCrop,
 } from '@/services/api_fieldCrops';
+
 import {
   getCrops,
   resolveFaoCrop,
   suggestFaoCrops,
   type Crop,
 } from '@/services/api_crops';
+
 import { fieldCropsQuery } from '@/services/queries';
 import { queryClient } from '@/services/queryClient';
 import { parseId } from '@/utils/parseId';
@@ -57,14 +59,12 @@ export default function ManageFieldCropsScreen() {
   const [cropOffset, setCropOffset] = useState(0);
   const [hasMoreCrops, setHasMoreCrops] = useState(true);
   const cropPageLoading = useRef(false);
-  const [cropSelectorOpen, setCropSelectorOpen] = useState(false);
   const [selectedCropId, setSelectedCropId] = useState('');
   const [selectedCropName, setSelectedCropName] = useState('');
   const [showCropForm, setShowCropForm] = useState(true);
   const [plantedAt, setPlantedAt] = useState('');
   const [expectedHarvestAt, setExpectedHarvestAt] = useState('');
   const [cropNotes, setCropNotes] = useState('');
-  const [cropSearch, setCropSearch] = useState('');
 
   function goBack() {
     router.replace({
@@ -301,16 +301,6 @@ export default function ManageFieldCropsScreen() {
       setSaving(false);
     }
   }
-  useEffect(() => {
-    if (!cropSelectorOpen) return;
-
-    const timeout = setTimeout(() => {
-      void searchCropCatalog(cropSearch);
-    }, 350);
-
-    return () => clearTimeout(timeout);
-  }, [cropSearch, cropSelectorOpen]);
-  
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -399,8 +389,6 @@ export default function ManageFieldCropsScreen() {
                   addingCrop={addingCrop}
                   showCropForm={showCropForm}
                   setShowCropForm={setShowCropForm}
-                  cropSelectorOpen={cropSelectorOpen}
-                  setCropSelectorOpen={setCropSelectorOpen}
                   selectedCropId={selectedCropId}
                   setSelectedCropId={setSelectedCropId}
                   selectedCropName={selectedCropName}
@@ -413,7 +401,10 @@ export default function ManageFieldCropsScreen() {
                   zones={zones}
                   selectedZoneId={selectedZoneId}
                   setSelectedZoneId={setSelectedZoneId}
-                  onSearchCrop={(query) => void searchFao(query)}
+                  onSearchCrop={(query) => {
+                    if (query.trim()) void searchFao(query);
+                    else void searchCropCatalog('');
+                  }}
                   setCropNotes={setCropNotes}
                   onLoadMore={() => void loadNextCropPage()}
                   onAdd={() => void handleAddCrop()}
@@ -421,8 +412,6 @@ export default function ManageFieldCropsScreen() {
                     setErrorMessage('');
                     setShowCropForm(true);
                   }}
-                  cropSearch={cropSearch}
-                  setCropSearch={setCropSearch}
                 />
               </View>
             )}

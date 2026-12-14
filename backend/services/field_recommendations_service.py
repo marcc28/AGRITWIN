@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from db.schema import Crop, Field, FieldCrop, FieldRecommendation
+from db.schema import Crop, Field, FieldCrop, FieldRecommendation, Zone
 from prompts.field_recommendation_prompt import build_recommendation_prompt
 from services.ai_dependencies import translation_service as default_translation_service
 from services.field_zones_service import read_field_zones
@@ -105,6 +105,7 @@ class FieldRecommendationService:
                 {
                     "id": recommendation.id,
                     "field_id": recommendation.field_id,
+                    "zone_id": recommendation.zone_id,
                     "category": recommendation.category,
                     "title": title.strip(),
                     "description": description.strip(),
@@ -309,11 +310,18 @@ class FieldRecommendationService:
         self,
         field_id: int,
         now: datetime,
+        zone_id: int | None = None,
     ) -> list[FieldRecommendation]:
+        scope_filter = (
+            FieldRecommendation.zone_id.is_(None)
+            if zone_id is None
+            else FieldRecommendation.zone_id == zone_id
+        )
         latest_generation_expiry = (
             select(func.max(FieldRecommendation.expires_at))
             .where(
                 FieldRecommendation.field_id == field_id,
+                scope_filter,
                 FieldRecommendation.expires_at > now,
             )
             .scalar_subquery()
@@ -323,6 +331,7 @@ class FieldRecommendationService:
             select(FieldRecommendation)
             .where(
                 FieldRecommendation.field_id == field_id,
+                scope_filter,
                 FieldRecommendation.expires_at == latest_generation_expiry,
             )
             .order_by(FieldRecommendation.generated_at.asc())
@@ -333,6 +342,7 @@ class FieldRecommendationService:
     async def get_crops_from_fields(
         self,
         field_ids: list[int],
+        zone_id: int | None = None,
     ):
         if not field_ids:
             return []
@@ -348,8 +358,12 @@ class FieldRecommendationService:
                 FieldCrop.expected_harvest_at,
             )
             .join(
+                Zone,
+                Zone.field_id == Field.id,
+            )
+            .join(
                 FieldCrop,
-                FieldCrop.field_id == Field.id,
+                FieldCrop.zone_id == Zone.id,
             )
             .join(
                 Crop,
@@ -360,6 +374,9 @@ class FieldRecommendationService:
                 FieldCrop.status.in_(["planned", "planted"]),
             )
         )
+
+        if zone_id is not None:
+            query = query.where(FieldCrop.zone_id == zone_id)
 
         result = await self._db.execute(query)
 
@@ -372,6 +389,7 @@ class FieldRecommendationService:
         radius_meters: int = 1000,
         force_refresh: bool = False,
         language: str = "ca",
+        zone_id: int | None = None,
     ) -> list[FieldRecommendation] | list[dict] | None:
         # --------------------------------------------------
         # 1. Comprovar que el camp pertany a l'usuari
@@ -385,6 +403,18 @@ class FieldRecommendationService:
         if not belongs:
             return None
 
+        selected_zone = None
+        if zone_id is not None:
+            result = await self._db.execute(
+                select(Zone).where(
+                    Zone.id == zone_id,
+                    Zone.field_id == field_id,
+                )
+            )
+            selected_zone = result.scalar_one_or_none()
+            if selected_zone is None:
+                return None
+
         now = datetime.now(UTC)
 
         # --------------------------------------------------
@@ -395,6 +425,7 @@ class FieldRecommendationService:
             existing_recommendations = await self._get_active_recommendations(
                 field_id=field_id,
                 now=now,
+                zone_id=zone_id,
             )
             if existing_recommendations:
                 return await self._translate_recommendations(
@@ -413,9 +444,21 @@ class FieldRecommendationService:
             return None
 
         field_context = field.to_dict()
-        field_context["sections"], field_context["planting_history"] = await read_field_zones(
-            self._db, field_id
-        )
+        sections, planting_history = await read_field_zones(self._db, field_id)
+        if selected_zone is not None:
+            field_context["selected_zone"] = next(
+                (section for section in sections if section["id"] == selected_zone.id),
+                {"id": selected_zone.id, "name": selected_zone.name},
+            )
+            field_context["sections"] = [field_context["selected_zone"]]
+            field_context["planting_history"] = [
+                item
+                for item in planting_history
+                if item.get("section") == selected_zone.name
+            ]
+        else:
+            field_context["sections"] = sections
+            field_context["planting_history"] = planting_history
 
         # --------------------------------------------------
         # 4. Recuperar els cultius del camp principal
@@ -423,6 +466,7 @@ class FieldRecommendationService:
 
         field_crops = await self.get_crops_from_fields(
             field_ids=[field_id],
+            zone_id=zone_id,
         )
 
         # --------------------------------------------------
@@ -545,6 +589,7 @@ class FieldRecommendationService:
             recommendation = await self.create_recommendation(
                 data={
                     "field_id": field_id,
+                    "zone_id": zone_id,
                     "category": category,
                     "title": title.strip(),
                     "description": description.strip(),

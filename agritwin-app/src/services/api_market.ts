@@ -37,12 +37,8 @@ export type MarketProduct = {
   left_units: number;
   is_hidden?: boolean;
   created_at?: string;
-<<<<<<< HEAD
-  image_urls: string[];
-=======
   image_url?: string | null;
   image_urls?: string[] | null;
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 
 type CreateMarketProductData = {
@@ -53,13 +49,9 @@ type CreateMarketProductData = {
   price_per_kg: number;
   left_units: number;
   is_hidden: boolean;
-<<<<<<< HEAD
-  images?: ImagePickerAsset[];
-=======
   images?: ImagePicker.ImagePickerAsset[];
   /** Backward compatibility for existing callers. */
   image?: ImagePicker.ImagePickerAsset | null;
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 
 // --------------------------------------------------
@@ -368,17 +360,11 @@ export const createMarketProduct = async (
     formData.append('description', data.description.trim());
   }
 
-<<<<<<< HEAD
-  // Adjuntar totes les imatges amb el camp "images"
-  for (const image of data.images ?? []) {
-    await appendImageToFormData(formData, 'images', image);
-=======
   formData.append('price_per_kg', String(data.price_per_kg));
 
   const images = data.images ?? (data.image ? [data.image] : []);
   for (const [index, image] of images.entries()) {
     await appendProductImage(formData, image, index);
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
   }
 
   const auth = await getAuth();
@@ -491,17 +477,10 @@ export type UpdateMarketProductData = {
   price_per_kg?: number | null;
   left_units?: number;
   is_hidden?: boolean;
-<<<<<<< HEAD
-  // Imatges noves que s'afegiran a les existents
-  images?: ImagePickerAsset[];
-  // Eliminar totes les imatges
-  remove_images?: boolean;
-=======
   image?: ImagePickerAsset | null;
   images?: ImagePickerAsset[];
   image_urls?: string[];
   remove_image?: boolean;
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 export async function updateMarketProduct(
   id: string | number,
@@ -541,16 +520,6 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
-<<<<<<< HEAD
-  if (changes.remove_images) {
-    if (changes.images?.length) {
-      throw new Error(
-        'No pots afegir imatges i eliminar-les totes alhora.',
-      );
-    }
-
-    formData.append('remove_images', 'true');
-=======
   const images = changes.images ?? (changes.image ? [changes.image] : []);
   for (const [index, image] of images.entries()) {
     await appendProductImage(formData, image, index);
@@ -558,7 +527,6 @@ export async function updateMarketProduct(
 
   if (changes.image_urls !== undefined) {
     formData.append('keep_image_urls', JSON.stringify(changes.image_urls));
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
   }
 
   // Afegir totes les imatges noves
@@ -566,36 +534,13 @@ export async function updateMarketProduct(
     await appendImageToFormData(formData, 'images', image);
   }
 
-<<<<<<< HEAD
-  return managerRequest<MarketProduct>(
-=======
   const updated = await managerRequest<MarketProduct>(
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     `/${encodeURIComponent(id)}`,
     {
       method: 'PATCH',
       body: formData,
     },
   );
-<<<<<<< HEAD
-}
-
-export async function deleteMarketProductImage(
-  productId: string | number,
-  imageUrl: string,
-): Promise<MarketProduct> {
-  const params = new URLSearchParams({
-    image_url: imageUrl,
-  });
-
-  return managerRequest<MarketProduct>(
-    `/${encodeURIComponent(productId)}/images?${params.toString()}`,
-    {
-      method: 'DELETE',
-    },
-  );
-}
-=======
   // Price, units, photos or visibility changed: the market must show it.
   invalidateMarket();
   return updated;
@@ -614,4 +559,3 @@ export async function withdrawMarketProduct(
   // A withdrawn product must leave the market at once.
   invalidateMarket();
 }
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations

@@ -289,18 +289,11 @@ async def create_conte_mercat(
     tecnical_name: Annotated[str | None, Form(max_length=255)] = None,
     description: Annotated[str | None, Form(max_length=DESCRIPTION_MAX_LENGTH)] = None,
     is_hidden: Annotated[bool, Form()] = False,
-<<<<<<< HEAD
     images: Annotated[list[UploadFile] | None, File()] = None,
-=======
-    images: list[UploadFile] = File(default=[]),
-    # Keep accepting the old singular field while clients migrate to `images`.
-    image: UploadFile | None = File(None),
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
 ):
-<<<<<<< HEAD
     # 1. Comprovar permisos
     if not await service.is_product_manager(user.id):
         raise HTTPException(
@@ -308,12 +301,10 @@ async def create_conte_mercat(
             detail="Només els product managers poden crear productes",
         )
     # 2. Validar producte
-=======
     # 1. Only a provider or a client-provider can create a product
     await _require_product_manager(provider_service, user)
 
     # 2. Required name
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     product = product.strip()
     if not product:
         raise HTTPException(
@@ -321,7 +312,6 @@ async def create_conte_mercat(
             detail="El nom del producte és obligatori",
         )
 
-<<<<<<< HEAD
     # 3. Validar nom tècnic
     if tecnical_name is not None:
         tecnical_name = tecnical_name.strip() or None
@@ -413,45 +403,6 @@ async def create_conte_mercat(
                 detail="Error en pujar o guardar les imatges del producte",
             ) from exc
     return conte_mercat
-=======
-    # 3. Required photo
-    images_to_upload = [*images, *([image] if image is not None else [])]
-    if not images_to_upload:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=PRODUCT_PHOTO_REQUIRED,
-        )
-    await _validate_product_images(images_to_upload)
-
-    # 4. Upload the photos first, so a product is never saved without one
-    product_id = uuid4()
-    storage = SupabaseService()
-    try:
-        paths = await _upload_product_images(storage, images_to_upload, product_id)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error en pujar o guardar la imatge del producte",
-        ) from exc
-
-    # 5. Save the product with its owner
-    try:
-        return await service.create_conte_mercat(
-            id=product_id,
-            product=product,
-            tecnical_name=_optional_text(tecnical_name),
-            description=_optional_text(description),
-            price=price,
-            price_per_kg=price_per_kg,
-            left_units=left_units,
-            is_hidden=is_hidden,
-            image_urls=[storage.get_product_image_url(path) for path in paths],
-            created_by=user.id,
-        )
-    except Exception:
-        await _remove_product_images(storage, paths)
-        raise
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 
 
 @router.patch(
@@ -467,15 +418,8 @@ async def update_conte_mercat(
     price_per_kg: float | None = Form(None),
     left_units: int | None = Form(None),
     is_hidden: bool | None = Form(None),
-<<<<<<< HEAD
     images: Annotated[list[UploadFile] | None, File()] = None,
     remove_images: bool = Form(False),
-=======
-    images: list[UploadFile] = File(default=[]),
-    keep_image_urls: str | None = Form(None),
-    image: UploadFile | None = File(None),
-    remove_image: bool = Form(False),
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
@@ -484,11 +428,7 @@ async def update_conte_mercat(
     await _require_product_manager(provider_service, user)
     owned_product = await _get_owned_product(service, conte_mercat_id, user)
 
-<<<<<<< HEAD
     # 2. Construir els canvis dels camps normals
-=======
-    # 2. Build the requested changes
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     changes = {}
 
     if product is not None:
@@ -533,7 +473,6 @@ async def update_conte_mercat(
     if is_hidden is not None:
         changes["is_hidden"] = is_hidden
 
-<<<<<<< HEAD
     # 3. Validar l'operació sobre les imatges
     if images and remove_images:
         raise HTTPException(
@@ -586,74 +525,11 @@ async def update_conte_mercat(
 
     # 5. Comprovar que hi ha algun canvi
     if not changes and not images:
-=======
-    images_to_upload = [*images, *([image] if image is not None else [])]
-    await _validate_product_images(images_to_upload)
-
-    storage = None
-    new_paths: list[str] = []
-    if images_to_upload or keep_image_urls is not None or remove_image:
-        if keep_image_urls is not None:
-            try:
-                kept_urls = json.loads(keep_image_urls)
-            except json.JSONDecodeError as exc:
-                raise HTTPException(
-                    status_code=422,
-                    detail="La llista d’imatges conservades no és vàlida",
-                ) from exc
-            if not isinstance(kept_urls, list) or not all(
-                isinstance(url, str) for url in kept_urls
-            ):
-                raise HTTPException(
-                    status_code=422,
-                    detail="La llista d’imatges conservades no és vàlida",
-                )
-            existing_urls = owned_product.image_urls or []
-            if any(url not in existing_urls for url in kept_urls):
-                raise HTTPException(
-                    status_code=422,
-                    detail="Només pots conservar imatges d’aquest producte",
-                )
-        elif remove_image:
-            kept_urls = []
-        elif image is not None and not images:
-            # Preserve the old singular-field contract: `image` replaces the
-            # previous image, while the new repeated `images` field appends.
-            kept_urls = []
-        else:
-            kept_urls = list(owned_product.image_urls or [])
-
-        # The photo is required: an edit cannot leave the product without one.
-        # Without a new photo the current one stays.
-        if not kept_urls and not images_to_upload:
-            raise HTTPException(
-                status_code=422,
-                detail=PRODUCT_PHOTO_REQUIRED,
-            )
-
-        try:
-            storage = SupabaseService()
-            new_paths = await _upload_product_images(storage, images_to_upload, conte_mercat_id)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=500,
-                detail="Error en pujar les noves imatges",
-            ) from exc
-
-        changes["image_urls"] = [
-            *kept_urls,
-            *(storage.get_product_image_url(path) for path in new_paths),
-        ]
-
-    # 3. Check that something changes
-    if not changes:
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
         raise HTTPException(
             status_code=400,
             detail="No has indicat cap camp per actualitzar",
         )
 
-<<<<<<< HEAD
     # 6. Pujar i afegir imatges noves
     storage = None
     uploaded_paths = []
@@ -714,26 +590,6 @@ async def update_conte_mercat(
             conte_mercat_id=conte_mercat_id,
             user_id=user.id,
             changes=changes,
-=======
-    # 4. Update only if the product belongs to this owner
-    try:
-        conte_mercat = await service.update_conte_mercat(
-            conte_mercat_id=conte_mercat_id,
-            user_id=user.id,
-            changes=changes,
-        )
-    except Exception:
-        if storage is not None:
-            await _remove_product_images(storage, new_paths)
-        raise
-
-    if conte_mercat is None:
-        if storage is not None:
-            await _remove_product_images(storage, new_paths)
-        raise HTTPException(
-            status_code=404,
-            detail=PRODUCT_NOT_FOUND,
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
         )
 
         if conte_mercat is None:

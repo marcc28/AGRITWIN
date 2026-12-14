@@ -80,13 +80,9 @@ class ConteMercatService:
         left_units: int,
         created_by,
         is_hidden: bool = False,
-<<<<<<< HEAD
-        image_urls: list[str] | None = None,
-=======
         description: str | None = None,
         image_urls: list[str] | None = None,
         id: UUID | None = None,
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     ):
         conte_mercat = ConteMercat(
             product=product,
@@ -97,17 +93,13 @@ class ConteMercatService:
             left_units=left_units,
             is_hidden=is_hidden,
             image_urls=image_urls or [],
-            created_by=created_by,
-            image_urls=image_urls or [],
+            created_by=created_by
         )
-<<<<<<< HEAD
-=======
         if id is not None:
             # The photos are uploaded first under this id, so the row is
             # only written once every photo is stored.
             conte_mercat.id = id
 
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
         self._db.add(conte_mercat)
         await self._db.commit()
         await self._db.refresh(conte_mercat)
@@ -124,13 +116,9 @@ class ConteMercatService:
                 status_code=404,
                 detail="Conte mercat not found",
             )
-<<<<<<< HEAD
-        conte_mercat.image_urls = image_urls
-=======
 
-        conte_mercat.image_urls = [image_url]
+        conte_mercat.image_urls = [image_urls]
 
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
         await self._db.commit()
         await self._db.refresh(conte_mercat)
         return conte_mercat

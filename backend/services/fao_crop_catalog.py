@@ -106,26 +106,39 @@ class FaoCropCatalog:
                     raise ValueError("FAO crop catalog is temporarily unavailable") from None
             return self._crops
 
-    async def search(self, query: str, limit: int = 20) -> list[FaoCrop]:
+    async def search(
+        self,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[FaoCrop]:
         needle = normalize_query(query)
+
         if len(needle) < 2:
             return []
+
         crops = await self.all()
+
         matches = [
             crop
             for crop in crops
             if any(
                 needle in normalize_query(name)
-                for name in (*crop.aliases, crop.scientific_name or "")
+                for name in (*crop.aliases, crop.name or "")
             )
         ]
+
         matches.sort(
             key=lambda crop: (
-                not any(normalize_query(name).startswith(needle) for name in crop.aliases),
+                not any(
+                    normalize_query(name).startswith(needle)
+                    for name in crop.aliases
+                ),
                 normalize_query(crop.name),
             )
         )
-        return matches[:limit]
+
+        return matches[offset:offset + limit]
 
     async def get(self, fao_id: str) -> FaoCrop | None:
         return next((crop for crop in await self.all() if crop.fao_id == fao_id), None)

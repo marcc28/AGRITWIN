@@ -47,19 +47,32 @@ async def search_crops(
 
 
 @router.get("/suggest", response_model=list[FaoCropSuggestion])
-async def suggest_crops(q: str = Query(min_length=2, max_length=100)):
+async def suggest_crops(
+    q: str = Query(min_length=2, max_length=100),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+):
     try:
+        crops = await fao_crop_catalog.search(
+            query=q,
+            limit=limit,
+            offset=offset,
+        )
+        if not crops:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No crops found for '{q}'",
+            )
         return [
             FaoCropSuggestion(
                 fao_id=crop.fao_id,
                 name=crop.name,
                 scientific_name=crop.scientific_name,
             )
-            for crop in await fao_crop_catalog.search(q)
+            for crop in crops
         ]
     except ValueError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
-
 
 @router.get("/{crop_id}", response_model=CropRead)
 async def get_crop_by_id(

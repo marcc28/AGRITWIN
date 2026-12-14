@@ -1,10 +1,8 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   ImageStyle,
-  Modal,
   Pressable,
   Text,
   TextInput,
@@ -27,10 +25,7 @@ type FormStyles = {
   cropPicker: StyleProp<ViewStyle>;
   cropPickerText: StyleProp<TextStyle>;
   cropPickerPlaceholder: StyleProp<TextStyle>;
-  cropModalBackdrop: StyleProp<ViewStyle>;
-  cropModal: StyleProp<ViewStyle>;
-  cropModalHeader: StyleProp<ViewStyle>;
-  cropModalTitle: StyleProp<TextStyle>;
+  cropListContainer: StyleProp<ViewStyle>;
   cropListLoader: StyleProp<ViewStyle>;
   cropEmpty: StyleProp<TextStyle>;
   cropOption: StyleProp<ViewStyle>;
@@ -61,8 +56,6 @@ type Props = {
   addingCrop: boolean;
   showCropForm: boolean;
   setShowCropForm: Dispatch<SetStateAction<boolean>>;
-  cropSelectorOpen: boolean;
-  setCropSelectorOpen: Dispatch<SetStateAction<boolean>>;
   selectedCropId: string;
   setSelectedCropId: Dispatch<SetStateAction<string>>;
   selectedCropName: string;
@@ -77,15 +70,10 @@ type Props = {
   onAdd: () => void;
   onShowCropForm: () => void;
   cropPageKey?: number;
-<<<<<<< HEAD
-  cropSearch: string;
-  setCropSearch: Dispatch<SetStateAction<string>>;
-=======
   zones?: FieldZone[];
   selectedZoneId?: number | null;
   setSelectedZoneId?: (id: number) => void;
   onSearchCrop?: (query: string) => void;
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 
 export function FieldCropForm({
@@ -97,8 +85,6 @@ export function FieldCropForm({
   addingCrop,
   showCropForm,
   setShowCropForm,
-  cropSelectorOpen,
-  setCropSelectorOpen,
   selectedCropId,
   setSelectedCropId,
   selectedCropName,
@@ -113,31 +99,15 @@ export function FieldCropForm({
   onAdd,
   onShowCropForm,
   cropPageKey,
-<<<<<<< HEAD
-  cropSearch,
-  setCropSearch,
-}: Props) {
-  const { t } = useTranslation();
-  const availableOptions = availableCrops.filter(
-    (crop) =>
-      !existingCrops.some(
-        (fieldCrop) => String(fieldCrop.crop_id) === String(crop.id),
-      ),
-  );
-  const closeCropSelector = () => {
-    setCropSelectorOpen(false);
-    setCropSearch('');
-  };
-=======
   zones = [],
   selectedZoneId = null,
   setSelectedZoneId,
   onSearchCrop,
 }: Props) {
   const { t } = useTranslation();
+  const [cropSearch, setCropSearch] = useState('');
   const availableOptions = availableCrops.filter((crop) => crop.fao_id);
   const occupiedZones = new Set(existingCrops.map((crop) => crop.zone_id));
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 
   if (!showCropForm) {
     return (
@@ -179,145 +149,76 @@ export function FieldCropForm({
         ))}
       </View>
       <Text style={styles.label}>{t('settings.manageCrops.cropType')}</Text>
-      <Pressable
-        style={styles.cropPicker}
-        onPress={() => setCropSelectorOpen(true)}
-        disabled={addingCrop || saving || loadingCrops}
-        accessibilityRole="button"
-      >
-        <Text
-          style={[
-            styles.cropPickerText,
-            !selectedCropName && styles.cropPickerPlaceholder,
-          ]}
-        >
-          {selectedCropName || t('settings.manageCrops.selectCrop')}
+      <TextInput
+        style={styles.input}
+        placeholder={t('settings.manageCrops.searchFao')}
+        accessibilityLabel={t('settings.manageCrops.searchFao')}
+        value={cropSearch}
+        onChangeText={(value) => {
+          setCropSearch(value);
+          onSearchCrop?.(value);
+        }}
+        autoCorrect={false}
+        editable={!addingCrop && !saving}
+      />
+      {selectedCropName ? (
+        <Text style={styles.cropPickerText}>
+          {t('settings.manageCrops.selectCrop')}: {selectedCropName}
         </Text>
-        <Ionicons
-          name="chevron-down"
-          size={18}
-          color={Colors.light.textSecondary}
-        />
-      </Pressable>
-
-      <Modal
-        testID="crop-selector-modal"
-        visible={cropSelectorOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={closeCropSelector}
-      >
-        <View style={styles.cropModalBackdrop}>
-          <View style={styles.cropModal}>
-            <View style={styles.cropModalHeader}>
-              <Text style={styles.cropModalTitle}>
-                {t('settings.manageCrops.cropType')}
-              </Text>
-              <Pressable
-                onPress={closeCropSelector}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('settings.cancel')}
-              >
-                <Ionicons
-                  name="close"
-                  size={22}
-                  color={Colors.light.textSecondary}
-                />
-              </Pressable>
-            </View>
-<<<<<<< HEAD
-            <View style={styles.cropSearchContainer}>
-              <Image
-                source={require('@assets/images/search.png')}
-                style={styles.cropSearchIcon}
-                resizeMode="contain"
-              />
-
-              <TextInput
-                style={styles.cropSearchInput}
-                accessibilityLabel={t('settings.manageCrops.searchCrops')}
-                placeholder={t('settings.manageCrops.searchCrops')}
-                placeholderTextColor={Colors.light.textSecondary}
-                value={cropSearch}
-                onChangeText={setCropSearch}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="search"
-              />
-
-              {cropSearch.length > 0 && (
-                <Pressable
-                  onPress={() => setCropSearch('')}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(
-                    'settings.manageCrops.clearCropSearch',
-                  )}
-                >
-                  <Ionicons
-                    name="close-circle"
-                    size={19}
-                    color={Colors.light.textSecondary}
-                  />
-                </Pressable>
-              )}
-            </View>
-=======
-            <TextInput
-              style={styles.input}
-              placeholder={t('settings.manageCrops.searchFao')}
-              accessibilityLabel={t('settings.manageCrops.searchFao')}
-              onChangeText={(value) => onSearchCrop?.(value)}
-              autoCorrect={false}
+      ) : null}
+      <FlatList
+        testID="crop-selector-list"
+        style={styles.cropListContainer}
+        key={cropPageKey}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        data={availableOptions}
+        keyExtractor={(crop) => String(crop.id)}
+        onEndReached={() => {
+          if (!cropSearch.trim()) onLoadMore();
+        }}
+        onEndReachedThreshold={0.35}
+        renderItem={({ item: crop }) => (
+          <Pressable
+            style={styles.cropOption}
+            onPress={() => {
+              setSelectedCropId(String(crop.fao_id));
+              setSelectedCropName(crop.name);
+              setCropSearch('');
+              onSearchCrop?.('');
+            }}
+            disabled={addingCrop || saving}
+            accessibilityRole="button"
+            accessibilityState={{
+              selected: selectedCropId === String(crop.fao_id),
+            }}
+          >
+            <Text style={styles.cropOptionText}>{crop.name}</Text>
+          </Pressable>
+        )}
+        ListEmptyComponent={
+          loadingCrops ? (
+            <ActivityIndicator
+              style={styles.cropListLoader}
+              color={Colors.light.primary}
             />
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
-            <FlatList
-              testID="crop-selector-list"
-              key={cropPageKey}
-              keyboardShouldPersistTaps="handled"
-              data={availableOptions}
-              keyExtractor={(crop) => String(crop.id)}
-              onEndReached={onLoadMore}
-              onEndReachedThreshold={0.35}
-              renderItem={({ item: crop }) => (
-                <Pressable
-                  style={styles.cropOption}
-                  onPress={() => {
-                    setSelectedCropId(String(crop.fao_id));
-                    setSelectedCropName(crop.name);
-                    closeCropSelector();
-                  }}
-                >
-                  <Text style={styles.cropOptionText}>{crop.name}</Text>
-                </Pressable>
-              )}
-              ListEmptyComponent={
-                loadingCrops ? (
-                  <ActivityIndicator
-                    style={styles.cropListLoader}
-                    color={Colors.light.primary}
-                  />
-                ) : (
-                  <Text style={styles.cropEmpty}>
-                    {cropSearch.trim()
-                      ? t('settings.manageCrops.noCropSearchResults')
-                      : t('settings.manageCrops.noAvailableCrops')}
-                  </Text>
-                )
-              }
-              ListFooterComponent={
-                loadingCrops && availableCrops.length > 0 ? (
-                  <ActivityIndicator
-                    style={styles.cropListLoader}
-                    color={Colors.light.primary}
-                  />
-                ) : null
-              }
+          ) : (
+            <Text style={styles.cropEmpty}>
+              {cropSearch.trim()
+                ? t('settings.manageCrops.noCropSearchResults')
+                : t('settings.manageCrops.noAvailableCrops')}
+            </Text>
+          )
+        }
+        ListFooterComponent={
+          loadingCrops && availableCrops.length > 0 ? (
+            <ActivityIndicator
+              style={styles.cropListLoader}
+              color={Colors.light.primary}
             />
-          </View>
-        </View>
-      </Modal>
+          ) : null
+        }
+      />
 
       <View style={styles.dateFieldsRow}>
         <View style={styles.dateField}>

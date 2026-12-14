@@ -5,7 +5,7 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import Crop, FieldCrop, Zone
+from db.schema import Crop, Field, FieldCrop, Zone
 from services.fao_crop_catalog import FaoCrop, fao_crop_catalog, normalize_query
 
 

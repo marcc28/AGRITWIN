@@ -621,6 +621,7 @@ CREATE TABLE public.field_recommendations (
 
     field_id BIGINT NOT NULL
         REFERENCES public.fields(id) ON DELETE CASCADE,
+    zone_id BIGINT,
 
     category VARCHAR(50) NOT NULL,
     title VARCHAR(255) NOT NULL,
@@ -634,11 +635,18 @@ CREATE TABLE public.field_recommendations (
     expires_at TIMESTAMPTZ,
 
     CONSTRAINT chk_recommendation_severity
-        CHECK (severity IN ('info', 'low', 'medium', 'high'))
+        CHECK (severity IN ('info', 'low', 'medium', 'high')),
+    CONSTRAINT fk_recommendations_zone_field
+        FOREIGN KEY (zone_id, field_id)
+        REFERENCES public.zones(id, field_id)
+        ON DELETE CASCADE
 );
 
 CREATE INDEX idx_recommendations_field_generated
     ON public.field_recommendations(field_id, generated_at DESC);
+
+CREATE INDEX idx_recommendations_field_zone_generated
+    ON public.field_recommendations(field_id, zone_id, generated_at DESC);
 
 
 

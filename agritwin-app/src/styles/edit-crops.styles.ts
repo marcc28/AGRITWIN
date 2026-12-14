@@ -284,6 +284,14 @@ const baseStyles = StyleSheet.create({
   cropPickerPlaceholder: {
     color: Colors.light.textMuted,
   },
+  cropListContainer: {
+    maxHeight: 220,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.light.surface,
+  },
   cropModalBackdrop: {
     flex: 1,
     justifyContent: 'center',
