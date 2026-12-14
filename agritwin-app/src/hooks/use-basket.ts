@@ -7,6 +7,7 @@ import {
   updateBasketItem,
   deleteBasketItem,
 } from '@/services/api_basket';
+import { basketItemPrice } from '@/utils/marketPromotion';
 
 export function useBasket() {
   const [basket, setBasket] = useState<Basket>({ items: [] });
@@ -142,7 +143,7 @@ export function useBasket() {
   );
 
   const total = basket.items.reduce(
-    (sum, item) => sum + Number(item.quantity) * Number(item.price_per_kg),
+    (sum, item) => sum + Number(item.quantity) * basketItemPrice(item),
     0,
   );
 

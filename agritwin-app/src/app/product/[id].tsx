@@ -14,7 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { type MarketProduct } from '@/services/api_market';
-import { activePromotion } from '@/utils/marketPromotion';
+import { activePromotion, offerPricePerKg } from '@/utils/marketPromotion';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import {
   findProductInMarketPages,
@@ -301,7 +301,10 @@ export default function ProductScreen() {
     : 0;
   const maxQuantity = Math.min(available, 20);
 
-  const unitPrice = Number(product.price_per_kg) || 0;
+  const fullPrice = Number(product.price_per_kg) || 0;
+  // A percent offer lowers the price per kg that is charged.
+  const reducedPrice = offerPricePerKg(product.promotion);
+  const unitPrice = reducedPrice ?? fullPrice;
   const total = unitPrice * quantity;
   const outOfStock = maxQuantity < 0.01;
 
@@ -440,7 +443,15 @@ export default function ProductScreen() {
             <View style={styles.priceInfo}>
               <Text style={styles.priceLabel}>{t('market.detail.price')}</Text>
 
-              <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
+              {reducedPrice === null ? null : (
+                <Text testID="product-old-price" style={styles.priceOld}>
+                  {formatPrice(fullPrice)}
+                </Text>
+              )}
+
+              <Text testID="product-price" style={styles.price}>
+                {formatPrice(unitPrice)}
+              </Text>
 
               <Text style={styles.priceUnit}>{t('market.detail.perKg')}</Text>
 
@@ -594,7 +605,16 @@ export default function ProductScreen() {
                   </Text>
                 </View>
 
-                <Text style={styles.totalPrice}>{formatPrice(total)}</Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  {reducedPrice === null ? null : (
+                    <Text testID="product-old-total" style={styles.totalOld}>
+                      {formatPrice(fullPrice * quantity)}
+                    </Text>
+                  )}
+                  <Text testID="product-total" style={styles.totalPrice}>
+                    {formatPrice(total)}
+                  </Text>
+                </View>
               </View>
 
               {/* Afegir a la cistella */}

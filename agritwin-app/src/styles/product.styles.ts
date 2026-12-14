@@ -278,6 +278,13 @@ export function getProductStyles(
       marginTop: 2,
     },
 
+    priceOld: {
+      color: C.muted,
+      fontSize: 16,
+      fontWeight: '600',
+      textDecorationLine: 'line-through',
+    },
+
     promotionTag: {
       alignSelf: 'flex-start',
       marginTop: 8,
@@ -528,6 +535,14 @@ export function getProductStyles(
       color: C.text,
       fontSize: 11,
       marginTop: 7,
+    },
+
+    totalOld: {
+      color: C.muted,
+      fontSize: 13,
+      fontWeight: '600',
+      textDecorationLine: 'line-through',
+      fontVariant: ['tabular-nums'],
     },
 
     totalPrice: {
