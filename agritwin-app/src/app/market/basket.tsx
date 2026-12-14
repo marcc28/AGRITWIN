@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { useBasket } from '@/hooks/use-basket';
 import { createBasketCheckoutSession } from '@/services/api_basket';
+import { basketItemPrice } from '@/utils/marketPromotion';
 import { getBasketStyles } from '@/styles/basket.styles';
 
 const BASKET_PAGE_SIZE = 12;
@@ -292,7 +293,8 @@ export default function BasketScreen() {
         ) : (
           visibleItems.map((item) => {
             const quantity = Number(item.quantity) || 0;
-            const price = Number(item.price_per_kg) || 0;
+            const fullPrice = Number(item.price_per_kg) || 0;
+            const price = basketItemPrice(item);
             const subtotal = quantity * price;
             const productId = item.product_id;
             const updating = updatingItemIds.has(productId);
@@ -316,6 +318,12 @@ export default function BasketScreen() {
                     <Text style={styles.productName}>{item.product}</Text>
 
                     <Text style={styles.unitPrice}>
+                      {price === fullPrice ? null : (
+                        <Text style={styles.unitPriceOld}>
+                          {formatPrice(fullPrice, locale)}
+                        </Text>
+                      )}
+                      {price === fullPrice ? '' : ' '}
                       {formatPrice(price, locale)} {t('basket.perKg')}
                     </Text>
 

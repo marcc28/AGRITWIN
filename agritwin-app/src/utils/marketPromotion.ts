@@ -1,3 +1,4 @@
+import type { BasketItem } from '@/services/api_basket';
 import type { MarketPromotion, PromotionType } from '@/services/api_market';
 
 export const PROMOTION_TYPES: PromotionType[] = [
@@ -55,6 +56,24 @@ export function getPromotionError(
 
 export function isPercentPromotion(type: PromotionType): boolean {
   return type === 'percent_20' || type === 'percent_50';
+}
+
+/**
+ * The price per kg charged with an active percent offer, or null without one.
+ * 2 for 1 and 3 for 1 keep the price.
+ */
+export function offerPricePerKg(
+  promotion: MarketPromotion | null | undefined,
+): number | null {
+  const offer = activePromotion(promotion);
+  if (!offer || !isPercentPromotion(offer.type)) return null;
+  if (offer.offer_price_per_kg == null) return null;
+  return Number(offer.offer_price_per_kg);
+}
+
+/** The price per kg that is charged for a basket item. */
+export function basketItemPrice(item: BasketItem): number {
+  return Number(item.offer_price_per_kg ?? item.price_per_kg) || 0;
 }
 
 /** The offer a client sees, or null when there is none today. */

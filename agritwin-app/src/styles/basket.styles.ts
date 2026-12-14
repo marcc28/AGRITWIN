@@ -171,6 +171,9 @@ export function getBasketStyles(
       color: palette.textMuted,
       fontSize: 12,
     },
+    unitPriceOld: {
+      textDecorationLine: 'line-through',
+    },
     subtotal: {
       color: palette.primary,
       fontSize: 15,

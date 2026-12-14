@@ -52,6 +52,7 @@ export type MarketPromotion = {
   ends_on: string;
   is_active: boolean;
   offer_price: number | string;
+  offer_price_per_kg?: number | string | null;
 };
 
 type CreateMarketProductData = {

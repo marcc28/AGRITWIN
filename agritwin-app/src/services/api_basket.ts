@@ -64,6 +64,8 @@ export type BasketItem = {
   image_url?: string | null;
   quantity: number;
   price_per_kg: number;
+  /** Price per kg charged while a percent offer is active. */
+  offer_price_per_kg?: number | string | null;
 };
 
 export type Basket = {
