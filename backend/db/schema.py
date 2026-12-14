@@ -617,6 +617,8 @@ class WeatherCache(Base):
     )
     alert_type: Mapped[str | None] = mapped_column(String(50))
     alert_message: Mapped[str | None] = mapped_column(Text)
+    # Alert types already sent to the phone, so the same alert is not sent twice.
+    alert_notified: Mapped[str | None] = mapped_column(String(50))
 
     field: Mapped["Field"] = relationship(back_populates="weather")
 
@@ -947,5 +949,28 @@ class PlantDiagnosisRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+
+class PushToken(Base):
+    """The Expo push token of one phone where the user is logged in."""
+
+    __tablename__ = "push_tokens"
+    __table_args__ = (Index("idx_push_tokens_user_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    # Day the tasks of today were sent to this phone.
+    tasks_notified_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
         server_default=func.current_timestamp(),
     )
