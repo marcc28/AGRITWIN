@@ -1102,5 +1102,8 @@
       "checkoutFailed": "No se pudo iniciar la compra.",
       "removeFailed": "Error al eliminar el producto."
     }
+  },
+  "notifications": {
+    "channel": "Avisos del huerto"
   }
 }
