@@ -41,7 +41,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { getMarketStyles, getMarketPalette } from '../../styles/market.styles';
-import { searchMarketProducts } from '@/services/api_market';
+import {
+  searchMarketProducts,
+  type MarketPromotion,
+  type PromotionType,
+} from '@/services/api_market';
+import { activePromotion, isPercentPromotion } from '@/utils/marketPromotion';
 import { prefetchImages } from '@/services/imagePrefetch';
 import {
   MARKET_PAGE_SIZE,
@@ -65,6 +70,7 @@ type Product = {
   is_hidden?: boolean;
   image_url?: string | null;
   url_image?: string | null;
+  promotion?: MarketPromotion | null;
 };
 
 const PAGE_SIZE = MARKET_PAGE_SIZE;
@@ -126,6 +132,7 @@ type ProductCardProps = {
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
   hiddenLabel: string;
+  promotionLabel: (type: PromotionType) => string;
   viewProductLabel: (name: string) => string;
   onPress: () => void;
   onToggleBasket: () => void;
@@ -245,6 +252,7 @@ function ProductCard({
   lowStockLabel,
   availableLabel,
   hiddenLabel,
+  promotionLabel,
   viewProductLabel,
   onPress,
   onToggleBasket,
@@ -258,6 +266,9 @@ function ProductCard({
   onHoverOut: () => void;
 }) {
   const imageUrl = product.image_url ?? product.url_image;
+  // Only an offer inside its dates is shown.
+  const offer = activePromotion(product.promotion);
+  const percentOffer = offer && isPercentPromotion(offer.type) ? offer : null;
 
   const units = Math.max(0, Math.trunc(Number(product.left_units)));
 
@@ -353,14 +364,35 @@ function ProductCard({
               {isHidden ? hiddenLabel : stockLabel}
             </Text>
           </View>
+
+          {offer ? (
+            <Text
+              testID={`product-promotion-${product.id}`}
+              style={styles.promotionTag}
+            >
+              {promotionLabel(offer.type)}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.priceMain}>
+          {percentOffer ? (
+            <Text
+              testID={`product-old-price-${product.id}`}
+              style={styles.priceOld}
+            >
+              {euros(product.price, language)} €
+            </Text>
+          ) : null}
           <Text
             testID={`product-price-${product.id}`}
             style={styles.priceValue}
           >
-            {euros(product.price, language)} €
+            {euros(
+              percentOffer ? Number(percentOffer.offer_price) : product.price,
+              language,
+            )}{' '}
+            €
           </Text>
         </View>
       </Pressable>
@@ -441,6 +473,7 @@ type MarketListContentProps = {
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
   hiddenLabel: string;
+  promotionLabel: (type: PromotionType) => string;
   noMatchLabel: (query: string) => string;
   noProductsLabel: string;
   viewProductLabel: (name: string) => string;
@@ -482,6 +515,7 @@ function MarketListContent({
   lowStockLabel,
   availableLabel,
   hiddenLabel,
+  promotionLabel,
   noMatchLabel,
   noProductsLabel,
   viewProductLabel,
@@ -535,6 +569,7 @@ function MarketListContent({
           lowStockLabel={lowStockLabel}
           availableLabel={availableLabel}
           hiddenLabel={hiddenLabel}
+          promotionLabel={promotionLabel}
           viewProductLabel={viewProductLabel}
           onPress={() => onOpenProduct(product.id)}
           onToggleBasket={() => onToggleBasket(product.id)}
@@ -1165,6 +1200,7 @@ export function MarketScreen({ canBuy = true }: MarketScreenProps) {
             t('market.stock.available', { count: units })
           }
           hiddenLabel={t('market.hiddenLabel')}
+          promotionLabel={(type) => t(`market.promotion.types.${type}`)}
           noMatchLabel={(query) => t('market.noMatch', { query })}
           noProductsLabel={t('market.noProducts')}
           viewProductLabel={(name) => t('market.viewProduct', { name })}
