@@ -1102,5 +1102,15 @@
       "checkoutFailed": "No se pudo iniciar la compra.",
       "removeFailed": "Error al eliminar el producto."
     }
+  },
+  "whatIf": {
+    "view": {
+      "label": "Vista 3D del huerto con {{zones}} zonas, {{stressed}} con falta de agua",
+      "noOutline": "Este huerto no tiene un contorno guardado, así que no se puede dibujar.",
+      "dry": "Seco",
+      "wet": "Húmedo",
+      "stress": "Falta de agua",
+      "unplaced": "Zonas sin contorno guardado:"
+    }
   }
 }

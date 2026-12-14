@@ -1103,5 +1103,15 @@
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
       "removeFailed": "Error eliminant el producte."
     }
+  },
+  "whatIf": {
+    "view": {
+      "label": "Vista 3D de l'hort amb {{zones}} zones, {{stressed}} amb manca d'aigua",
+      "noOutline": "Aquest hort no té cap contorn desat, així que no es pot dibuixar.",
+      "dry": "Sec",
+      "wet": "Humit",
+      "stress": "Manca d'aigua",
+      "unplaced": "Zones sense contorn desat:"
+    }
   }
 }

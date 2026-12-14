@@ -1102,5 +1102,15 @@
       "checkoutFailed": "Could not start checkout.",
       "removeFailed": "Error removing the product."
     }
+  },
+  "whatIf": {
+    "view": {
+      "label": "3D view of the garden with {{zones}} zones, {{stressed}} short of water",
+      "noOutline": "This garden has no saved border, so it cannot be drawn.",
+      "dry": "Dry",
+      "wet": "Wet",
+      "stress": "Short of water",
+      "unplaced": "Zones without a saved outline:"
+    }
   }
 }

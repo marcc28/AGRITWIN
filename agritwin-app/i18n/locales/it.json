@@ -1102,5 +1102,15 @@
       "checkoutFailed": "Impossibile avviare il pagamento.",
       "removeFailed": "Errore durante la rimozione del prodotto."
     }
+  },
+  "whatIf": {
+    "view": {
+      "label": "Vista 3D dell'orto con {{zones}} zone, {{stressed}} senza abbastanza acqua",
+      "noOutline": "Questo orto non ha un contorno salvato, quindi non si può disegnare.",
+      "dry": "Secco",
+      "wet": "Umido",
+      "stress": "Manca acqua",
+      "unplaced": "Zone senza contorno salvato:"
+    }
   }
 }
