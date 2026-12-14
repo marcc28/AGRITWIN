@@ -411,3 +411,102 @@ def test_product_manager_model_and_basket_tables_are_registered():
     assert Basket.__tablename__ == "baskets"
     assert BasketItem.__tablename__ == "basket_items"
     assert {"product_managers", "baskets", "basket_items"}.issubset(Base.metadata.tables)
+
+
+# The active promotion of a product (#367): a percent offer changes the price
+# that is charged; 2 for 1 and 3 for 1 keep it.
+
+
+def _rows(session, rows):
+    result = MagicMock()
+    result.mappings.return_value.all.return_value = rows
+    session.execute.return_value = result
+
+
+@pytest.mark.asyncio
+async def test_the_basket_shows_the_offer_price_of_an_active_percent_promotion(
+    payment_service, session
+):
+    _rows(
+        session,
+        [
+            {"product": "Tomata", "price_per_kg": Decimal("5.20"), "promotion_type": "percent_20"},
+            {"product": "Enciam", "price_per_kg": Decimal("2.40"), "promotion_type": "two_for_one"},
+            {"product": "Patata", "price_per_kg": Decimal("3.00"), "promotion_type": None},
+        ],
+    )
+
+    items = (await payment_service.get_basket(uuid4()))["items"]
+
+    assert items[0]["offer_price_per_kg"] == Decimal("4.16")
+    assert "offer_price_per_kg" not in items[1]
+    assert "offer_price_per_kg" not in items[2]
+    assert all("promotion_type" not in item for item in items)
+    # Only an offer inside its dates is joined: the query gets the day.
+    assert "today" in session.execute.call_args.args[1]
+
+
+@pytest.mark.asyncio
+async def test_buying_a_product_charges_its_percent_offer(payment_service, session):
+    product_id = uuid4()
+    _rows(
+        session,
+        [
+            {
+                "id": product_id,
+                "product": "Tomata",
+                "price": Decimal("2.50"),
+                "is_hidden": False,
+                "promotion_type": "percent_50",
+            }
+        ],
+    )
+
+    products = await payment_service._get_checkout_products(
+        [BasketItemCreate(productId=product_id, quantity="2")]
+    )
+
+    assert products[0]["price"] == Decimal("1.25")
+    assert "promotion_type" not in products[0]
+    assert payment_service._prepare_order(products)[1] == 250
+
+
+@pytest.mark.asyncio
+async def test_paying_the_basket_charges_the_offer_and_keeps_2_for_1_at_its_price(
+    payment_service, session, monkeypatch
+):
+    _rows(
+        session,
+        [
+            {
+                "id": uuid4(),
+                "product": "Tomata",
+                "price": Decimal("5.20"),
+                "is_hidden": False,
+                "quantity": Decimal("2"),
+                "promotion_type": "percent_20",
+            },
+            {
+                "id": uuid4(),
+                "product": "Enciam",
+                "price": Decimal("2.40"),
+                "is_hidden": False,
+                "quantity": Decimal("1"),
+                "promotion_type": "two_for_one",
+            },
+        ],
+    )
+    monkeypatch.setattr(stripe.Customer, "create", lambda **kwargs: SimpleNamespace(id="cus_1"))
+    monkeypatch.setattr(
+        stripe.EphemeralKey, "create", lambda **kwargs: SimpleNamespace(secret="ek_1")
+    )
+    monkeypatch.setattr(
+        stripe.PaymentIntent,
+        "create",
+        lambda **kwargs: SimpleNamespace(client_secret="pi_secret"),
+    )
+
+    result = await payment_service.create_payment_sheet(uuid4())
+
+    # 2 kg x 4.16 + 1 kg x 2.40
+    assert result["amount"] == 1072

@@ -493,16 +493,16 @@ def test_another_provider_and_a_client_cannot_change_the_promotion(flow, today, 
 
 
 @pytest.mark.parametrize(
-    ("promotion_type", "offer_price"),
+    ("promotion_type", "offer_price", "offer_price_per_kg"),
     [
-        ("percent_20", "2.00"),
-        ("percent_50", "1.25"),
-        ("two_for_one", "2.50"),
-        ("three_for_one", "2.50"),
+        ("percent_20", "2.00", "2.48"),
+        ("percent_50", "1.25", "1.55"),
+        ("two_for_one", "2.50", "3.10"),
+        ("three_for_one", "2.50", "3.10"),
     ],
 )
 def test_inside_the_dates_the_market_shows_the_offer_price(
-    flow, today, promotion_type, offer_price
+    flow, today, promotion_type, offer_price, offer_price_per_kg
 ):
     client, _ = flow
     product_id = create(client).json()["id"]
@@ -514,6 +514,7 @@ def test_inside_the_dates_the_market_shows_the_offer_price(
     for offer in [listed, detail]:
         assert offer["is_active"] is True
         assert offer["offer_price"] == offer_price
+        assert offer["offer_price_per_kg"] == offer_price_per_kg
 
 
 @pytest.mark.parametrize(
@@ -533,6 +534,7 @@ def test_outside_the_dates_the_offer_is_not_active(flow, today, starts_on, ends_
 
     assert offer["is_active"] is False
     assert offer["offer_price"] == "1.25"
+    assert offer["offer_price_per_kg"] == "1.55"
 
 
 def test_the_first_and_the_last_day_are_inside_the_dates(flow, today):

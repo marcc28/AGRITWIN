@@ -1,9 +1,11 @@
 import {
   activePromotion,
+  basketItemPrice,
   EMPTY_PROMOTION_FORM,
   getPromotionError,
   isPercentPromotion,
   isPromotionEmpty,
+  offerPricePerKg,
   promotionFormValues,
 } from '@/utils/marketPromotion';
 
@@ -72,5 +74,35 @@ describe('market promotion helpers', () => {
     expect(isPercentPromotion('percent_50')).toBe(true);
     expect(isPercentPromotion('two_for_one')).toBe(false);
     expect(isPercentPromotion('three_for_one')).toBe(false);
+  });
+
+  it('charges the reduced price per kg only for an active percent offer', () => {
+    const percent = { ...offer, offer_price_per_kg: '1.55' };
+
+    expect(offerPricePerKg(percent)).toBe(1.55);
+    expect(offerPricePerKg({ ...percent, is_active: false })).toBeNull();
+    expect(
+      offerPricePerKg({
+        ...percent,
+        type: 'two_for_one',
+        offer_price_per_kg: '3.10',
+      }),
+    ).toBeNull();
+    expect(offerPricePerKg({ ...offer, offer_price_per_kg: null })).toBeNull();
+    expect(offerPricePerKg(null)).toBeNull();
+  });
+
+  it('charges the offer price of a basket item when it has one', () => {
+    const item = {
+      id: 'row-1',
+      product_id: 'tomato',
+      product: 'Tomata',
+      quantity: 2,
+      price_per_kg: 5.2,
+    };
+
+    expect(basketItemPrice({ ...item, offer_price_per_kg: '4.16' })).toBe(4.16);
+    expect(basketItemPrice(item)).toBe(5.2);
+    expect(basketItemPrice({ ...item, offer_price_per_kg: null })).toBe(5.2);
   });
 });

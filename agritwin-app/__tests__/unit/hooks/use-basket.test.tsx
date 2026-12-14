@@ -55,6 +55,16 @@ describe('useBasket', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('totals an item with an offer at its reduced price', async () => {
+    (getBasket as jest.Mock).mockResolvedValue({
+      items: [{ ...basket.items[0], offer_price_per_kg: '2.40' }],
+    });
+    const { result } = renderHook(() => useBasket());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.total).toBeCloseTo(4.8);
+  });
+
   it('reports an initial load error and always ends loading', async () => {
     (getBasket as jest.Mock).mockRejectedValueOnce(new Error('offline'));
     const { result } = renderHook(() => useBasket());

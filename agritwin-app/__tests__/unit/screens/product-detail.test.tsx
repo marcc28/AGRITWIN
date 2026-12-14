@@ -273,6 +273,31 @@ describe('Market product detail screen', () => {
     expect(screen.getByTestId('product-promotion')).toHaveTextContent(
       'market.promotion.offer.two_for_one',
     );
+    // 2 for 1 keeps the price per kg.
+    expect(screen.getByTestId('product-price')).toHaveTextContent(/2,25/);
+    expect(screen.queryByTestId('product-old-price')).toBeNull();
+    expect(screen.queryByTestId('product-old-total')).toBeNull();
+  });
+
+  it('shows and totals the reduced price per kg of a percent offer', () => {
+    setProduct({
+      ...savedProduct,
+      promotion: {
+        type: 'percent_20',
+        starts_on: '2026-12-10',
+        ends_on: '2026-12-20',
+        is_active: true,
+        offer_price: '2.00',
+        offer_price_per_kg: '1.80',
+      },
+    } as typeof savedProduct);
+
+    render(<ProductScreen />);
+
+    expect(screen.getByTestId('product-old-price')).toHaveTextContent(/2,25/);
+    expect(screen.getByTestId('product-price')).toHaveTextContent(/1,80/);
+    expect(screen.getByTestId('product-old-total')).toHaveTextContent(/2,25/);
+    expect(screen.getByTestId('product-total')).toHaveTextContent(/1,80/);
   });
 
   it('hides a promotion outside its dates', () => {

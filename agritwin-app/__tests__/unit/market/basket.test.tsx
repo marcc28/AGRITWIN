@@ -175,6 +175,22 @@ describe('BasketScreen', () => {
     expect(screen.getByText('10,50 €')).toBeTruthy();
   });
 
+  it('shows the old and the reduced price of an item with an offer', () => {
+    mockBasketState.items = [
+      {
+        ...item('tomato', 'Tomata'),
+        price_per_kg: 5.2,
+        offer_price_per_kg: 4.16,
+      } as ReturnType<typeof item>,
+    ];
+    mockBasketState.total = 8.32;
+    renderBasket();
+
+    expect(screen.getByText('5,20 €')).toBeTruthy();
+    expect(screen.getByText(/4,16 €/)).toBeTruthy();
+    expect(screen.getAllByText('8,32 €').length).toBeGreaterThan(0);
+  });
+
   it('updates quantity from the plus control and accepts comma decimals', async () => {
     renderBasket();
 
