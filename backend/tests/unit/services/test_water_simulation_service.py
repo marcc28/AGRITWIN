@@ -293,3 +293,11 @@ def test_default_clock_is_naive_utc():
     from services.water_simulation_service import _utc_now
 
     assert _utc_now().tzinfo is None
+
+
+@pytest.mark.asyncio
+async def test_ensure_field_of_user():
+    service, *_ = make_service([FakeResult(scalar=make_field()), FakeResult(scalar=None)])
+    await service.ensure_field_of_user(USER_ID, 3)
+    with pytest.raises(FieldNotFoundError):
+        await service.ensure_field_of_user(USER_ID, 99)

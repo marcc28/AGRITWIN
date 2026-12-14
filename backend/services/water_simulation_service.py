@@ -239,6 +239,10 @@ class WaterSimulationService:
             raise FieldNotFoundError(field_id)
         return field
 
+    async def ensure_field_of_user(self, user_id: UUID, field_id: int) -> None:
+        """Raise FieldNotFoundError unless the garden belongs to the user."""
+        await self._field_of_user(user_id, field_id)
+
     async def _zones(self, field_id: int) -> tuple[list[PlantedZone], list[SkippedZone]]:
         result = await self._db.execute(
             select(Zone, FieldCrop, Crop)
