@@ -17,6 +17,12 @@ jest.mock('@/hooks/use-infinite-field-crops', () => ({
   useInfiniteFieldCrops: jest.fn(() => mockCropList),
 }));
 
+jest.mock('@/field-visualization/FieldVisualization', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return ({ fieldId }: { fieldId: number }) => <Text>field-3d:{fieldId}</Text>;
+});
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
 }));
@@ -78,6 +84,16 @@ describe('CropsScreen', () => {
     render(<CropsScreen />);
 
     expect(mockedUseInfiniteCrops).toHaveBeenCalledWith(7);
+    expect(screen.getByText('field-3d:7')).toBeTruthy();
+  });
+
+  it('opens recommendations even when the field has no crop assignment', () => {
+    render(<CropsScreen />);
+    fireEvent.press(screen.getByText('recommendations.view'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/recommendations/[fieldId]',
+      params: { fieldId: '7', fieldName: 'Hort' },
+    });
   });
 
   it('routes to add and detail screens for the selected field', () => {
