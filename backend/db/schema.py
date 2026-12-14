@@ -342,6 +342,45 @@ class ConteMercat(Base):
         back_populates="product",
         passive_deletes=True,
     )
+    # Loaded with the product, so every product response shows its offer.
+    promotion: Mapped["ProductPromotion | None"] = relationship(
+        back_populates="product",
+        uselist=False,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ProductPromotion(Base):
+    """The only promotion of a product. Removing it keeps the product."""
+
+    __tablename__ = "product_promotions"
+    __table_args__ = (
+        CheckConstraint(
+            "type IN ('two_for_one', 'three_for_one', 'percent_20', 'percent_50')",
+            name="chk_product_promotions_type",
+        ),
+        CheckConstraint("ends_on >= starts_on", name="chk_product_promotions_dates"),
+    )
+
+    # The product is the key: a product cannot have a second promotion.
+    product_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conte_mercat.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+    product: Mapped["ConteMercat"] = relationship(back_populates="promotion")
 
 
 class ProductManager(Base):
