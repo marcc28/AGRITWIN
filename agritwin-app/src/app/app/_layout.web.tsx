@@ -1,88 +1,16 @@
 import {
-  Image,
-  Pressable,
-  Text,
   View,
   StyleSheet,
   useColorScheme,
   useWindowDimensions,
-  type ImageSourcePropType,
 } from 'react-native';
-import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import {
-  Tabs,
-  TabList,
-  TabTrigger,
-  TabSlot,
-  type TabTriggerSlotProps,
-} from 'expo-router/ui';
+import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
 
 import { Colors } from '@/constants/theme';
 import AppHeader from '@/components/AppHeader';
 import GardenPickerOverlay from '@/components/GardenPickerOverlay';
-
-function WebTabButton({
-  name,
-  label,
-  icon,
-  isFocused,
-  ...props
-}: TabTriggerSlotProps & {
-  name: string;
-  label: string;
-  icon: ImageSourcePropType;
-}) {
-  const scheme = useColorScheme();
-  const { width, height } = useWindowDimensions();
-  const compactLandscape = width > height && height < 600;
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-  const pathname = usePathname();
-  const active = Boolean(isFocused) || pathname.startsWith(`/app/${name}`);
-  const tint = active ? colors.primaryDark : colors.textMuted;
-
-  return (
-    <Pressable
-      {...props}
-      style={({ pressed }) => [styles.tab, pressed ? styles.tabPressed : null]}
-    >
-      <View
-        style={[
-          styles.iconWrap,
-          active
-            ? {
-                backgroundColor: colors.successBackground,
-                borderColor: colors.successBorder,
-              }
-            : null,
-          compactLandscape ? styles.iconWrapCompact : null,
-        ]}
-      >
-        <Image
-          source={icon}
-          style={[
-            styles.icon,
-            compactLandscape ? styles.iconCompact : null,
-            { tintColor: tint },
-          ]}
-        />
-      </View>
-      <Text
-        numberOfLines={1}
-        style={[
-          styles.label,
-          compactLandscape ? styles.labelCompact : null,
-          {
-            color: tint,
-            fontWeight: active ? '800' : '500',
-          },
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+import WebTabButton from '@/components/WebTabButton';
 
 export default function WebLayout() {
   const { t } = useTranslation();
@@ -180,44 +108,5 @@ const styles = StyleSheet.create({
   tabListCompact: {
     paddingTop: 3,
     paddingBottom: 4,
-  },
-  tab: {
-    flex: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 2,
-  },
-  tabPressed: {
-    opacity: 0.75,
-  },
-  iconWrap: {
-    width: 48,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  iconWrapCompact: {
-    width: 40,
-    height: 26,
-  },
-  icon: {
-    width: 22,
-    height: 22,
-  },
-  iconCompact: {
-    width: 19,
-    height: 19,
-  },
-  label: {
-    fontSize: 11,
-  },
-  labelCompact: {
-    fontSize: 10,
   },
 });

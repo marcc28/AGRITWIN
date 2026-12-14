@@ -45,7 +45,7 @@ describe('auth kept in memory', () => {
   });
 
   it('reads the secure store only once', async () => {
-    await setAuth('anna', 'token-1');
+    await setAuth('anna', 'token-1', undefined, 'client');
     getItem.mockClear();
 
     const first = await getAuth();
@@ -55,16 +55,17 @@ describe('auth kept in memory', () => {
       token: 'token-1',
       refreshToken: null,
       username: 'anna',
+      account_type: 'client',
     });
     expect(second).toBe(first);
-    expect(getItem).toHaveBeenCalledTimes(3);
+    expect(getItem).toHaveBeenCalledTimes(4);
   });
 
   it('sees the new credentials after a login', async () => {
-    await setAuth('anna', 'token-1');
+    await setAuth('anna', 'token-1', undefined, 'client');
     await getAuth();
 
-    await setAuth('anna', 'token-2', 'refresh-2');
+    await setAuth('anna', 'token-2', 'refresh-2', 'client');
 
     await expect(getAuth()).resolves.toMatchObject({
       token: 'token-2',
@@ -73,7 +74,7 @@ describe('auth kept in memory', () => {
   });
 
   it('forgets the credentials and the cached data on logout', async () => {
-    await setAuth('anna', 'token-1');
+    await setAuth('anna', 'token-1', undefined, 'client');
     await getAuth();
 
     await clearAuth();
@@ -83,18 +84,18 @@ describe('auth kept in memory', () => {
   });
 
   it('drops the cached data when another user logs in', async () => {
-    await setAuth('anna', 'token-1');
+    await setAuth('anna', 'token-1', undefined, 'client');
     expect(clearQueryCache).not.toHaveBeenCalled();
 
-    await setAuth('anna', 'token-2');
+    await setAuth('anna', 'token-2', undefined, 'client');
     expect(clearQueryCache).not.toHaveBeenCalled();
 
-    await setAuth('marc', 'token-3');
+    await setAuth('marc', 'token-3', undefined, 'client');
     expect(clearQueryCache).toHaveBeenCalledTimes(1);
   });
 
   it('uses the renewed token right after a refresh', async () => {
-    await setAuth('anna', 'old-token', 'refresh-1');
+    await setAuth('anna', 'old-token', 'refresh-1', 'client');
     await getAuth();
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -111,11 +112,13 @@ describe('auth kept in memory', () => {
 
   it('keeps a session that only has the refresh token', async () => {
     storage.agritwin_refresh_token = 'refresh-1';
+    storage.agritwin_account_type = 'client';
 
     await expect(getAuth()).resolves.toEqual({
       token: null,
       refreshToken: 'refresh-1',
       username: null,
+      account_type: 'client',
     });
   });
 

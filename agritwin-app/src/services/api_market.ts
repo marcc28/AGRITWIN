@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { authenticatedFetch, getAuth } from './auth';
+import { invalidateMarket } from './cacheInvalidation';
 import { Platform } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 
@@ -30,22 +31,35 @@ export type MarketProduct = {
   id: string | number;
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
   price_per_kg: number | null;
   left_units: number;
   is_hidden?: boolean;
   created_at?: string;
+<<<<<<< HEAD
   image_urls: string[];
+=======
+  image_url?: string | null;
+  image_urls?: string[] | null;
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 
 type CreateMarketProductData = {
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
-  price_per_kg: number | null;
+  price_per_kg: number;
   left_units: number;
   is_hidden: boolean;
+<<<<<<< HEAD
   images?: ImagePickerAsset[];
+=======
+  images?: ImagePicker.ImagePickerAsset[];
+  /** Backward compatibility for existing callers. */
+  image?: ImagePicker.ImagePickerAsset | null;
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 
 // --------------------------------------------------
@@ -58,6 +72,31 @@ const marketLanguageQuery = (language: string) => {
   return normalizedLanguage.toLowerCase().split('-')[0] === 'ca'
     ? ''
     : `language=${encodeURIComponent(normalizedLanguage)}`;
+};
+
+const appendProductImage = async (
+  formData: FormData,
+  image: ImagePickerAsset,
+  index: number,
+) => {
+  const imageName = image.fileName || `product-${Date.now()}-${index}.jpg`;
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    if (!image.file) {
+      throw new Error(
+        'El navegador no ha retornat el fitxer d’imatge seleccionat.',
+      );
+    }
+    formData.append('images', image.file, imageName);
+    return;
+  }
+
+  formData.append('images', {
+    uri: image.uri,
+    name: imageName,
+    type: imageType,
+  } as any);
 };
 
 /**
@@ -320,17 +359,26 @@ export const createMarketProduct = async (
   formData.append('left_units', String(data.left_units));
   formData.append('is_hidden', String(data.is_hidden));
 
+  // Optional texts: an empty value is not sent and is stored as empty.
   if (data.tecnical_name?.trim()) {
     formData.append('tecnical_name', data.tecnical_name.trim());
   }
 
-  if (data.price_per_kg !== null) {
-    formData.append('price_per_kg', String(data.price_per_kg));
+  if (data.description?.trim()) {
+    formData.append('description', data.description.trim());
   }
 
+<<<<<<< HEAD
   // Adjuntar totes les imatges amb el camp "images"
   for (const image of data.images ?? []) {
     await appendImageToFormData(formData, 'images', image);
+=======
+  formData.append('price_per_kg', String(data.price_per_kg));
+
+  const images = data.images ?? (data.image ? [data.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
   }
 
   const auth = await getAuth();
@@ -355,10 +403,13 @@ export const createMarketProduct = async (
     auth.token,
   );
 
-  return readApiResponse<MarketProduct>(
+  const created = await readApiResponse<MarketProduct>(
     response,
     'No s’ha pogut crear el producte',
   );
+  // The new product must appear in the market at once.
+  invalidateMarket();
+  return created;
 };
 
 export type ManagerStatus = {
@@ -369,10 +420,6 @@ async function managerRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  if (!API_URL) {
-    throw new Error('No està configurada EXPO_PUBLIC_API_URL.');
-  }
-
   const auth = await getAuth();
 
   if (!auth?.token) {
@@ -406,7 +453,13 @@ async function managerRequest<T>(
     }
 
     if (response.status === 403) {
-      throw new Error('No tens permisos per gestionar productes.');
+      // Keep the backend code (another owner's product, not a provider...)
+      // so the screen can show it in the user's language.
+      throw new Error(
+        typeof data?.detail === 'string'
+          ? data.detail
+          : 'PRODUCT_MANAGER_REQUIRED',
+      );
     }
 
     throw new Error(detail);
@@ -423,17 +476,32 @@ export async function getMyMarketProducts(): Promise<MarketProduct[]> {
   return managerRequest<MarketProduct[]>('/mine');
 }
 
+/** One own product, also when it is withdrawn (the market hides it). */
+export async function getMyMarketProduct(
+  id: string | number,
+): Promise<MarketProduct> {
+  return managerRequest<MarketProduct>(`/mine/${encodeURIComponent(id)}`);
+}
+
 export type UpdateMarketProductData = {
   product?: string;
   tecnical_name?: string | null;
+  description?: string | null;
   price?: number;
   price_per_kg?: number | null;
   left_units?: number;
   is_hidden?: boolean;
+<<<<<<< HEAD
   // Imatges noves que s'afegiran a les existents
   images?: ImagePickerAsset[];
   // Eliminar totes les imatges
   remove_images?: boolean;
+=======
+  image?: ImagePickerAsset | null;
+  images?: ImagePickerAsset[];
+  image_urls?: string[];
+  remove_image?: boolean;
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
 };
 export async function updateMarketProduct(
   id: string | number,
@@ -447,6 +515,11 @@ export async function updateMarketProduct(
 
   if (changes.tecnical_name !== undefined) {
     formData.append('tecnical_name', changes.tecnical_name ?? '');
+  }
+
+  if (changes.description !== undefined) {
+    // An empty text clears the description.
+    formData.append('description', changes.description ?? '');
   }
 
   if (changes.price !== undefined) {
@@ -468,6 +541,7 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
+<<<<<<< HEAD
   if (changes.remove_images) {
     if (changes.images?.length) {
       throw new Error(
@@ -476,6 +550,15 @@ export async function updateMarketProduct(
     }
 
     formData.append('remove_images', 'true');
+=======
+  const images = changes.images ?? (changes.image ? [changes.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
+  }
+
+  if (changes.image_urls !== undefined) {
+    formData.append('keep_image_urls', JSON.stringify(changes.image_urls));
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
   }
 
   // Afegir totes les imatges noves
@@ -483,13 +566,18 @@ export async function updateMarketProduct(
     await appendImageToFormData(formData, 'images', image);
   }
 
+<<<<<<< HEAD
   return managerRequest<MarketProduct>(
+=======
+  const updated = await managerRequest<MarketProduct>(
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
     `/${encodeURIComponent(id)}`,
     {
       method: 'PATCH',
       body: formData,
     },
   );
+<<<<<<< HEAD
 }
 
 export async function deleteMarketProductImage(
@@ -507,3 +595,23 @@ export async function deleteMarketProductImage(
     },
   );
 }
+=======
+  // Price, units, photos or visibility changed: the market must show it.
+  invalidateMarket();
+  return updated;
+}
+
+/**
+ * Withdraws a product from the market. The backend hides it and keeps the
+ * row, so the provider can still see and publish it again.
+ */
+export async function withdrawMarketProduct(
+  id: string | number,
+): Promise<void> {
+  await managerRequest<void>(`/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  // A withdrawn product must leave the market at once.
+  invalidateMarket();
+}
+>>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations

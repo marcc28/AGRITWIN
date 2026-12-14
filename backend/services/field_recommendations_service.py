@@ -11,6 +11,7 @@ from sqlalchemy.orm import aliased
 from db.schema import Crop, Field, FieldCrop, FieldRecommendation
 from prompts.field_recommendation_prompt import build_recommendation_prompt
 from services.ai_dependencies import translation_service as default_translation_service
+from services.field_zones_service import read_field_zones
 from services.translation_service import TranslationService
 
 
@@ -412,6 +413,9 @@ class FieldRecommendationService:
             return None
 
         field_context = field.to_dict()
+        field_context["sections"], field_context["planting_history"] = await read_field_zones(
+            self._db, field_id
+        )
 
         # --------------------------------------------------
         # 4. Recuperar els cultius del camp principal

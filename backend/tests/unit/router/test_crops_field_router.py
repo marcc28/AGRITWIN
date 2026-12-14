@@ -24,6 +24,9 @@ def field_crop(**overrides):
     values = {
         "id": 15,
         "field_id": 7,
+        "zone_id": 9,
+        "zone": SimpleNamespace(name="North"),
+        "historical_crops": [],
         "crop_id": 3,
         "crop": SimpleNamespace(name="Tomàquet"),
         "field": SimpleNamespace(name="Camp de prova"),
@@ -141,6 +144,8 @@ def test_get_field_crop_by_id(client, service):
     assert response.json() == {
         "id": 15,
         "field_id": 7,
+        "zone_id": 9,
+        "zone_name": "North",
         "field_name": "Camp de prova",
         "crop_id": 3,
         "crop_name": "Tomàquet",
@@ -149,6 +154,7 @@ def test_get_field_crop_by_id(client, service):
         "status": "planted",
         "notes": "Reg regular",
         "created_at": "2026-04-01T00:00:00Z",
+        "historical_crops": [],
     }
     service.get_field_crop_by_id.assert_awaited_once_with(
         field_crop_id=15,
@@ -169,6 +175,7 @@ def test_create_field_crop(client, service):
     service.create_field_crop.return_value = field_crop()
     payload = {
         "field_id": 7,
+        "zone_id": 9,
         "crop_id": 3,
         "planted_at": "2026-04-01",
         "expected_harvest_at": "2026-08-01",
@@ -183,6 +190,7 @@ def test_create_field_crop(client, service):
     service.create_field_crop.assert_awaited_once_with(
         user_id=USER_ID,
         field_id=7,
+        zone_id=9,
         crop_id=3,
         planted_at=date(2026, 4, 1),
         expected_harvest_at=date(2026, 8, 1),

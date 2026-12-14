@@ -59,7 +59,12 @@ export default function LoginScreen() {
       const data = await login(trimmedUsername, trimmedPassword);
 
       setLoadingProgress(0.55);
-      await setAuth(trimmedUsername, data.access_token, data.refresh_token);
+      await setAuth(
+        trimmedUsername,
+        data.access_token,
+        data.refresh_token,
+        data.account_type,
+      );
       setLoadingProgress(0.75);
 
       await routeAfterAuth();
@@ -182,7 +187,6 @@ export default function LoginScreen() {
         </Pressable>
         <View style={styles.signUpTextContainer}>
           <Text style={styles.signUpNormalText}>{t('login.noAccount')} </Text>
-
           <Pressable
             testID="signup-button"
             onPress={handleSignUp}

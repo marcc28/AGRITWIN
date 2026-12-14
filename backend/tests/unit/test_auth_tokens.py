@@ -45,6 +45,7 @@ def make_user():
         username="joan",
         email="joan@test.com",
         password_hash="hashed-password",
+        account_type="client",
     )
 
 
@@ -337,6 +338,7 @@ async def test_login_for_access_token_success(monkeypatch):
         "access_token": "access-token",
         "refresh_token": "refresh-token",
         "token_type": "bearer",
+        "account_type": "client",
     }
 
 

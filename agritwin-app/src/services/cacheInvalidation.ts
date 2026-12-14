@@ -42,3 +42,33 @@ export function invalidateFieldCrops(fieldId?: number) {
 export function invalidateCropCatalog() {
   refresh(queryKeys.cropCatalog);
 }
+
+type Listener = () => void;
+const marketListeners = new Set<Listener>();
+
+/**
+ * A product was created, edited, withdrawn or published again. The market
+ * pages are reloaded, and the products already scrolled in this session are
+ * dropped, so a withdrawn product never comes back from the cache.
+ */
+export function invalidateMarket() {
+  refresh(queryKeys.market);
+  queryClient.removeQueries({ queryKey: ['market-view'] });
+  // Only the first page is kept, to show something at once while it reloads.
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === 'market' && queryKey[1] === 'page' && queryKey[2] !== 0,
+  });
+  marketListeners.forEach((listener) => listener());
+}
+
+/**
+ * Calls `listener` after every change of the market products. The market
+ * screen stays mounted behind the other tabs, so it reloads on this signal.
+ */
+export function subscribeMarketChanges(listener: Listener) {
+  marketListeners.add(listener);
+  return () => {
+    marketListeners.delete(listener);
+  };
+}

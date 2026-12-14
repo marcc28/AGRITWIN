@@ -38,7 +38,7 @@ async def test_product_manager_service_dependency_closes_session(monkeypatch):
     monkeypatch.setattr(product_manager, "AsyncSessionLocal", session_context)
     monkeypatch.setattr(
         product_manager,
-        "ProductManagerService",
+        "ProviderService",
         lambda value: service if value is session else None,
     )
 

@@ -35,6 +35,7 @@ export async function signup(
       email,
       password,
       password_conf: passwordConfirm,
+      account_type: 'client',
       privacy_terms_accepted: privacyAccepted,
       security_terms_accepted: securityAccepted,
     }),
@@ -75,6 +76,7 @@ export async function login(username: string, password: string) {
 
   return data;
 }
+
 // --------------------------------------------------
 // PRIVACY NOTICE
 // --------------------------------------------------
@@ -319,8 +321,17 @@ export type Field = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
   device_count: number;
   devices_online?: number;
@@ -338,8 +349,17 @@ export type FieldPayload = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
 };
 

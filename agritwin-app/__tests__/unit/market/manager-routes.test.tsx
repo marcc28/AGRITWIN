@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Modal } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -11,11 +12,12 @@ import ProductManagerScreen from '@/app/market/product_manager';
 import LegacyManagerScreen from '@/app/market/edit';
 import LegalTermsRoute from '@/app/market/legal_terms';
 import {
-  deleteMarketProduct,
   getMyMarketProducts,
   getProductManagerStatus,
   updateMarketProduct,
+  withdrawMarketProduct,
 } from '@/services/api_market';
+import { clearAuth, getAuth } from '@/services/auth';
 
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
 
@@ -33,7 +35,12 @@ jest.mock('@/services/api_market', () => ({
   getProductManagerStatus: jest.fn(),
   getMyMarketProducts: jest.fn(),
   updateMarketProduct: jest.fn(),
-  deleteMarketProduct: jest.fn(),
+  withdrawMarketProduct: jest.fn(),
+}));
+
+jest.mock('@/services/auth', () => ({
+  clearAuth: jest.fn(),
+  getAuth: jest.fn(),
 }));
 
 jest.mock('react-i18next', () => {
@@ -88,7 +95,9 @@ describe('market product management routes', () => {
     });
     (getMyMarketProducts as jest.Mock).mockResolvedValue([]);
     (updateMarketProduct as jest.Mock).mockResolvedValue(undefined);
-    (deleteMarketProduct as jest.Mock).mockResolvedValue(undefined);
+    (withdrawMarketProduct as jest.Mock).mockResolvedValue(undefined);
+    (getAuth as jest.Mock).mockResolvedValue(null);
+    (clearAuth as jest.Mock).mockResolvedValue(undefined);
   });
 
   it.each([
@@ -173,6 +182,15 @@ describe('market product management routes', () => {
     expect(getMyMarketProducts).toHaveBeenCalledTimes(1);
   });
 
+  it('opens product management from the overview card', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Gestió de productes'));
+    expect(await screen.findByText('Els teus productes')).toBeTruthy();
+  });
+
   it('opens the legal information section from the manager overview', async () => {
     setAuthorized();
     render(<ProductManagerScreen />);
@@ -180,7 +198,9 @@ describe('market product management routes', () => {
     await waitFor(() =>
       expect(screen.getByText('Centre de gestió')).toBeTruthy(),
     );
-    fireEvent.press(screen.getAllByText('Termes legals')[0]);
+    fireEvent.press(
+      screen.getAllByText('Termes legals')[1].parent?.parent as never,
+    );
     expect(screen.getByText('Termes i condicions')).toBeTruthy();
     expect(
       screen.getByText('Mòdul pendent de connectar amb el backend'),
@@ -205,53 +225,27 @@ describe('market product management routes', () => {
     });
   });
 
-  it('confirms and applies a product visibility change', async () => {
+  it('withdraws a product only after confirmation and keeps it in the list', async () => {
     setAuthorized();
     render(<ProductManagerScreen />);
 
     await screen.findByText('Centre de gestió');
     fireEvent.press(screen.getByText('Productes'));
     await screen.findByText('Tomata');
-    fireEvent.press(screen.getByText('Amagar'));
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
 
-    expect(
-      screen.getByText('Vols amagar "Tomata" del mercat públic?'),
-    ).toBeTruthy();
-    fireEvent.press(screen.getAllByText('Amagar', { exact: true }).at(-1)!);
-
-    await waitFor(() =>
-      expect(updateMarketProduct).toHaveBeenCalledWith('tomato', {
-        is_hidden: true,
-      }),
-    );
-    expect(
-      screen.getByText('El producte "Tomata" s’ha amagat correctament.'),
-    ).toBeTruthy();
-    expect(screen.getAllByText('Privats').length).toBeGreaterThan(0);
-  });
-
-  it('deletes a product only after confirmation', async () => {
-    setAuthorized();
-    render(<ProductManagerScreen />);
-
-    await screen.findByText('Centre de gestió');
-    fireEvent.press(screen.getByText('Productes'));
-    await screen.findByText('Tomata');
-    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
-
-    expect(
-      screen.getByText(
-        'Segur que vols eliminar "Tomata"? Aquesta acció no es pot desfer.',
-      ),
-    ).toBeTruthy();
-    expect(deleteMarketProduct).not.toHaveBeenCalled();
-    fireEvent.press(screen.getAllByText('Eliminar', { exact: true }).at(-1)!);
+    expect(screen.getByText(/Vols retirar «Tomata» del mercat\?/)).toBeTruthy();
+    expect(withdrawMarketProduct).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('my-product-confirm'));
 
     await waitFor(() =>
-      expect(deleteMarketProduct).toHaveBeenCalledWith('tomato'),
+      expect(withdrawMarketProduct).toHaveBeenCalledWith('tomato'),
     );
-    expect(screen.queryByText('Tomata')).toBeNull();
-    expect(screen.getByText('S’ha eliminat "Tomata".')).toBeTruthy();
+    expect(updateMarketProduct).not.toHaveBeenCalled();
+    expect(screen.getByText('«Tomata» s’ha retirat del mercat.')).toBeTruthy();
+    // The row is kept: the product stays in the list, now withdrawn.
+    expect(screen.getByText('Tomata')).toBeTruthy();
+    expect(screen.getAllByText('Retirat').length).toBeGreaterThan(1);
   });
 
   it('shows an empty catalog and routes to product creation', async () => {
@@ -275,10 +269,12 @@ describe('market product management routes', () => {
     render(<ProductManagerScreen />);
 
     expect(await screen.findByText('offline')).toBeTruthy();
+    fireEvent.press(screen.getByText('Tornar'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByText('Torna-ho a provar'));
     expect(await screen.findByText('Accés restringit')).toBeTruthy();
     fireEvent.press(screen.getByText('Tornar'));
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(2);
   });
 
   it('publishes a hidden product and reports visibility errors', async () => {
@@ -304,20 +300,162 @@ describe('market product management routes', () => {
     ).toBeTruthy();
   });
 
-  it('keeps a product when deletion fails and displays the server error', async () => {
+  it('reports a fallback error when the withdraw rejects unexpectedly', async () => {
     setAuthorized();
-    (deleteMarketProduct as jest.Mock).mockRejectedValueOnce(
-      new Error('delete failed'),
+    (withdrawMarketProduct as jest.Mock).mockRejectedValueOnce('offline');
+    render(<ProductManagerScreen />);
+
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
+    fireEvent.press(screen.getByTestId('my-product-confirm'));
+
+    expect(
+      await screen.findByText('No s’ha pogut actualitzar el producte.'),
+    ).toBeTruthy();
+  });
+
+  it('routes back from the authorized non-provider manager screen', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('arrow-back'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/app/market');
+  });
+
+  it('keeps a product on sale when the withdraw is rejected for another owner', async () => {
+    setAuthorized();
+    (withdrawMarketProduct as jest.Mock).mockRejectedValueOnce(
+      new Error('PRODUCT_NOT_OWNED'),
     );
     render(<ProductManagerScreen />);
 
     await screen.findByText('Centre de gestió');
     fireEvent.press(screen.getByText('Productes'));
     await screen.findByText('Tomata');
-    fireEvent.press(screen.getAllByLabelText('Eliminar producte')[0]);
-    fireEvent.press(screen.getAllByText('Eliminar', { exact: true }).at(-1)!);
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
+    fireEvent.press(screen.getByTestId('my-product-confirm'));
 
-    expect(await screen.findByText('delete failed')).toBeTruthy();
+    // The backend code is shown in the user's language.
+    expect(
+      await screen.findByText(
+        'Aquest producte és d’un altre proveïdor. Només pots canviar els teus productes.',
+      ),
+    ).toBeTruthy();
     expect(screen.getByText('Tomata')).toBeTruthy();
+    expect(screen.getAllByText('A la venda').length).toBeGreaterThan(1);
+  });
+
+  it('filters the provider products with the total, on sale and withdrawn cards', async () => {
+    (getAuth as jest.Mock).mockResolvedValue({
+      token: 'provider-token',
+      account_type: 'provider',
+    });
+    (getMyMarketProducts as jest.Mock).mockResolvedValue(products);
+    render(<ProductManagerScreen />);
+    await screen.findByText('Tomata');
+    expect(screen.getByText('Patata')).toBeTruthy();
+
+    // On sale: only the products in the market.
+    fireEvent.press(screen.getByTestId('my-products-filter-onSale'));
+    expect(screen.getByText('Tomata')).toBeTruthy();
+    expect(screen.queryByText('Patata')).toBeNull();
+    expect(screen.getByTestId('my-products-count')).toHaveTextContent('1');
+    expect(
+      screen.getByTestId('my-products-filter-onSale').props.accessibilityState,
+    ).toEqual(expect.objectContaining({ selected: true }));
+
+    // Withdrawn: only the hidden products.
+    fireEvent.press(screen.getByTestId('my-products-filter-withdrawn'));
+    expect(screen.getByText('Patata')).toBeTruthy();
+    expect(screen.queryByText('Tomata')).toBeNull();
+
+    // Pressing the selected card again shows every product.
+    fireEvent.press(screen.getByTestId('my-products-filter-withdrawn'));
+    expect(screen.getByText('Tomata')).toBeTruthy();
+    expect(screen.getByText('Patata')).toBeTruthy();
+    expect(screen.getByTestId('my-products-count')).toHaveTextContent('2');
+  });
+
+  it('explains an empty filter and goes back to every product', async () => {
+    (getAuth as jest.Mock).mockResolvedValue({
+      token: 'provider-token',
+      account_type: 'provider',
+    });
+    (getMyMarketProducts as jest.Mock).mockResolvedValue([products[0]]);
+    render(<ProductManagerScreen />);
+    await screen.findByText('Tomata');
+
+    fireEvent.press(screen.getByTestId('my-products-filter-withdrawn'));
+
+    expect(screen.getByText('No tens cap producte retirat.')).toBeTruthy();
+    expect(screen.queryByText('Tomata')).toBeNull();
+    fireEvent.press(screen.getByText('Mostra’ls tots'));
+    expect(screen.getByText('Tomata')).toBeTruthy();
+  });
+
+  it('loads provider products without manager permission checks or an extra log out', async () => {
+    (getAuth as jest.Mock).mockResolvedValue({
+      token: 'provider-token',
+      account_type: 'provider',
+    });
+    (getMyMarketProducts as jest.Mock).mockResolvedValue(products);
+    render(<ProductManagerScreen />);
+
+    expect(await screen.findByText('Tomata')).toBeTruthy();
+    expect(getProductManagerStatus).not.toHaveBeenCalled();
+    expect(screen.queryByText('Productes')).toBeNull();
+    expect(screen.getByText('Els meus productes')).toBeTruthy();
+    // Log out is in the profile, as for the other accounts.
+    expect(screen.queryByTestId('product-manager-logout')).toBeNull();
+    expect(clearAuth).not.toHaveBeenCalled();
+  });
+
+  it('shows the refresh indicator while a catalog refresh is pending', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+
+    let finishRefresh!: (items: typeof products) => void;
+    (getMyMarketProducts as jest.Mock).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    expect(screen.getByText('refresh-outline')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Torna-ho a provar'));
+    expect(screen.queryByText('refresh-outline')).toBeNull();
+
+    finishRefresh(products);
+    await waitFor(() => expect(getMyMarketProducts).toHaveBeenCalledTimes(2));
+  });
+
+  it('closes the confirmation and result modals with their system callbacks', async () => {
+    setAuthorized();
+    render(<ProductManagerScreen />);
+    await screen.findByText('Centre de gestió');
+    fireEvent.press(screen.getByText('Productes'));
+    await screen.findByText('Tomata');
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
+
+    fireEvent.press(screen.getAllByText('Cancel·lar').at(-1)!);
+    expect(screen.queryByText(/Vols retirar «Tomata» del mercat\?/)).toBeNull();
+
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
+    const reopenedVisibilityModal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((modal) => modal.props.visible)!;
+    act(() => reopenedVisibilityModal.props.onRequestClose());
+    expect(screen.queryByText(/Vols retirar «Tomata» del mercat\?/)).toBeNull();
+
+    fireEvent.press(screen.getByLabelText('Retirar el producte'));
+    fireEvent.press(screen.getByTestId('my-product-confirm'));
+    await screen.findByText('«Tomata» s’ha retirat del mercat.');
+    const resultModal = screen
+      .UNSAFE_getAllByType(Modal)
+      .find((modal) => modal.props.visible)!;
+    act(() => resultModal.props.onRequestClose());
+    expect(screen.queryByText('«Tomata» s’ha retirat del mercat.')).toBeNull();
   });
 });
