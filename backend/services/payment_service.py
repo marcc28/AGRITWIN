@@ -8,6 +8,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.basket import BasketItemCreate, BasketItemUpdate
+from models.promotion import PERCENT_OFF, offer_price, promotion_today
 from services.content_market_service import ConteMercatService
 
 
@@ -297,20 +298,29 @@ class PaymentService:
                     cm.price,
                     cm.price_per_kg,
                     cm.left_units,
-                    cm.image_urls ->> 0 AS image_url
+                    cm.image_urls ->> 0 AS image_url,
+                    pp.type AS promotion_type
                 FROM baskets b
                 JOIN basket_items bi
                     ON bi.basket_id = b.id
                 JOIN conte_mercat cm
                     ON cm.id = bi.product_id
+                LEFT JOIN product_promotions pp
+                    ON pp.product_id = cm.id
+                    AND pp.starts_on <= :today
+                    AND pp.ends_on >= :today
                 WHERE b.user_id = :user_id
                   AND cm.is_hidden = FALSE
                 ORDER BY cm.created_at DESC
             """),
-            {"user_id": user_id},
+            {"user_id": user_id, "today": promotion_today()},
         )
 
         items = [dict(row) for row in result.mappings().all()]
+        for item in items:
+            offer = self._offer_price(item, item.get("price_per_kg"))
+            if offer is not None:
+                item["offer_price_per_kg"] = offer
 
         return {"items": items}
 
@@ -332,6 +342,23 @@ class PaymentService:
 
         return int(result.scalar_one())
 
+    @staticmethod
+    def _offer_price(row: dict, price) -> Decimal | None:
+        """The price with the active percent offer of the row, or None without one.
+
+        2 for 1 and 3 for 1 keep the price.
+        """
+        promotion_type = row.pop("promotion_type", None)
+        if promotion_type not in PERCENT_OFF or price is None:
+            return None
+        return offer_price(promotion_type, price)
+
+    @classmethod
+    def _charge_offer(cls, product: dict) -> None:
+        offer = cls._offer_price(product, product.get("price"))
+        if offer is not None:
+            product["price"] = offer
+
     # ============================================================
     # PRODUCTS FOR PAYMENT
     # ============================================================
@@ -346,16 +373,21 @@ class PaymentService:
                     COALESCE(cm.price_per_kg, cm.price) AS price,
                     cm.left_units,
                     cm.is_hidden,
-                    bi.quantity
+                    bi.quantity,
+                    pp.type AS promotion_type
                 FROM baskets b
                 JOIN basket_items bi
                     ON bi.basket_id = b.id
                 JOIN conte_mercat cm
                     ON cm.id = bi.product_id
+                LEFT JOIN product_promotions pp
+                    ON pp.product_id = cm.id
+                    AND pp.starts_on <= :today
+                    AND pp.ends_on >= :today
                 WHERE b.user_id = :user_id
                 ORDER BY cm.created_at DESC
             """),
-            {"user_id": user_id},
+            {"user_id": user_id, "today": promotion_today()},
         )
 
         products = [dict(row) for row in result.mappings().all()]
@@ -372,6 +404,7 @@ class PaymentService:
                     status_code=400,
                     detail=(f"El producte {product['product']} ja no està disponible"),
                 )
+            self._charge_offer(product)
 
         return products
 
@@ -387,20 +420,27 @@ class PaymentService:
 
         query = text("""
             SELECT
-                id,
-                product,
-                COALESCE(price_per_kg, price) AS price,
-                left_units,
-                is_hidden
-            FROM conte_mercat
-            WHERE id IN :product_ids
+                cm.id,
+                cm.product,
+                COALESCE(cm.price_per_kg, cm.price) AS price,
+                cm.left_units,
+                cm.is_hidden,
+                pp.type AS promotion_type
+            FROM conte_mercat cm
+            LEFT JOIN product_promotions pp
+                ON pp.product_id = cm.id
+                AND pp.starts_on <= :today
+                AND pp.ends_on >= :today
+            WHERE cm.id IN :product_ids
         """).bindparams(bindparam("product_ids", expanding=True))
 
         result = await self._session.execute(
             query,
-            {"product_ids": list(quantities)},
+            {"product_ids": list(quantities), "today": promotion_today()},
         )
         catalog = {row["id"]: dict(row) for row in result.mappings().all()}
+        for product in catalog.values():
+            self._charge_offer(product)
 
         products = []
         for product_id, quantity in quantities.items():

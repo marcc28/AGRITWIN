@@ -33,6 +33,7 @@ class PromotionRead(BaseModel):
     ends_on: date
     is_active: bool
     offer_price: Decimal
+    offer_price_per_kg: Decimal | None = None
 
 
 def offer_price(promotion_type: str, price) -> Decimal:
@@ -45,16 +46,24 @@ def offer_price(promotion_type: str, price) -> Decimal:
     return reduced.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def describe_promotion(promotion, price, today: date | None = None) -> dict:
+def promotion_today() -> date:
+    """The day an offer applies: the date in Spain."""
+    from services.task_service import madrid_today
+
+    return madrid_today()
+
+
+def describe_promotion(promotion, price, today: date | None = None, price_per_kg=None) -> dict:
     """The promotion of a product as the app shows it, and if it applies today."""
     if today is None:
-        from services.task_service import madrid_today
-
-        today = madrid_today()
+        today = promotion_today()
     return {
         "type": promotion.type,
         "starts_on": promotion.starts_on,
         "ends_on": promotion.ends_on,
         "is_active": promotion.starts_on <= today <= promotion.ends_on,
         "offer_price": offer_price(promotion.type, price),
+        "offer_price_per_kg": (
+            None if price_per_kg is None else offer_price(promotion.type, price_per_kg)
+        ),
     }

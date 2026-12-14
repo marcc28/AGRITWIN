@@ -61,7 +61,9 @@ class ConteMercatRead(BaseModel):
                 "promotion": _loaded_promotion(value),
             }
             if data["promotion"] is not None:
-                data["promotion"] = describe_promotion(data["promotion"], data["price"])
+                data["promotion"] = describe_promotion(
+                    data["promotion"], data["price"], price_per_kg=data["price_per_kg"]
+                )
 
         image_urls = data.get("image_urls") or []
         legacy_image_url = data.get("image_url")
