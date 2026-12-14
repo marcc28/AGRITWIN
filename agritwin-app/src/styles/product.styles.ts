@@ -278,6 +278,19 @@ export function getProductStyles(
       marginTop: 2,
     },
 
+    promotionTag: {
+      alignSelf: 'flex-start',
+      marginTop: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      overflow: 'hidden',
+      backgroundColor: C.primary,
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
     stockBadge: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -874,6 +874,32 @@
       "missingId": "No product was given.",
       "loadFailed": "The product could not be loaded.",
       "saveFailed": "The changes could not be saved."
+    },
+    "promotion": {
+      "title": "Promotion",
+      "hint": "Choose an offer and the dates it is shown on the market. A product can have only one promotion.",
+      "startsOn": "Start date",
+      "endsOn": "End date",
+      "remove": "Remove the promotion",
+      "types": {
+        "two_for_one": "2 for 1",
+        "three_for_one": "3 for 1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "2 for 1 offer",
+        "three_for_one": "3 for 1 offer",
+        "percent_20": "20% off",
+        "percent_50": "50% off"
+      },
+      "errors": {
+        "typeRequired": "Choose the type of promotion.",
+        "datesRequired": "Enter the start date and the end date.",
+        "datesInvalid": "The end date cannot be before the start date.",
+        "alreadyExists": "This product already has a promotion.",
+        "notFound": "This product has no promotion."
+      }
     }
   },
   "weather": {

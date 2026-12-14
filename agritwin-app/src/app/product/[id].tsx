@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { type MarketProduct } from '@/services/api_market';
+import { activePromotion } from '@/utils/marketPromotion';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import {
   findProductInMarketPages,
@@ -292,6 +293,8 @@ export default function ProductScreen() {
     );
   }
 
+  // Only an offer inside its dates is shown.
+  const offer = activePromotion(product.promotion);
   const rawAvailable = Number(product.left_units);
   const available = Number.isFinite(rawAvailable)
     ? Math.max(0, Math.floor(rawAvailable * 100) / 100)
@@ -440,6 +443,12 @@ export default function ProductScreen() {
               <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
 
               <Text style={styles.priceUnit}>{t('market.detail.perKg')}</Text>
+
+              {offer ? (
+                <Text testID="product-promotion" style={styles.promotionTag}>
+                  {t(`market.promotion.offer.${offer.type}`)}
+                </Text>
+              ) : null}
             </View>
 
             <View
