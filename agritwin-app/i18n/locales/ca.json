@@ -23,7 +23,8 @@
     "profile": "Perfil",
     "calendar": "Calendari",
     "diagnosis": "Diagnòstic",
-    "Crops": "Cultius"
+    "Crops": "Cultius",
+    "myProducts": "Els meus productes"
   },
   "tasks": {
     "title": "Tasques",
@@ -128,6 +129,8 @@
     "creatingAccount": "Creant compte...",
     "alreadyHaveAccount": "Ja tens un compte?",
     "success": "El compte s'ha creat correctament",
+    "createProviderAccount": "Registra't com a proveïdor",
+    "createClientProviderAccount": "Registra't com a client-proveïdor",
     "errors": {
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",
@@ -144,6 +147,99 @@
       "loading": "Carregant document...",
       "close": "Tancar",
       "loadError": "No s'ha pogut carregar el document"
+    }
+  },
+  "providerSignup": {
+    "title": "Registre de proveïdor",
+    "intro": "Crea el teu compte per començar a oferir els teus productes a AgriTwin.",
+    "backToAccount": "Torna a les dades del compte",
+    "steps": {
+      "account": {
+        "title": "Dades del compte",
+        "hint": "Introdueix les dades per crear el teu accés a AgriTwin."
+      },
+      "provider": {
+        "title": "Dades del proveïdor",
+        "hint": "Afegeix la informació fiscal i empresarial del teu negoci."
+      },
+      "contact": {
+        "title": "Dades de contacte",
+        "hint": "Afegeix el telèfon i l’adreça del teu negoci."
+      },
+      "accountType": {
+        "title": "Tipus de compte",
+        "hint": "Tria si només vols oferir productes o també comprar a AgriTwin."
+      },
+      "legal": {
+        "title": "Condicions legals",
+        "hint": "Revisa i accepta els documents per acabar el registre."
+      }
+    },
+    "sections": {
+      "account": "Dades del compte",
+      "provider": "Dades del proveïdor",
+      "contact": "Dades de contacte"
+    },
+    "fields": {
+      "username": "Nom d'usuari *",
+      "email": "Correu electrònic *",
+      "password": "Contrasenya *",
+      "passwordConfirmation": "Confirma la contrasenya *",
+      "taxId": "DNI / NIE / NIF *",
+      "businessName": "Nom de l'empresa o explotació *",
+      "description": "Descripció de l'activitat",
+      "phone": "Telèfon *",
+      "address": "Adreça *",
+      "postalCode": "Codi postal *",
+      "city": "Ciutat",
+      "province": "Província *"
+    },
+    "legal": {
+      "sectionTitle": "Documents legals",
+      "privacy": "Política de privacitat",
+      "security": "Política de seguretat",
+      "acceptPrefix": "He llegit i accepto:",
+      "acceptJoin": "i",
+      "accessibility": "Acceptar la política de privacitat i la política de seguretat",
+      "version": "Versió {{version}}",
+      "loadError": "No s'ha pogut carregar el document.",
+      "closeDocument": "Tancar document",
+      "loading": "Carregant document...",
+      "close": "Tancar"
+    },
+    "accountType": {
+      "title": "Tipus de compte",
+      "alsoClient": "També vull tenir un compte de client",
+      "clientProviderHint": "Podràs oferir els teus productes i també comprar a AgriTwin.",
+      "providerOnlyHint": "Crearàs un compte només per oferir els teus productes.",
+      "selectedClientProvider": "Tipus seleccionat: Client i proveïdor",
+      "selectedProvider": "Tipus seleccionat: Només proveïdor",
+      "infoButton": "Més informació",
+      "providerInfoTitle": "Proveïdor",
+      "providerInfo": "Aquest compte ven al mercat. No inclou les eines de l'hort. Registra't amb usuari, contrasenya i identificador fiscal espanyol.",
+      "clientProviderInfoTitle": "Client i proveïdor",
+      "clientProviderInfo": "Aquest compte utilitza l'aplicació i també ven al mercat. Registra't amb usuari, contrasenya i identificador fiscal espanyol."
+    },
+    "errorTitle": "Error",
+    "submit": "Crear compte de proveïdor",
+    "successTitle": "Registre completat",
+    "successMessage": "El compte s'ha creat correctament. Ja pots iniciar sessió.",
+    "continue": "Continuar",
+    "alreadyHaveAccount": "Ja tens un compte?",
+    "login": "Inicia sessió",
+    "errors": {
+      "requiredFields": "Omple tots els camps obligatoris.",
+      "passwordMismatch": "Les contrasenyes no coincideixen.",
+      "passwordMinLength": "La contrasenya ha de tenir almenys 8 caràcters.",
+      "invalidEmail": "Introdueix una adreça electrònica vàlida.",
+      "legalRequired": "Has d'acceptar la política de privacitat i la política de seguretat.",
+      "phoneLength": "El telèfon ha de tenir entre 9 i 14 dígits.",
+      "taxIdInvalid": "El DNI, NIE o NIF no és vàlid.",
+      "emailTaken": "Aquest correu electrònic ja està registrat.",
+      "usernameTaken": "Aquest nom d'usuari ja està registrat.",
+      "taxIdTaken": "Aquest identificador fiscal ja està registrat.",
+      "registrationConflict": "Ja existeix un compte amb aquestes dades.",
+      "createFailed": "No s'ha pogut crear el compte de proveïdor."
     }
   },
   "settings": {
@@ -377,8 +473,14 @@
       "back": "Tornar als cultius",
       "hint": "Gestiona els cultius d’aquest camp.",
       "cropType": "Tipus de cultiu",
+      "zone": "Zona",
+      "searchFao": "Cerca a la llista de cultius de la FAO",
+      "selectZoneAndFaoCrop": "Selecciona una zona i un cultiu de les propostes de la FAO.",
       "selectCrop": "Selecciona un cultiu",
       "noAvailableCrops": "No hi ha més cultius per afegir.",
+      "searchCrops": "Cerca un cultiu...",
+      "clearCropSearch": "Esborra la cerca",
+      "noCropSearchResults": "No s’han trobat cultius coincidents.",
       "plantedAt": "Data de plantació",
       "expectedHarvestAt": "Collita prevista",
       "selectDate": "Selecciona una data",
@@ -432,6 +534,8 @@
       "cropZones": "En quines zones?",
       "allZones": "Totes les zones",
       "addCrop": "Afegeix un altre cultiu",
+      "selectFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "zoneAlreadyHasCrop": "Cada zona només pot tenir un cultiu actual. Tria zones diferents per a cultius diferents.",
       "sectionOutside": "La zona ha de quedar completament dins del camp.",
       "sectionOverlap": "La zona no pot solapar zones excloses ni altres zones."
     },
@@ -606,6 +710,7 @@
       "missingProductId": "No s’ha indicat cap producte.",
       "loading": "Carregant producte…",
       "loadingDescription": "Estem obtenint les dades del mercat.",
+      "productDescription": "Descripció",
       "back": "Tornar al mercat",
       "eyebrow": "AGRITWIN · MERCAT",
       "price": "PREU DEL PRODUCTE",
@@ -660,7 +765,15 @@
         "units": "Unitats disponibles",
         "imageUrl": "URL de la imatge",
         "hidden": "Producte ocult",
-        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult."
+        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult.",
+        "description": "Descripció",
+        "optional": "opcional",
+        "photos": "Fotos del producte",
+        "addPhotos": "Afegir fotos",
+        "dropPhotos": "O arrossega les fotos aquí",
+        "dropPhotosHere": "Deixa anar les fotos aquí",
+        "removePhoto": "Eliminar la foto {{number}}",
+        "removeNewPhoto": "Eliminar la foto nova {{number}}"
       },
       "errors": {
         "nameRequired": "Introdueix el nom del producte.",
@@ -668,8 +781,13 @@
         "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
         "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
         "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
-        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
-      }
+        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar.",
+        "photoRequired": "Afegeix almenys una foto del producte.",
+        "validationTitle": "Revisa el formulari"
+      },
+      "photoPermissionTitle": "Permís necessari",
+      "photoPermissionMessage": "Cal permetre l’accés a la galeria per seleccionar una foto.",
+      "galleryError": "No s’ha pogut obrir la galeria de fotos."
     },
     "productManager": {
       "navigation": {
@@ -731,7 +849,35 @@
       "deleteSuccessTitle": "Producte eliminat",
       "deleteSuccessMessage": "S’ha eliminat \"{{product}}\".",
       "deleteFailedTitle": "No s’ha pogut eliminar el producte",
-      "deleteFailedMessage": "Torna-ho a provar."
+      "deleteFailedMessage": "Torna-ho a provar.",
+      "onSale": "A la venda",
+      "withdrawn": "Retirat",
+      "withdraw": "Retirar",
+      "withdrawProduct": "Retirar el producte",
+      "confirmWithdraw": "Vols retirar «{{product}}» del mercat? Deixarà de sortir al mercat, però el conservaràs a la teva llista i el podràs tornar a publicar.",
+      "withdrawSuccess": "«{{product}}» s’ha retirat del mercat.",
+      "myProductsTitle": "Els meus productes",
+      "myProductsDescription": "Crea, edita i retira els teus productes del mercat.",
+      "errors": {
+        "notFound": "Aquest producte no existeix.",
+        "notOwned": "Aquest producte és d’un altre proveïdor. Només pots canviar els teus productes.",
+        "notAllowed": "Només un proveïdor pot gestionar productes."
+      },
+      "showFilter": "Mostra: {{filter}}",
+      "emptyOnSale": "No tens cap producte a la venda.",
+      "emptyWithdrawn": "No tens cap producte retirat.",
+      "showAll": "Mostra’ls tots"
+    },
+    "editProduct": {
+      "title": "Editar producte",
+      "subtitle": "Modifica la informació del teu producte.",
+      "save": "Desar canvis",
+      "loading": "Carregant el producte…",
+      "savedTitle": "Canvis desats",
+      "savedMessage": "El producte s’ha actualitzat correctament.",
+      "missingId": "No s’ha indicat cap producte.",
+      "loadFailed": "No s’ha pogut carregar el producte.",
+      "saveFailed": "No s’han pogut desar els canvis."
     }
   },
   "weather": {

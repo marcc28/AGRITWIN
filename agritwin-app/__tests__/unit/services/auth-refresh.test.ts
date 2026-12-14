@@ -58,7 +58,7 @@ describe('auth refresh and authenticated requests', () => {
   });
 
   it('refreshes and stores the returned access and rotated refresh tokens', async () => {
-    await setAuth('farmer', 'old-access', 'old-refresh');
+    await setAuth('farmer', 'old-access', 'old-refresh', 'client');
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -71,6 +71,7 @@ describe('auth refresh and authenticated requests', () => {
       accessToken: 'new-access',
       refreshToken: 'new-refresh',
       username: 'farmer',
+      account_type: 'client',
     });
     expect(storage.agritwin_access_token).toBe('new-access');
     expect(storage.agritwin_refresh_token).toBe('new-refresh');
@@ -78,17 +79,18 @@ describe('auth refresh and authenticated requests', () => {
       token: 'new-access',
       refreshToken: 'new-refresh',
       username: 'farmer',
+      account_type: 'client',
     });
   });
 
   it('clears cached account data when a different user signs in', async () => {
-    await setAuth('first-farmer', 'first-access', 'first-refresh');
-    await setAuth('second-farmer', 'second-access', 'second-refresh');
+    await setAuth('first-farmer', 'first-access', 'first-refresh', 'client');
+    await setAuth('second-farmer', 'second-access', 'second-refresh', 'client');
     expect(clearQueryCache).toHaveBeenCalled();
   });
 
   it('redirects and clears credentials for an unauthorized refresh', async () => {
-    await setAuth('farmer', 'old-access', 'expired-refresh');
+    await setAuth('farmer', 'old-access', 'expired-refresh', 'client');
     global.fetch = jest
       .fn()
       .mockResolvedValue({ ok: false, status: 401 }) as jest.Mock;
@@ -98,7 +100,7 @@ describe('auth refresh and authenticated requests', () => {
   });
 
   it('expires the session when the refresh response has no access token', async () => {
-    await setAuth('farmer', 'old-access', 'refresh-token');
+    await setAuth('farmer', 'old-access', 'refresh-token', 'client');
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ refresh_token: 'rotated' }),

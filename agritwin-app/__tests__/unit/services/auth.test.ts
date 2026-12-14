@@ -18,6 +18,7 @@ describe('auth service', () => {
   const TOKEN_KEY = 'agritwin_access_token';
   const REFRESH_TOKEN_KEY = 'agritwin_refresh_token';
   const USERNAME_KEY = 'agritwin_username';
+  const ACCOUNT_TYPE_KEY = 'agritwin_account_type';
 
   let storage: Record<string, string>;
   let localStorageMock: {
@@ -79,9 +80,9 @@ describe('auth service', () => {
     });
 
     it('should save username, access token and refresh token', async () => {
-      await setAuth('testuser', 'access-token', 'refresh-token');
+      await setAuth('testuser', 'access-token', 'refresh-token', 'provider');
 
-      expect(localStorageMock.setItem).toHaveBeenCalledTimes(3);
+      expect(localStorageMock.setItem).toHaveBeenCalledTimes(4);
 
       expect(localStorageMock.setItem).toHaveBeenCalledWith(
         USERNAME_KEY,
@@ -97,12 +98,16 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
         'refresh-token',
       );
+      expect(localStorageMock.setItem).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+        'provider',
+      );
     });
 
     it('should not save refresh token when it is not provided', async () => {
-      await setAuth('testuser', 'access-token');
+      await setAuth('testuser', 'access-token', undefined, 'provider');
 
-      expect(localStorageMock.setItem).toHaveBeenCalledTimes(2);
+      expect(localStorageMock.setItem).toHaveBeenCalledTimes(3);
 
       expect(localStorageMock.setItem).not.toHaveBeenCalledWith(
         REFRESH_TOKEN_KEY,
@@ -111,7 +116,7 @@ describe('auth service', () => {
     });
 
     it('should not use SecureStore on web', async () => {
-      await setAuth('testuser', 'access-token', 'refresh-token');
+      await setAuth('testuser', 'access-token', 'refresh-token', 'provider');
 
       expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
     });
@@ -123,9 +128,9 @@ describe('auth service', () => {
     });
 
     it('should save all credentials using SecureStore', async () => {
-      await setAuth('testuser', 'access-token', 'refresh-token');
+      await setAuth('testuser', 'access-token', 'refresh-token', 'provider');
 
-      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(3);
+      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(4);
 
       expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
         USERNAME_KEY,
@@ -141,12 +146,16 @@ describe('auth service', () => {
         REFRESH_TOKEN_KEY,
         'refresh-token',
       );
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+        'provider',
+      );
     });
 
     it('should not save refresh token when it is not provided', async () => {
-      await setAuth('testuser', 'access-token');
+      await setAuth('testuser', 'access-token', undefined, 'provider');
 
-      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(2);
+      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(3);
 
       expect(SecureStore.setItemAsync).not.toHaveBeenCalledWith(
         REFRESH_TOKEN_KEY,
@@ -155,7 +164,7 @@ describe('auth service', () => {
     });
 
     it('should not use localStorage on native', async () => {
-      await setAuth('testuser', 'access-token', 'refresh-token');
+      await setAuth('testuser', 'access-token', 'refresh-token', 'provider');
 
       expect(localStorageMock.setItem).not.toHaveBeenCalled();
     });
@@ -170,6 +179,7 @@ describe('auth service', () => {
       storage[TOKEN_KEY] = 'access-token';
       storage[REFRESH_TOKEN_KEY] = 'refresh-token';
       storage[USERNAME_KEY] = 'testuser';
+      storage[ACCOUNT_TYPE_KEY] = 'provider';
 
       const result = await getAuth();
 
@@ -177,11 +187,13 @@ describe('auth service', () => {
         token: 'access-token',
         refreshToken: 'refresh-token',
         username: 'testuser',
+        account_type: 'provider',
       });
 
       expect(localStorageMock.getItem).toHaveBeenCalledWith(TOKEN_KEY);
       expect(localStorageMock.getItem).toHaveBeenCalledWith(REFRESH_TOKEN_KEY);
       expect(localStorageMock.getItem).toHaveBeenCalledWith(USERNAME_KEY);
+      expect(localStorageMock.getItem).toHaveBeenCalledWith(ACCOUNT_TYPE_KEY);
     });
 
     it('should return null when access token does not exist', async () => {
@@ -200,6 +212,7 @@ describe('auth service', () => {
         token: null,
         refreshToken: 'refresh-token',
         username: 'testuser',
+        account_type: null,
       });
     });
 
@@ -212,6 +225,7 @@ describe('auth service', () => {
         token: 'access-token',
         refreshToken: null,
         username: null,
+        account_type: null,
       });
     });
 
@@ -233,7 +247,8 @@ describe('auth service', () => {
       (SecureStore.getItemAsync as jest.Mock)
         .mockResolvedValueOnce('access-token')
         .mockResolvedValueOnce('refresh-token')
-        .mockResolvedValueOnce('testuser');
+        .mockResolvedValueOnce('testuser')
+        .mockResolvedValueOnce('provider');
 
       const result = await getAuth();
 
@@ -241,6 +256,7 @@ describe('auth service', () => {
         token: 'access-token',
         refreshToken: 'refresh-token',
         username: 'testuser',
+        account_type: 'provider',
       });
 
       expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(1, TOKEN_KEY);
@@ -251,13 +267,18 @@ describe('auth service', () => {
       );
 
       expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(3, USERNAME_KEY);
+      expect(SecureStore.getItemAsync).toHaveBeenNthCalledWith(
+        4,
+        ACCOUNT_TYPE_KEY,
+      );
     });
 
     it('should return refresh credentials when the access token does not exist', async () => {
       (SecureStore.getItemAsync as jest.Mock)
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce('refresh-token')
-        .mockResolvedValueOnce('testuser');
+        .mockResolvedValueOnce('testuser')
+        .mockResolvedValueOnce(null);
 
       const result = await getAuth();
 
@@ -265,6 +286,7 @@ describe('auth service', () => {
         token: null,
         refreshToken: 'refresh-token',
         username: 'testuser',
+        account_type: null,
       });
     });
 
@@ -289,13 +311,16 @@ describe('auth service', () => {
 
       await clearAuth();
 
-      expect(localStorageMock.removeItem).toHaveBeenCalledTimes(3);
+      expect(localStorageMock.removeItem).toHaveBeenCalledTimes(4);
 
       expect(localStorageMock.removeItem).toHaveBeenCalledWith(TOKEN_KEY);
       expect(localStorageMock.removeItem).toHaveBeenCalledWith(
         REFRESH_TOKEN_KEY,
       );
       expect(localStorageMock.removeItem).toHaveBeenCalledWith(USERNAME_KEY);
+      expect(localStorageMock.removeItem).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+      );
 
       expect(storage).toEqual({});
     });
@@ -321,13 +346,16 @@ describe('auth service', () => {
     it('should delete all credentials using SecureStore', async () => {
       await clearAuth();
 
-      expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(3);
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(4);
 
       expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(TOKEN_KEY);
       expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
         REFRESH_TOKEN_KEY,
       );
       expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(USERNAME_KEY);
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+        ACCOUNT_TYPE_KEY,
+      );
     });
 
     it('should call clearCurrentField', async () => {
@@ -351,9 +379,9 @@ describe('auth service', () => {
         new Error('SecureStore write failed'),
       );
 
-      await expect(setAuth('testuser', 'access-token')).rejects.toThrow(
-        'SecureStore write failed',
-      );
+      await expect(
+        setAuth('testuser', 'access-token', undefined, 'provider'),
+      ).rejects.toThrow('SecureStore write failed');
     });
 
     it('should propagate SecureStore getItemAsync errors', async () => {

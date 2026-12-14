@@ -46,6 +46,8 @@ COPY models/ ./models/
 COPY services/ ./services/
 COPY templates/ ./templates/
 COPY prompts/ ./prompts/
+COPY utils/ ./utils/
+
 COPY main.py ./
 COPY PRIVACY.md ./
 COPY SECURITY.md ./

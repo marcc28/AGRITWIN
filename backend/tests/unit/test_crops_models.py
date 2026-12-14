@@ -7,17 +7,16 @@ from models.crops import CropCreate, CropRead, CropUpdate
 
 
 def test_crop_create_accepts_optional_fields():
-    assert CropCreate(name="Ordi").model_dump() == {
+    assert CropCreate(name="Ordi", fao_id="0012").model_dump() == {
         "name": "Ordi",
-        "scientific_name": None,
-        "category": None,
+        "fao_id": "0012",
     }
 
 
 @pytest.mark.parametrize("value", ["", " " * 101])
 def test_crop_create_validates_name_length(value):
     with pytest.raises(ValidationError):
-        CropCreate(name=value)
+        CropCreate(name=value, fao_id="0012")
 
 
 def test_crop_update_allows_partial_updates_but_validates_name():

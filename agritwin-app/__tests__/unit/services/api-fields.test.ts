@@ -102,6 +102,7 @@ describe('fields api', () => {
           email: 'a@test.com',
           password: 'password',
           password_conf: 'password',
+          account_type: 'client',
           privacy_terms_accepted: true,
           security_terms_accepted: true,
         }),

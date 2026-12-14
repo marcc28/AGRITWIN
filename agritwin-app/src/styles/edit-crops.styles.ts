@@ -223,11 +223,20 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  cropName: {
+  cropRowDetails: {
     flex: 1,
+  },
+
+  cropName: {
     color: Colors.light.text,
     fontSize: 14,
     fontWeight: '600',
+  },
+
+  cropZoneName: {
+    marginTop: 2,
+    color: Colors.light.textMuted,
+    fontSize: 12,
   },
 
   addCropButton: {
@@ -274,6 +283,14 @@ const baseStyles = StyleSheet.create({
   },
   cropPickerPlaceholder: {
     color: Colors.light.textMuted,
+  },
+  cropListContainer: {
+    maxHeight: 220,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.light.surface,
   },
   cropModalBackdrop: {
     flex: 1,
@@ -338,6 +355,29 @@ const baseStyles = StyleSheet.create({
     color: Colors.light.textSecondary,
     fontSize: 13,
     fontWeight: '600',
+  },
+  cropSearchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    height: 44,
+  },
+
+  cropSearchIcon: {
+    width: 20,
+    height: 20,
+    marginRight: 10,
+  },
+
+  cropSearchInput: {
+    flex: 1,
+    height: '100%',
+    color: Colors.light.text,
+    fontSize: 14,
   },
 });
 

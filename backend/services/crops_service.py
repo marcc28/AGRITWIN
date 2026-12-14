@@ -3,20 +3,30 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schema import Crop
+from services.field_zones_service import resolve_fao_crop
 
 
 class CropService:
     def __init__(self, session: AsyncSession):
         self._db = session
 
+    async def resolve_fao_crop(self, fao_id: str, name: str) -> Crop:
+        crop = await resolve_fao_crop(self._db, fao_id, name)
+        await self._db.commit()
+        await self._db.refresh(crop)
+        return crop
+
     async def list_crops(
         self,
         offset: int = 0,
         limit: int = 10,
+        name: str | None = None,
     ) -> list[Crop]:
-        result = await self._db.execute(
-            select(Crop).order_by(Crop.name).offset(offset).limit(limit)
-        )
+        query = select(Crop)
+        if name:
+            query = query.where(Crop.name.ilike(f"%{name.strip()}%"))
+        query = query.order_by(Crop.name).offset(offset).limit(limit)
+        result = await self._db.execute(query)
         return list(result.scalars().all())
 
     async def get_crop_by_id(self, crop_id: int) -> Crop | None:

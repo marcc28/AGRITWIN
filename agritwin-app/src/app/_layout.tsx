@@ -7,6 +7,11 @@ import { useTranslation } from 'react-i18next';
 
 import AgritwinLoadingScreen from '../components/AgritwinLoadingScreen';
 
+import {
+  isProviderAccount,
+  isProviderRoute,
+  PROVIDER_MARKET_ROUTE,
+} from '../services/accountType';
 import { isAuthError } from '../services/api';
 import { setupAppFocusRefetch } from '../services/appFocus';
 import { clearAuth, getAuth, refreshAuth } from '../services/auth';
@@ -29,7 +34,9 @@ if (Platform.OS !== 'web') {
 }
 
 export default function RootLayout() {
-  const segments = useSegments();
+  // Expo's generated route type narrows this to a one-item tuple here, while
+  // nested routes (for example market/edit/[id]) return multiple segments.
+  const segments = useSegments() as string[];
   const { t } = useTranslation();
   // The single loading screen of the app: shown while the session is
   // checked and, the first time, while all the data is loaded.
@@ -69,6 +76,16 @@ export default function RootLayout() {
       }
 
       if (!active) return;
+
+      // A provider uses the market and their own products, not the client
+      // garden screens. Keep this check here as well as in routeAfterAuth so
+      // persisted sessions behave the same as a fresh login.
+      if (auth?.token && isProviderAccount(auth.account_type)) {
+        if (!isProviderRoute(segments)) {
+          router.replace(PROVIDER_MARKET_ROUTE);
+        }
+        return;
+      }
 
       const inAuthGroup = segments[0] === 'auth';
       const onCreateField = segments[0] === 'create-field';

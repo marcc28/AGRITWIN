@@ -164,10 +164,26 @@ Prototype wiring (values already set in `config.h`):
 | Soil AOUT | **GPIO 34** | was GPIO 27 |
 | BH1750 ADDR | not connected | – |
 | all GND | GND | – |
-| all VCC / VIN | 5V **only after the check below**, otherwise 3V3 | – |
+| all VCC / VIN | **3V3** | was V5 (see "Power the sensors from 3V3") |
 
 AHT and BH1750 are on different pins: the firmware automatically uses the
 second I2C controller of the ESP32 for the BH1750.
+
+The AHT mounted on the prototype is an **AHT20**. Its pin order is printed on
+the module and changes between sellers (`VIN GND SCL SDA`, `VCC SDA GND SCL`,
+...): always wire it by the printed names, never by copying the wire colours of
+a previous module. VCC and GND inverted can destroy the sensor.
+
+### Power the sensors from 3V3
+
+On the prototype the `+` rail of the breadboard was fed from **V5**. With that
+power the AHT20 did not answer (the I2C scan showed a wrong address, `0x0D`,
+or nothing) and the BH1750 stopped answering too. With the `+` rail fed from
+the **3V3** pin both answer on their addresses (`0x38` and `0x23`).
+
+All three sensors work at 3.3 V, so the prototype keeps the `+` rail on 3V3.
+The soil calibration in section 8 was measured with this power: if the power
+of the soil sensor changes, measure the two values again.
 
 ### Why two pins were moved
 
@@ -432,6 +448,37 @@ Every capacitive sensor gives slightly different values, so the values in
 
 The sensor gives **higher values when it is dry**: this is normal.
 
+The full write-up (wiring, power, values, tests) is in
+[`docs/sensor-wiring-and-calibration.md`](../../docs/sensor-wiring-and-calibration.md).
+
+### Values measured on the prototype (December 2026, sensor powered from 3V3)
+
+| Reading | Where the sensor is | `raw` | In `config.h` |
+|---|---|---|---|
+| dry | open air, clean and dry | **3060** | `SOIL_RAW_DRY = 3060` |
+| wet | glass of tap water, up to the white line | **998** | `SOIL_RAW_WET = 998` |
+
+With these values the firmware shows ~0 % in open air and ~100 % in water.
+A raw value in between gives `(3060 - raw) × 100 / (3060 - 998)`, e.g.
+raw 2029 → 50 %. `soilRawToPercent()` in `sensors.cpp` is not changed by the
+calibration: only the two values in `config.h` are.
+
+### How to repeat the two readings
+
+1. Upload the firmware and open the Serial Monitor at 115200 baud. The `raw`
+   value is printed every 5 s (in setup mode even without Wi-Fi; in normal mode
+   only after the board is online).
+2. **Dry**: sensor in open air, clean and dry. Wait 5-6 lines and write down
+   the average `raw`.
+3. **Wet**: put the sensor in a glass of water **up to the white line, not
+   higher** (the electronics on top must stay dry). Wait 10-15 s, then write
+   down the average `raw` of 5-6 lines.
+4. Write the two values in `SOIL_RAW_DRY` and `SOIL_RAW_WET` in `config.h`,
+   upload the firmware again and check: open air ~0 %, water ~100 %.
+5. Run `uv run pytest tests/unit/test_soil_calibration.py` from `backend/`:
+   it reads the two values from `config.h` and checks the conversion.
+6. Dry the sensor.
+
 ---
 
 ## 9. Changing the firmware
@@ -456,6 +503,7 @@ After every change increase `FIRMWARE_VERSION` in `config.h` and upload again.
 | The board does not boot, `flash read err` | a sensor is still on GPIO 12 | move the wire to GPIO 13 |
 | `[SENSORS] BH1750 not found` | SDA and SCL swapped or loose wire | swap `BH1750_SDA_PIN` and `BH1750_SCL_PIN` in `config.h` |
 | `[SENSORS] AHT not found` | same as above | check the wires on 14 / 13 and the power |
+| AHT or BH1750 not found, or an I2C scan shows a strange address (e.g. `0x0D`) | sensors powered from V5 or a loose wire | feed the `+` rail from 3V3 (section 3) and check every wire is in the same column as the sensor pin |
 | Soil always 0% or 100% | wrong calibration | repeat section 8 |
 | Soil `--` | AOUT disconnected or on the wrong pin | check the wire on GPIO 34 |
 | The script does not find the board | board already configured or Bluetooth permission denied | reset with BOOT 5 s; check the permission (7.3) |

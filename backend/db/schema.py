@@ -15,6 +15,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -60,7 +61,6 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
-
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user",
         uselist=False,
@@ -72,10 +72,73 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    account_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="client",
+        server_default=text("'client'"),
+    )
     fields: Mapped[list["Field"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    provider_profile: Mapped["Provider | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class Provider(Base):
+    __tablename__ = "providers"
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tax_id: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        unique=True,
+    )
+    business_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    phone: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+    address: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    postal_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+    )
+    city: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    province: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+        default=datetime.utcnow,
+    )
+    user: Mapped["User"] = relationship(
+        back_populates="provider_profile",
     )
 
 
@@ -236,6 +299,9 @@ class ConteMercat(Base):
 
     tecnical_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # Optional free text written by the provider. An empty value is stored as NULL.
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
     price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
@@ -253,9 +319,12 @@ class ConteMercat(Base):
         default=False,
         server_default=text("FALSE"),
     )
-
-    image_url: Mapped[str | None] = mapped_column(String(10000), nullable=True)
-
+    image_urls: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -406,12 +475,6 @@ class Field(Base):
     size_m2: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     boundary: Mapped[list[dict] | None] = mapped_column(JSONType)
     excluded_zones: Mapped[list[list[dict]] | None] = mapped_column(JSONType)
-    sections: Mapped[list[dict]] = mapped_column(
-        JSONType, default=list, server_default=text("'[]'"), nullable=False
-    )
-    planting_history: Mapped[list[dict]] = mapped_column(
-        JSONType, default=list, server_default=text("'[]'"), nullable=False
-    )
     photo_data: Mapped[str | None] = mapped_column(Text)
     # When Gemini last reviewed this garden's tasks (see TaskService).
     ai_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -438,6 +501,12 @@ class Field(Base):
         back_populates="field",
         cascade="all, delete-orphan",
     )
+    zones: Mapped[list["Zone"]] = relationship(
+        back_populates="field",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Zone.id",
+    )
 
     def to_dict(self) -> dict:
         return {
@@ -452,11 +521,12 @@ class Field(Base):
             "size_m2": float(self.size_m2) if self.size_m2 is not None else None,
             "boundary": self.boundary,
             "excluded_zones": self.excluded_zones or [],
-            "sections": self.sections or [],
-            "planting_history": self.planting_history or [],
+            "sections": [],
+            "planting_history": [],
             "photo_data": self.photo_data,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
+
 
 
 class Device(Base):
@@ -569,6 +639,10 @@ class Crop(Base):
 
     scientific_name: Mapped[str | None] = mapped_column(String(150))
     category: Mapped[str | None] = mapped_column(String(100))
+    fao_id: Mapped[str | None] = mapped_column(String(32), unique=True)
+    aliases: Mapped[list[str]] = mapped_column(
+        JSONType, nullable=False, default=list, server_default=text("'[]'")
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -577,22 +651,12 @@ class Crop(Base):
     )
 
 
-class FieldCrop(Base):
-    __tablename__ = "field_crops"
-
+class Zone(Base):
+    __tablename__ = "zones"
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('planned', 'planted', 'harvested')",
-            name="chk_field_crop_status",
-        ),
-        CheckConstraint(
-            "expected_harvest_at IS NULL "
-            "OR planted_at IS NULL "
-            "OR expected_harvest_at >= planted_at",
-            name="chk_field_crop_dates",
-        ),
-        Index("idx_field_crops_field_id", "field_id"),
-        Index("idx_field_crops_crop_id", "crop_id"),
+        Index("idx_zones_field_id", "field_id"),
+        UniqueConstraint("field_id", "name", name="uq_zones_field_name"),
+        UniqueConstraint("id", "field_id", name="uq_zones_id_field"),
     )
 
     id: Mapped[int] = mapped_column(
@@ -607,14 +671,85 @@ class FieldCrop(Base):
         nullable=False,
     )
 
-    crop_id: Mapped[int] = mapped_column(
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+
+    points: Mapped[list[dict]] = mapped_column(
+        JSONType,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+
+    is_virtual: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("FALSE"),
+    )
+
+    field: Mapped["Field"] = relationship(
+        back_populates="zones",
+    )
+
+    crops: Mapped["FieldCrop | None"] = relationship(
+        back_populates="zone",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+class FieldCrop(Base):
+    """One current crop and its history for one zone (legacy Python name)."""
+
+    __tablename__ = "zone_crops"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planned', 'planted', 'harvested')",
+            name="chk_field_crop_status",
+        ),
+        CheckConstraint(
+            "expected_harvest_at IS NULL "
+            "OR planted_at IS NULL "
+            "OR expected_harvest_at >= planted_at",
+            name="chk_field_crop_dates",
+        ),
+        Index("idx_zone_crops_field_id", "field_id"),
+        Index("idx_zone_crops_crop_id", "crop_id"),
+        ForeignKeyConstraint(
+            ["zone_id", "field_id"],
+            ["zones.id", "zones.field_id"],
+            ondelete="CASCADE",
+            name="fk_zone_crops_zone_field",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
         BigIntType,
-        ForeignKey("crops.id"),
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    field_id: Mapped[int] = mapped_column(
+        BigIntType,
+        ForeignKey("fields.id", ondelete="CASCADE"),
         nullable=False,
     )
 
-    crop: Mapped["Crop"] = relationship(lazy="joined")
+    zone_id: Mapped[int] = mapped_column(BigIntType, nullable=False, unique=True)
+
+    crop_id: Mapped[int] = mapped_column(
+        BigIntType,
+        ForeignKey("crops.id"),
+        nullable=True,
+    )
+
+    crop: Mapped["Crop | None"] = relationship(lazy="joined")
     field: Mapped["Field"] = relationship(back_populates="field_crops")
+    zone: Mapped["Zone"] = relationship(back_populates="crops", foreign_keys=[zone_id])
+    historical_crops: Mapped[list[dict]] = mapped_column(
+        JSONType, nullable=False, default=list, server_default=text("'[]'")
+    )
 
     planted_at: Mapped[date | None] = mapped_column(Date)
     expected_harvest_at: Mapped[date | None] = mapped_column(Date)
@@ -643,6 +778,12 @@ class FieldRecommendation(Base):
             "severity IN ('info', 'low', 'medium', 'high')",
             name="chk_recommendation_severity",
         ),
+        ForeignKeyConstraint(
+            ["zone_id", "field_id"],
+            ["zones.id", "zones.field_id"],
+            ondelete="CASCADE",
+            name="fk_recommendations_zone_field",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -656,6 +797,8 @@ class FieldRecommendation(Base):
         ForeignKey("fields.id", ondelete="CASCADE"),
         nullable=False,
     )
+
+    zone_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     category: Mapped[str] = mapped_column(String(50), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

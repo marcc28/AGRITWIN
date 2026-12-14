@@ -1,6 +1,7 @@
 import os
 import uuid
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from fastapi import HTTPException, UploadFile
 from supabase import create_client
@@ -129,3 +130,50 @@ class SupabaseService:
 
     def get_anunce_image_url(self, path: str) -> str:
         return self.supabase.storage.from_("anunces").get_public_url(path)
+    def get_product_image_path_from_url(
+        self,
+        image_url: str,
+        product_id: uuid.UUID,
+    ) -> str:
+        parsed_url = urlsplit(image_url)
+        parsed_base = urlsplit(SUPABASE_URL)
+
+        # Comprovar que la URL pertany al nostre projecte Supabase
+        if (
+            parsed_url.scheme != parsed_base.scheme
+            or parsed_url.netloc != parsed_base.netloc
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="La URL no pertany al nostre Supabase",
+            )
+
+        base_path = parsed_base.path.rstrip("/")
+        expected_prefix = (
+            f"{base_path}/storage/v1/object/public/conte-mercat/"
+        )
+
+        decoded_path = unquote(parsed_url.path)
+
+        if not decoded_path.startswith(expected_prefix):
+            raise HTTPException(
+                status_code=400,
+                detail="La URL no correspon al bucket de productes",
+            )
+
+        relative_path = decoded_path[len(expected_prefix):]
+        parts = relative_path.split("/")
+
+        # El path ha de ser: ID_PRODUCTE/nom_fitxer
+        if (
+            len(parts) != 2
+            or parts[0] != str(product_id)
+            or not parts[1]
+            or parts[1] in {".", ".."}
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="La imatge no correspon a aquest producte",
+            )
+
+        return relative_path

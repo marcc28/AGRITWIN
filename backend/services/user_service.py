@@ -107,6 +107,7 @@ class UserService:
             username=username,
             email=email,
             password_hash=password_hash.hash(password),
+            account_type="client",
         )
 
         self._db.add(user)
@@ -203,6 +204,7 @@ class UserService:
             username=username,
             email=email,
             password_hash=None,
+            account_type="client",
         )
 
         self._db.add(user)

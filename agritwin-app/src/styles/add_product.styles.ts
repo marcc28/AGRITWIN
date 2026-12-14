@@ -164,6 +164,23 @@ export function getProductStyles(
       textAlignVertical: 'top',
     },
 
+    inputError: {
+      borderColor: palette.dangerText,
+    },
+
+    fieldError: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 6,
+    },
+
+    fieldErrorText: {
+      flex: 1,
+      color: palette.dangerText,
+      fontSize: 13,
+    },
+
     quantityHint: {
       color: palette.textMuted,
       fontSize: 12,
@@ -384,6 +401,23 @@ export function getProductStyles(
       color: '#FFFFFF',
       fontSize: 15,
       fontWeight: '700',
+    },
+    deleteConfirmation: {
+      width: '100%',
+      marginBottom: 15,
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#dee2e6',
+    },
+
+    deleteActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 5,
     },
   });
 }

@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { authenticatedFetch, getAuth } from './auth';
+import { invalidateMarket } from './cacheInvalidation';
 import { Platform } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 
@@ -30,22 +31,27 @@ export type MarketProduct = {
   id: string | number;
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
   price_per_kg: number | null;
   left_units: number;
   is_hidden?: boolean;
   created_at?: string;
   image_url?: string | null;
+  image_urls?: string[] | null;
 };
 
 type CreateMarketProductData = {
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
-  price_per_kg: number | null;
+  price_per_kg: number;
   left_units: number;
   is_hidden: boolean;
-  image: ImagePicker.ImagePickerAsset | null;
+  images?: ImagePicker.ImagePickerAsset[];
+  /** Backward compatibility for existing callers. */
+  image?: ImagePicker.ImagePickerAsset | null;
 };
 
 // --------------------------------------------------
@@ -58,6 +64,31 @@ const marketLanguageQuery = (language: string) => {
   return normalizedLanguage.toLowerCase().split('-')[0] === 'ca'
     ? ''
     : `language=${encodeURIComponent(normalizedLanguage)}`;
+};
+
+const appendProductImage = async (
+  formData: FormData,
+  image: ImagePickerAsset,
+  index: number,
+) => {
+  const imageName = image.fileName || `product-${Date.now()}-${index}.jpg`;
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    if (!image.file) {
+      throw new Error(
+        'El navegador no ha retornat el fitxer d’imatge seleccionat.',
+      );
+    }
+    formData.append('images', image.file, imageName);
+    return;
+  }
+
+  formData.append('images', {
+    uri: image.uri,
+    name: imageName,
+    type: imageType,
+  } as any);
 };
 
 /**
@@ -99,6 +130,37 @@ async function readApiResponse<T>(
   }
 
   return data as T;
+}
+async function appendImageToFormData(
+  formData: FormData,
+  fieldName: string,
+  image: ImagePickerAsset,
+): Promise<void> {
+  const imageName =
+    image.fileName || `product-${Date.now()}.jpg`;
+
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    const imageResponse = await fetch(image.uri);
+
+    if (!imageResponse.ok) {
+      throw new Error('No s’ha pogut llegir la imatge seleccionada.');
+    }
+
+    const imageBlob = await imageResponse.blob();
+
+    formData.append(fieldName, imageBlob, imageName);
+  } else {
+    formData.append(
+      fieldName,
+      {
+        uri: image.uri,
+        name: imageName,
+        type: imageType,
+      } as any,
+    );
+  }
 }
 
 // --------------------------------------------------
@@ -284,73 +346,56 @@ export const createMarketProduct = async (
 ): Promise<MarketProduct> => {
   const formData = new FormData();
 
-  // Camps del producte
   formData.append('product', data.product.trim());
   formData.append('price', String(data.price));
   formData.append('left_units', String(data.left_units));
   formData.append('is_hidden', String(data.is_hidden));
 
+  // Optional texts: an empty value is not sent and is stored as empty.
   if (data.tecnical_name?.trim()) {
     formData.append('tecnical_name', data.tecnical_name.trim());
   }
 
-  if (data.price_per_kg !== null) {
-    formData.append('price_per_kg', String(data.price_per_kg));
+  if (data.description?.trim()) {
+    formData.append('description', data.description.trim());
   }
 
-  // Imatge
-  if (data.image?.uri) {
-    const imageUri = data.image.uri;
+  formData.append('price_per_kg', String(data.price_per_kg));
 
-    const imageName = data.image.fileName || `product-${Date.now()}.jpg`;
-
-    const imageType = data.image.mimeType || 'image/jpeg';
-
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(imageUri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada');
-      }
-
-      const imageBlob = await imageResponse.blob();
-
-      formData.append('image', imageBlob, imageName);
-    } else {
-      const imageFile = {
-        uri: imageUri,
-        name: imageName,
-        type: imageType,
-      };
-
-      formData.append('image', imageFile as any);
-    }
+  const images = data.images ?? (data.image ? [data.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
   }
 
-  // Comprovar sessió
   const auth = await getAuth();
 
   if (!auth?.token) {
-    throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    throw new Error(
+      'No hi ha cap sessió activa. Torna a iniciar sessió.',
+    );
   }
 
-  // Crear producte
   const response = await authenticatedFetch(
     `${API_URL}/api/v1/conte_mercat`,
     {
       method: 'POST',
       headers: {
         Accept: 'application/json',
+        // No afegir Content-Type manualment.
+        // Fetch ha de generar el boundary del multipart.
       },
       body: formData,
     },
     auth.token,
   );
 
-  return readApiResponse<MarketProduct>(
+  const created = await readApiResponse<MarketProduct>(
     response,
     'No s’ha pogut crear el producte',
   );
+  // The new product must appear in the market at once.
+  invalidateMarket();
+  return created;
 };
 
 export type ManagerStatus = {
@@ -361,10 +406,6 @@ async function managerRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  if (!API_URL) {
-    throw new Error('No està configurada EXPO_PUBLIC_API_URL.');
-  }
-
   const auth = await getAuth();
 
   if (!auth?.token) {
@@ -398,7 +439,13 @@ async function managerRequest<T>(
     }
 
     if (response.status === 403) {
-      throw new Error('No tens permisos per gestionar productes.');
+      // Keep the backend code (another owner's product, not a provider...)
+      // so the screen can show it in the user's language.
+      throw new Error(
+        typeof data?.detail === 'string'
+          ? data.detail
+          : 'PRODUCT_MANAGER_REQUIRED',
+      );
     }
 
     throw new Error(detail);
@@ -415,21 +462,30 @@ export async function getMyMarketProducts(): Promise<MarketProduct[]> {
   return managerRequest<MarketProduct[]>('/mine');
 }
 
+/** One own product, also when it is withdrawn (the market hides it). */
+export async function getMyMarketProduct(
+  id: string | number,
+): Promise<MarketProduct> {
+  return managerRequest<MarketProduct>(`/mine/${encodeURIComponent(id)}`);
+}
+
 export type UpdateMarketProductData = {
   product?: string;
   tecnical_name?: string | null;
+  description?: string | null;
   price?: number;
   price_per_kg?: number | null;
   left_units?: number;
   is_hidden?: boolean;
   image?: ImagePickerAsset | null;
+  images?: ImagePickerAsset[];
+  image_urls?: string[];
   remove_image?: boolean;
 };
-
 export async function updateMarketProduct(
   id: string | number,
   changes: UpdateMarketProductData,
-) {
+): Promise<MarketProduct> {
   const formData = new FormData();
 
   if (changes.product !== undefined) {
@@ -440,11 +496,19 @@ export async function updateMarketProduct(
     formData.append('tecnical_name', changes.tecnical_name ?? '');
   }
 
+  if (changes.description !== undefined) {
+    // An empty text clears the description.
+    formData.append('description', changes.description ?? '');
+  }
+
   if (changes.price !== undefined) {
     formData.append('price', String(changes.price));
   }
 
-  if (changes.price_per_kg !== undefined && changes.price_per_kg !== null) {
+  if (
+    changes.price_per_kg !== undefined &&
+    changes.price_per_kg !== null
+  ) {
     formData.append('price_per_kg', String(changes.price_per_kg));
   }
 
@@ -456,39 +520,42 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
-  if (changes.image) {
-    const imageName = changes.image.fileName ?? 'product-image.jpg';
-
-    if (Platform.OS === 'web') {
-      const imageResponse = await fetch(changes.image.uri);
-
-      if (!imageResponse.ok) {
-        throw new Error('No s’ha pogut llegir la imatge seleccionada.');
-      }
-
-      const imageBlob = await imageResponse.blob();
-      formData.append('image', imageBlob, imageName);
-    } else {
-      formData.append('image', {
-        uri: changes.image.uri,
-        name: imageName,
-        type: changes.image.mimeType ?? 'image/jpeg',
-      } as any);
-    }
+  const images = changes.images ?? (changes.image ? [changes.image] : []);
+  for (const [index, image] of images.entries()) {
+    await appendProductImage(formData, image, index);
   }
 
-  if (changes.remove_image) {
-    formData.append('remove_image', 'true');
+  if (changes.image_urls !== undefined) {
+    formData.append('keep_image_urls', JSON.stringify(changes.image_urls));
   }
 
-  return managerRequest<MarketProduct>(`/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: formData,
-  });
+  // Afegir totes les imatges noves
+  for (const image of changes.images ?? []) {
+    await appendImageToFormData(formData, 'images', image);
+  }
+
+  const updated = await managerRequest<MarketProduct>(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: formData,
+    },
+  );
+  // Price, units, photos or visibility changed: the market must show it.
+  invalidateMarket();
+  return updated;
 }
 
-export async function deleteMarketProduct(id: string | number): Promise<void> {
+/**
+ * Withdraws a product from the market. The backend hides it and keeps the
+ * row, so the provider can still see and publish it again.
+ */
+export async function withdrawMarketProduct(
+  id: string | number,
+): Promise<void> {
   await managerRequest<void>(`/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+  // A withdrawn product must leave the market at once.
+  invalidateMarket();
 }

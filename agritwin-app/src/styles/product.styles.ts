@@ -324,6 +324,16 @@ export function getProductStyles(
       marginBottom: 22,
     },
 
+    productDescriptionSection: {
+      marginBottom: 25,
+    },
+
+    productDescriptionText: {
+      color: C.muted,
+      fontSize: text.descriptionFontSize,
+      lineHeight: 21,
+    },
+
     infoPanel: {
       backgroundColor: C.surfaceSecondary,
       borderWidth: 1,
@@ -679,5 +689,8 @@ export function getProductStyles(
       color: '#FFFFFF',
       fontWeight: '700',
     },
+    productImageContainer:{
+      alignItems:"center",
+    }
   });
 }
