@@ -133,10 +133,14 @@ describe('field 3D geometry and current crop adapter', () => {
     const scene = adaptField(
       field,
       zones,
-      [{
-        ...assignments[0],
-        historical_crops: [{ crop_id: 4, crop_name: 'Maize', period: 'last year' }],
-      }],
+      [
+        {
+          ...assignments[0],
+          historical_crops: [
+            { crop_id: 4, crop_name: 'Maize', period: 'last year' },
+          ],
+        },
+      ],
       [...crops, { ...crops[0], id: 4, name: 'Maize', fao_id: '0338' }],
     )!;
     expect(scene.zones[0].cropKind).toBe('tomato');

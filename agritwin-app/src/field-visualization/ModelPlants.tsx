@@ -42,7 +42,9 @@ export default function ModelPlants({
     if (height <= 0) throw new Error('Invalid crop model dimensions');
     return {
       mesh: mesh as THREE.Mesh,
-      scale: ((modelHeights[zone.cropKind ?? 'generic'] ?? 1) / height) * visualPlantScale(field),
+      scale:
+        ((modelHeights[zone.cropKind ?? 'generic'] ?? 1) / height) *
+        visualPlantScale(field),
     };
   }, [gltf, zone.cropKind, field]);
   const positions = useMemo(

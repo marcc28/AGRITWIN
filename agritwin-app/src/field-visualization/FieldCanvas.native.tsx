@@ -38,7 +38,10 @@ export default function FieldCanvas(props: FieldCanvasProps) {
     >
       <color attach="background" args={['#e3e7d8']} />
       <CameraRig field={props.field} angle={props.angle} zoom={props.zoom} />
-      <FrameMonitor active={props.quality === 'high' && props.wind} onSlow={props.onSlow} />
+      <FrameMonitor
+        active={props.quality === 'high' && props.wind}
+        onSlow={props.onSlow}
+      />
       <FieldScene {...props} />
     </Canvas>
   );

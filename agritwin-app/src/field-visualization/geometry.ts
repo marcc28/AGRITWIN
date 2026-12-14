@@ -48,7 +48,9 @@ export type FieldSceneData = {
 };
 
 /** Illustrative scale for field-wide readability; it is not a measured plant height. */
-export function visualPlantScale(field: Pick<FieldSceneData, 'width' | 'depth'>): number {
+export function visualPlantScale(
+  field: Pick<FieldSceneData, 'width' | 'depth'>,
+): number {
   const extent = Math.max(field.width, field.depth);
   return Math.min(5, Math.max(1.5, (2.5 * extent) / 90));
 }

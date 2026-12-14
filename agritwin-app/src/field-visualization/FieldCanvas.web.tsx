@@ -59,7 +59,10 @@ export default function FieldCanvas(props: FieldCanvasProps) {
         minPolarAngle={0.2}
         maxPolarAngle={Math.PI / 2.2}
       />
-      <FrameMonitor active={props.quality === 'high' && props.wind} onSlow={props.onSlow} />
+      <FrameMonitor
+        active={props.quality === 'high' && props.wind}
+        onSlow={props.onSlow}
+      />
       <FieldScene {...props} />
     </Canvas>
   );

@@ -85,7 +85,10 @@ export default function FieldVisualization({
         const [detail, zones, assignments] = await Promise.all([
           getField(fieldId),
           getFieldZones(fieldId, token),
-          getFieldCrops(0, 100, token, { field_id: fieldId, status: 'planted' }),
+          getFieldCrops(0, 100, token, {
+            field_id: fieldId,
+            status: 'planted',
+          }),
         ]);
         const cropIds = [
           ...new Set(assignments.map((entry) => String(entry.crop_id))),
@@ -130,7 +133,8 @@ export default function FieldVisualization({
           marginBottom: 5,
         }}
       >
-        {t('field3d.title')}{field?.name ? ` · ${field.name}` : ''}
+        {t('field3d.title')}
+        {field?.name ? ` · ${field.name}` : ''}
       </Text>
       <Text style={{ fontSize: 13, color: '#637168', marginBottom: 10 }}>
         {t('field3d.illustrative')}

@@ -323,7 +323,9 @@ function Plants({
         field.id,
         zone,
         field.excluded,
-        SPECIES[zone.cropKind ?? 'generic'].form === 'tree' ? Math.max(12, Math.floor(budget / 3)) : budget,
+        SPECIES[zone.cropKind ?? 'generic'].form === 'tree'
+          ? Math.max(12, Math.floor(budget / 3))
+          : budget,
       ),
     [field, zone, budget],
   );
@@ -352,7 +354,11 @@ function Plants({
       dummy.scale.setScalar(scale);
       dummy.updateMatrix();
       foliage.current?.setMatrixAt(index, dummy.matrix);
-      dummy.position.set(point.x + fruitOffset * scale, fruitY * scale, point.z);
+      dummy.position.set(
+        point.x + fruitOffset * scale,
+        fruitY * scale,
+        point.z,
+      );
       dummy.updateMatrix();
       fruit.current?.setMatrixAt(index, dummy.matrix);
     });
@@ -374,7 +380,11 @@ function Plants({
       dummy.updateMatrix();
       foliage.current?.setMatrixAt(index, dummy.matrix);
       if (fruit.current) {
-        dummy.position.set(point.x + (sway + fruitOffset) * scale, fruitY * scale, point.z);
+        dummy.position.set(
+          point.x + (sway + fruitOffset) * scale,
+          fruitY * scale,
+          point.z,
+        );
         dummy.updateMatrix();
         fruit.current.setMatrixAt(index, dummy.matrix);
       }
@@ -469,9 +479,18 @@ export function FieldScene({
     return geometry;
   }, [field]);
   useEffect(() => () => surface.dispose(), [surface]);
-  const plantedCount = Math.max(1, field.zones.filter((zone) => zone.status === 'planted').length);
-  const proceduralBudget = Math.min(600, Math.max(80, Math.floor((quality === 'high' ? 2200 : 800) / plantedCount)));
-  const modelBudget = Math.min(250, Math.max(15, Math.floor(500 / plantedCount)));
+  const plantedCount = Math.max(
+    1,
+    field.zones.filter((zone) => zone.status === 'planted').length,
+  );
+  const proceduralBudget = Math.min(
+    600,
+    Math.max(80, Math.floor((quality === 'high' ? 2200 : 800) / plantedCount)),
+  );
+  const modelBudget = Math.min(
+    250,
+    Math.max(15, Math.floor(500 / plantedCount)),
+  );
   return (
     <>
       <ambientLight intensity={0.9} />
@@ -531,15 +550,22 @@ export function FieldScene({
               color={selected ? '#f5d365' : '#547654'}
               y={0.07}
             />
-            {zone.status === 'planted' && (
-              quality === 'high' && modelAssets[zone.cropKind ?? 'generic'] ? (
+            {zone.status === 'planted' &&
+              (quality === 'high' && modelAssets[zone.cropKind ?? 'generic'] ? (
                 <CropModelBoundary fallback={procedural}>
                   <Suspense fallback={procedural}>
-                    <ModelPlants zone={zone} field={field} onSelectPlant={onSelectPlant} wind={wind} budget={modelBudget} />
+                    <ModelPlants
+                      zone={zone}
+                      field={field}
+                      onSelectPlant={onSelectPlant}
+                      wind={wind}
+                      budget={modelBudget}
+                    />
                   </Suspense>
                 </CropModelBoundary>
-              ) : procedural
-            )}
+              ) : (
+                procedural
+              ))}
           </group>
         );
       })}
