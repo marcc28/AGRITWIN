@@ -1,8 +1,10 @@
 import { Canvas, useThree } from '@react-three/fiber/native';
 import { useEffect } from 'react';
+import type { PerspectiveCamera } from 'three';
 
 import { FieldScene } from './FieldScene';
 import FrameMonitor from './FrameMonitor';
+import { positionFieldCamera } from './camera';
 import type { FieldCanvasProps } from './FieldCanvas.web';
 
 function CameraRig({
@@ -12,17 +14,7 @@ function CameraRig({
 }: Pick<FieldCanvasProps, 'field' | 'angle' | 'zoom'>) {
   const { camera, invalidate } = useThree();
   useEffect(() => {
-    const extent = Math.max(field.width, field.depth, 12);
-    const radius = (extent * 1.05) / zoom;
-    camera.position.set(
-      Math.sin(angle) * radius,
-      radius * 0.85,
-      Math.cos(angle) * radius,
-    );
-    camera.lookAt(0, 0, 0);
-    camera.near = Math.max(0.5, extent / 150);
-    camera.far = Math.max(200, extent * 12);
-    camera.updateProjectionMatrix();
+    positionFieldCamera(camera as PerspectiveCamera, field, angle, zoom);
     invalidate();
   }, [camera, field, angle, zoom, invalidate]);
   return null;

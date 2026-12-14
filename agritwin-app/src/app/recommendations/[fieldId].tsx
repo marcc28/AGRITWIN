@@ -166,7 +166,7 @@ export default function RecommendationsScreen() {
             </Text>
           </View>
 
-          {fieldId && Number.isFinite(Number(fieldId)) && (
+          {Boolean(fieldId) && Number.isFinite(Number(fieldId)) && (
             <>
               <FieldVisualization
                 fieldId={Number(fieldId)}
