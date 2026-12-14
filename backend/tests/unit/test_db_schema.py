@@ -10,8 +10,10 @@ from db.schema import (
     GardenTask,
     JSONType,
     PlantDiagnosisRecord,
+    PushToken,
     SocialAuthTicket,
     UsedPasswordResetToken,
+    WeatherCache,
 )
 
 
@@ -39,6 +41,7 @@ def test_schema_registers_all_expected_tables():
         "used_password_reset_tokens",
         "garden_tasks",
         "plant_diagnoses",
+        "push_tokens",
     }
 
 
@@ -206,3 +209,21 @@ def test_plant_diagnoses_keep_the_description_instead_of_the_photo():
     assert table.c.photo_description.nullable is True
     assert "image" not in table.c and "photo" not in table.c
     assert table.c.created_at.nullable is False
+
+
+def test_push_tokens_are_unique_and_removed_with_the_user():
+    table = PushToken.__table__
+
+    assert table.c.token.unique is True
+    assert table.c.token.nullable is False
+    assert table.c.tasks_notified_on.nullable is True
+    assert [fk.target_fullname for fk in table.c.user_id.foreign_keys] == ["users.id"]
+    assert next(iter(table.c.user_id.foreign_keys)).ondelete == "CASCADE"
+    assert any(index.name == "idx_push_tokens_user_id" for index in table.indexes)
+
+
+def test_weather_cache_remembers_the_alerts_already_sent():
+    column = WeatherCache.__table__.c.alert_notified
+
+    assert column.nullable is True
+    assert column.type.length == 50

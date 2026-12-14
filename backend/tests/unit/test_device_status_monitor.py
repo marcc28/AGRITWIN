@@ -147,6 +147,39 @@ def test_start_runs_monitor_in_background_thread():
     assert not thread.is_alive()
 
 
+def test_a_board_that_stops_sending_calls_on_stopped_once(monkeypatch):
+    """The phone notification is asked only when battery_status changes from true to false."""
+    stopped = []
+    monitor, clock, _ = make_monitor(monkeypatch, {"esp32_sim_01": True, "esp32_sim_02": False})
+    monitor._on_stopped = stopped.append
+
+    monitor.register_message("esp32_sim_02")
+    clock.advance(10)
+    monitor.check_devices()
+    assert stopped == []
+
+    clock.advance(10)
+    monitor.check_devices()
+    assert stopped == ["esp32_sim_01"]
+
+
+def test_a_failed_notification_does_not_stop_the_other_devices(monkeypatch):
+    calls = []
+
+    def on_stopped(device_id):
+        calls.append(device_id)
+        raise RuntimeError("Expo is down")
+
+    monitor, clock, mock_set = make_monitor(
+        monkeypatch, {"esp32_sim_01": True, "esp32_sim_02": True}
+    )
+    monitor._on_stopped = on_stopped
+    clock.advance(16)
+
+    assert monitor.check_devices() == {"esp32_sim_01": False, "esp32_sim_02": False}
+    assert calls == ["esp32_sim_01", "esp32_sim_02"]
+
+
 # 2. DATABASE FUNCTIONS (backend/db/database.py)
 
 
@@ -197,3 +230,90 @@ def test_set_device_battery_status_exception(monkeypatch):
     monkeypatch.setattr(db_module, "supabase", mock_sb)
 
     assert db_module.set_device_battery_status("esp32_sim_01", True) is False
+
+
+def board_tables(devices, fields, profiles, tokens):
+    """Fake Supabase where each table answers with its rows."""
+    rows = {"devices": devices, "fields": fields, "user_profile": profiles, "push_tokens": tokens}
+    mock_sb = MagicMock()
+
+    def table(name):
+        query = MagicMock()
+        query.select.return_value.eq.return_value.execute.return_value.data = rows[name]
+        return query
+
+    mock_sb.table.side_effect = table
+    return mock_sb
+
+
+def test_get_board_owner_returns_the_garden_language_and_tokens(monkeypatch):
+    mock_sb = board_tables(
+        [{"field_id": 7, "is_simulated": False}],
+        [{"id": 7, "name": "Hort", "user_id": "u1"}],
+        [{"language": "es", "notifications_enabled": True}],
+        [{"token": "ExponentPushToken[a]"}],
+    )
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+
+    assert db_module.get_board_owner("esp32_01") == {
+        "field_id": 7,
+        "garden": "Hort",
+        "language": "es",
+        "enabled": True,
+        "tokens": ["ExponentPushToken[a]"],
+    }
+
+
+def test_get_board_owner_without_profile_keeps_notifications_on(monkeypatch):
+    mock_sb = board_tables(
+        [{"field_id": 7, "is_simulated": False}],
+        [{"id": 7, "name": "Hort", "user_id": "u1"}],
+        [],
+        [],
+    )
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+
+    owner = db_module.get_board_owner("esp32_01")
+    assert (owner["language"], owner["enabled"], owner["tokens"]) == (None, True, [])
+
+
+def test_get_board_owner_ignores_simulated_or_unknown_boards(monkeypatch):
+    monkeypatch.setattr(
+        db_module, "supabase", board_tables([{"field_id": 7, "is_simulated": True}], [], [], [])
+    )
+    assert db_module.get_board_owner("sim") is None
+
+    monkeypatch.setattr(db_module, "supabase", board_tables([], [], [], []))
+    assert db_module.get_board_owner("missing") is None
+
+    monkeypatch.setattr(
+        db_module, "supabase", board_tables([{"field_id": 7, "is_simulated": False}], [], [], [])
+    )
+    assert db_module.get_board_owner("no_field") is None
+
+
+def test_get_board_owner_without_supabase_or_with_an_error(monkeypatch):
+    monkeypatch.setattr(db_module, "supabase", None)
+    assert db_module.get_board_owner("esp32_01") is None
+
+    mock_sb = MagicMock()
+    mock_sb.table.side_effect = Exception("Simulated database error")
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+    assert db_module.get_board_owner("esp32_01") is None
+
+
+def test_delete_push_tokens(monkeypatch):
+    mock_sb = MagicMock()
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+
+    db_module.delete_push_tokens([])
+    mock_sb.table.assert_not_called()
+
+    db_module.delete_push_tokens(["ExponentPushToken[gone]"])
+    mock_sb.table.assert_called_once_with("push_tokens")
+    mock_sb.table.return_value.delete.return_value.in_.assert_called_once_with(
+        "token", ["ExponentPushToken[gone]"]
+    )
+
+    mock_sb.table.side_effect = Exception("Simulated database error")
+    db_module.delete_push_tokens(["ExponentPushToken[gone]"])
