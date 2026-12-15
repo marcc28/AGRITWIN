@@ -284,12 +284,16 @@ def test_get_field():
                 "battery_status": True,
                 "brand": "ESP32",
                 "serial_number": "SN-1",
+                "lat": None,
+                "lon": None,
             },
             {
                 "id": "dev-2",
                 "battery_status": False,
                 "brand": None,
                 "serial_number": None,
+                "lat": None,
+                "lon": None,
             },
         ],
     }
@@ -1187,3 +1191,97 @@ def test_simulated_device_cannot_be_edited_or_deleted():
     assert deleted.status_code == 404
     assert "is_simulated IS FALSE" in update_session.statements[1]
     assert "is_simulated IS FALSE" in delete_session.statements[1]
+
+
+BOARD_FIELD = [
+    {"lat": 0.0, "lon": 0.0},
+    {"lat": 0.0, "lon": 0.001},
+    {"lat": 0.001, "lon": 0.001},
+    {"lat": 0.001, "lon": 0.0},
+]
+
+
+def test_create_device_keeps_a_point_inside_the_field(simulated_service):
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+            FakeResult(),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.post(
+            "/fields/3/devices",
+            json={
+                "id": "esp32_sim_01",
+                "brand": "ESP32",
+                "serial_number": "SN-1",
+                "lat": 0.0005,
+                "lon": 0.0005,
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["lat"] == 0.0005
+    assert response.json()["lon"] == 0.0005
+    assert session.committed is True
+    simulated_service.remove_for_field.assert_awaited_once_with(3)
+
+
+def test_create_device_rejects_a_point_outside_the_field(simulated_service):
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.post(
+            "/fields/3/devices",
+            json={
+                "id": "esp32_sim_01",
+                "brand": "ESP32",
+                "serial_number": "SN-1",
+                "lat": 1,
+                "lon": 1,
+            },
+        )
+
+    assert response.status_code == 400
+    assert session.committed is False
+    simulated_service.remove_for_field.assert_not_awaited()
+
+
+def test_place_device_updates_a_board_already_on_the_field():
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+            FakeResult(
+                one=SimpleNamespace(
+                    id="esp32_sim_01",
+                    battery_status=True,
+                    brand="ESP32",
+                    serial_number="SN-1",
+                    lat=0.0005,
+                    lon=0.0005,
+                )
+            ),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.put(
+            "/fields/3/devices/esp32_sim_01/position",
+            json={"lat": 0.0005, "lon": 0.0005},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["lat"] == 0.0005
+    assert response.json()["lon"] == 0.0005
+    assert session.committed is True
