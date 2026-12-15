@@ -227,6 +227,13 @@ const baseStyles = StyleSheet.create({
     flex: 1,
   },
 
+  cropRowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginLeft: 12,
+  },
+
   cropName: {
     color: Colors.light.text,
     fontSize: 14,

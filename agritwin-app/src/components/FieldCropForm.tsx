@@ -56,6 +56,7 @@ type Props = {
   addingCrop: boolean;
   showCropForm: boolean;
   setShowCropForm: Dispatch<SetStateAction<boolean>>;
+  editingCropId?: string | number | null;
   selectedCropId: string;
   setSelectedCropId: Dispatch<SetStateAction<string>>;
   selectedCropName: string;
@@ -69,6 +70,7 @@ type Props = {
   onLoadMore: () => void;
   onAdd: () => void;
   onShowCropForm: () => void;
+  onCancel?: () => void;
   cropPageKey?: number;
   zones?: FieldZone[];
   selectedZoneId?: number | null;
@@ -85,6 +87,7 @@ export function FieldCropForm({
   addingCrop,
   showCropForm,
   setShowCropForm,
+  editingCropId = null,
   selectedCropId,
   setSelectedCropId,
   selectedCropName,
@@ -98,6 +101,7 @@ export function FieldCropForm({
   onLoadMore,
   onAdd,
   onShowCropForm,
+  onCancel,
   cropPageKey,
   zones = [],
   selectedZoneId = null,
@@ -105,6 +109,7 @@ export function FieldCropForm({
   onSearchCrop,
 }: Props) {
   const { t } = useTranslation();
+  const isEditing = editingCropId !== null;
   const [cropSearch, setCropSearch] = useState('');
   const availableOptions = availableCrops.filter((crop) => crop.fao_id);
   const occupiedZones = new Set(existingCrops.map((crop) => crop.zone_id));
@@ -132,21 +137,29 @@ export function FieldCropForm({
     <View style={styles.cropForm}>
       <Text style={styles.label}>{t('settings.manageCrops.zone')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {zones.map((zone) => (
-          <Pressable
-            key={zone.id}
-            accessibilityRole="button"
-            accessibilityState={{
-              selected: selectedZoneId === zone.id,
-              disabled: occupiedZones.has(zone.id),
-            }}
-            disabled={occupiedZones.has(zone.id) || saving || addingCrop}
-            style={styles.cropOption}
-            onPress={() => setSelectedZoneId?.(zone.id)}
-          >
-            <Text style={styles.cropOptionText}>{zone.name}</Text>
-          </Pressable>
-        ))}
+        {zones
+          .filter((zone) => !isEditing || zone.id === selectedZoneId)
+          .map((zone) => {
+            const disabled =
+              (occupiedZones.has(zone.id) && zone.id !== selectedZoneId) ||
+              saving ||
+              addingCrop;
+            return (
+              <Pressable
+                key={zone.id}
+                accessibilityRole="button"
+                accessibilityState={{
+                  selected: selectedZoneId === zone.id,
+                  disabled,
+                }}
+                disabled={disabled}
+                style={styles.cropOption}
+                onPress={() => setSelectedZoneId?.(zone.id)}
+              >
+                <Text style={styles.cropOptionText}>{zone.name}</Text>
+              </Pressable>
+            );
+          })}
       </View>
       <Text style={styles.label}>{t('settings.manageCrops.cropType')}</Text>
       <TextInput
@@ -264,13 +277,21 @@ export function FieldCropForm({
       >
         <Text style={styles.acceptText}>
           {addingCrop
-            ? t('settings.manageCrops.adding')
-            : t('settings.manageCrops.saveCrop')}
+            ? t(
+                isEditing
+                  ? 'settings.manageCrops.updating'
+                  : 'settings.manageCrops.adding',
+              )
+            : t(
+                isEditing
+                  ? 'settings.manageCrops.updateCrop'
+                  : 'settings.manageCrops.saveCrop',
+              )}
         </Text>
       </Pressable>
       <Pressable
         style={styles.cropCancel}
-        onPress={() => setShowCropForm(false)}
+        onPress={onCancel ?? (() => setShowCropForm(false))}
         disabled={addingCrop || saving}
       >
         <Text style={styles.cropCancelText}>{t('settings.cancel')}</Text>

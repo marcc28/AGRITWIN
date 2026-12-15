@@ -15,6 +15,7 @@ if (!API_URL) {
 export type Recommendation = {
   id: string;
   field_id: number;
+  zone_id?: number | null;
   category: string;
   title: string;
   description: string;
@@ -36,12 +37,18 @@ export async function getFieldRecommendations(
   fieldId: string | number,
   token: string,
   language?: string,
+  zoneId?: string | number,
 ): Promise<Recommendation[]> {
-  const languageQuery = language
-    ? `?language=${encodeURIComponent(language)}`
-    : '';
+  const query = new URLSearchParams();
+  if (language) query.set('language', language);
+  const queryParams = query.toString();
+  const queryString = queryParams ? `?${queryParams}` : '';
+  const endpoint =
+    zoneId == null
+      ? `${API_URL}/api/v1/fields/${encodeURIComponent(fieldId)}/recommendations`
+      : `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/zona/${encodeURIComponent(zoneId)}`;
   const response = await authenticatedFetch(
-    `${API_URL}/api/v1/fields/${encodeURIComponent(fieldId)}/recommendations${languageQuery}`,
+    `${endpoint}${queryString}`,
     {
       method: 'GET',
       headers: {
@@ -67,7 +74,8 @@ export async function getFieldRecommendations(
 
   // Ens assegurem que només es mostrin les recomanacions
   // corresponents al camp seleccionat.
-  return (data as Recommendation[]).filter(
-    (recommendation) => String(recommendation.field_id) === String(fieldId),
+  return (data as Recommendation[]).filter((recommendation) =>
+    String(recommendation.field_id) === String(fieldId) &&
+    (zoneId == null || String(recommendation.zone_id) === String(zoneId)),
   );
 }

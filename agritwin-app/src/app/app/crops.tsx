@@ -13,8 +13,10 @@ import { useTranslation } from 'react-i18next';
 
 import { FieldCropsCard } from '@/components/FieldCropsCard';
 import { useCurrentField } from '@/hooks/use-current-field';
+import { useCachedQuery } from '@/hooks/use-cached-query';
 import { useInfiniteFieldCrops } from '@/hooks/use-infinite-field-crops';
 import { createAddCropHandler } from '@/services/fieldCropNavigation';
+import { fieldZonesQuery } from '@/services/queries';
 import { getCropsStyles } from '../../styles/crops.styles';
 
 export default function SettingsScreen() {
@@ -24,6 +26,10 @@ export default function SettingsScreen() {
   const field = useCurrentField();
   const openAddCrop = createAddCropHandler(field, router.push);
   const crops = useInfiniteFieldCrops(field ? Number(field.id) : null);
+  const zonesQuery = useCachedQuery({
+    ...fieldZonesQuery(field ? Number(field.id) : -1),
+    enabled: field != null && Number.isFinite(Number(field.id)),
+  });
   const scrollMetrics = useRef({
     contentHeight: 0,
     viewportHeight: 0,
@@ -61,6 +67,29 @@ export default function SettingsScreen() {
     maybeLoadMore();
   }
 
+  const zonesState =
+    field === undefined
+      ? { status: 'loading' as const, data: [] }
+      : field === null
+        ? { status: 'success' as const, data: [] }
+        : zonesQuery.data
+          ? { status: 'success' as const, data: zonesQuery.data }
+          : zonesQuery.isError
+            ? {
+                status: 'error' as const,
+                data: [],
+                error:
+                  zonesQuery.error instanceof Error
+                    ? zonesQuery.error.message
+                    : t('fieldCrops.loadError'),
+              }
+            : { status: 'loading' as const, data: [] };
+
+  function retryLoading() {
+    void crops.retry();
+    void zonesQuery.refetch();
+  }
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -82,7 +111,9 @@ export default function SettingsScreen() {
 
           <FieldCropsCard
             state={crops}
-            onRetry={crops.retry}
+            zonesState={zonesState}
+            fieldName={field?.name ?? ''}
+            onRetry={retryLoading}
             onAdd={openAddCrop}
             onEdit={openCropDetails}
             addDisabled={!field}

@@ -18,6 +18,7 @@ export type FieldCrop = {
   zone_name?: string;
   crop_id: string | number;
   crop_name: string | null;
+  crop_fao_id?: string | null;
   field_name: string;
   planted_at?: string | null;
   expected_harvest_at?: string | null;
@@ -65,6 +66,7 @@ export async function getFieldZones(
 }
 
 export type FieldCropUpdate = {
+  crop_id?: number;
   planted_at?: string | null;
   expected_harvest_at?: string | null;
   status?: string;

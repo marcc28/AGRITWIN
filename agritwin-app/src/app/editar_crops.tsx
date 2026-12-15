@@ -18,6 +18,7 @@ import {
   createFieldCrop,
   deleteFieldCrop,
   getFieldZones,
+  updateFieldCrop,
   type FieldZone,
   type FieldCrop,
 } from '@/services/api_fieldCrops';
@@ -56,6 +57,9 @@ export default function ManageFieldCropsScreen() {
   const [availableCrops, setAvailableCrops] = useState<Crop[]>([]);
   const [zones, setZones] = useState<FieldZone[]>([]);
   const [selectedZoneId, setSelectedZoneId] = useState<number | null>(null);
+  const [editingCropId, setEditingCropId] = useState<string | number | null>(
+    null,
+  );
   const [cropOffset, setCropOffset] = useState(0);
   const [hasMoreCrops, setHasMoreCrops] = useState(true);
   const cropPageLoading = useRef(false);
@@ -189,6 +193,32 @@ export default function ManageFieldCropsScreen() {
     }
   }
 
+  function resetCropForm() {
+    setEditingCropId(null);
+    setSelectedCropId('');
+    setSelectedCropName('');
+    setSelectedZoneId(zones.length === 1 ? zones[0].id : null);
+    setPlantedAt('');
+    setExpectedHarvestAt('');
+    setCropNotes('');
+    setShowCropForm(false);
+  }
+
+  function editFieldCrop(fieldCrop: FieldCrop) {
+    const crop = availableCrops.find(
+      (item) => String(item.id) === String(fieldCrop.crop_id),
+    );
+    setEditingCropId(fieldCrop.id);
+    setSelectedZoneId(Number(fieldCrop.zone_id));
+    setSelectedCropId(fieldCrop.crop_fao_id ?? crop?.fao_id ?? '');
+    setSelectedCropName(fieldCrop.crop_name ?? crop?.name ?? '');
+    setPlantedAt(fieldCrop.planted_at ?? '');
+    setExpectedHarvestAt(fieldCrop.expected_harvest_at ?? '');
+    setCropNotes(fieldCrop.notes ?? '');
+    setErrorMessage('');
+    setShowCropForm(true);
+  }
+
   async function handleAddCrop() {
     if (!selectedZoneId || !selectedCropId || !selectedCropName) {
       setErrorMessage(t('settings.manageCrops.selectZoneAndFaoCrop'));
@@ -215,6 +245,31 @@ export default function ManageFieldCropsScreen() {
         },
         auth.token,
       );
+
+      if (editingCropId !== null) {
+        const updatedCrop = await updateFieldCrop(
+          editingCropId,
+          {
+            crop_id: Number(crop.id),
+            planted_at: plantedAt || null,
+            expected_harvest_at: expectedHarvestAt || null,
+            notes: cropNotes || null,
+          },
+          auth.token,
+        );
+        setExistingCrops((current) =>
+          current.map((item) =>
+            String(item.id) === String(editingCropId) ? updatedCrop : item,
+          ),
+        );
+        resetCropForm();
+        router.replace({
+          pathname: '/crop-detail',
+          params: { id: String(fieldId) },
+        });
+        return;
+      }
+
       const cropData = {
         ...createFieldCropDraft(fieldId, {
           cropId: String(crop.id),
@@ -246,13 +301,7 @@ export default function ManageFieldCropsScreen() {
         current.map((crop) => (String(crop.id) === tempId ? newCrop : crop)),
       );
 
-      setSelectedCropId('');
-      setSelectedCropName('');
-      setSelectedZoneId(zones.length === 1 ? zones[0].id : null);
-      setPlantedAt('');
-      setExpectedHarvestAt('');
-      setCropNotes('');
-      setShowCropForm(false);
+      resetCropForm();
       router.replace({
         pathname: '/crop-detail',
         params: { id: String(fieldId) },
@@ -266,7 +315,11 @@ export default function ManageFieldCropsScreen() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : t('settings.manageCrops.errors.addFailed'),
+          : t(
+              editingCropId !== null
+                ? 'settings.manageCrops.errors.updateFailed'
+                : 'settings.manageCrops.errors.addFailed',
+            ),
       );
     } finally {
       setAddingCrop(false);
@@ -358,24 +411,46 @@ export default function ManageFieldCropsScreen() {
                           </Text>
                         ) : null}
                       </View>
-                      <Pressable
-                        onPress={() => void handleRemoveCrop(fieldCrop.id)}
-                        disabled={saving || addingCrop}
-                        accessibilityRole="button"
-                        accessibilityLabel={t(
-                          'settings.manageCrops.removeCrop',
-                          {
-                            crop: crop?.name ?? t('settings.fieldDetail.crops'),
-                          },
-                        )}
-                        hitSlop={8}
-                      >
-                        <Ionicons
-                          name="trash-outline"
-                          size={20}
-                          color="#D9534F"
-                        />
-                      </Pressable>
+                      <View style={styles.cropRowActions}>
+                        <Pressable
+                          onPress={() => editFieldCrop(fieldCrop)}
+                          disabled={saving || addingCrop}
+                          accessibilityRole="button"
+                          accessibilityLabel={t(
+                            'settings.manageCrops.editCrop',
+                            {
+                              crop:
+                                crop?.name ??
+                                t('settings.fieldDetail.crops'),
+                            },
+                          )}
+                          hitSlop={8}
+                        >
+                          <Ionicons
+                            name="create-outline"
+                            size={20}
+                            color={Colors.light.primary}
+                          />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => void handleRemoveCrop(fieldCrop.id)}
+                          disabled={saving || addingCrop}
+                          accessibilityRole="button"
+                          accessibilityLabel={t(
+                            'settings.manageCrops.removeCrop',
+                            {
+                              crop: crop?.name ?? t('settings.fieldDetail.crops'),
+                            },
+                          )}
+                          hitSlop={8}
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={20}
+                            color="#D9534F"
+                          />
+                        </Pressable>
+                      </View>
                     </View>
                   );
                 })}
@@ -389,6 +464,7 @@ export default function ManageFieldCropsScreen() {
                   addingCrop={addingCrop}
                   showCropForm={showCropForm}
                   setShowCropForm={setShowCropForm}
+                  editingCropId={editingCropId}
                   selectedCropId={selectedCropId}
                   setSelectedCropId={setSelectedCropId}
                   selectedCropName={selectedCropName}
@@ -408,6 +484,7 @@ export default function ManageFieldCropsScreen() {
                   setCropNotes={setCropNotes}
                   onLoadMore={() => void loadNextCropPage()}
                   onAdd={() => void handleAddCrop()}
+                  onCancel={resetCropForm}
                   onShowCropForm={() => {
                     setErrorMessage('');
                     setShowCropForm(true);

@@ -113,15 +113,22 @@ export default function RecommendationsScreen() {
     height,
   );
 
-  const { fieldId, fieldName } = useLocalSearchParams<{
+  const { fieldId, fieldName, zoneId, zoneName } = useLocalSearchParams<{
     fieldId: string;
     fieldName: string;
+    zoneId?: string;
+    zoneName?: string;
   }>();
 
-  const { status, data, retry } = useFieldRecommendations(
-    fieldId ?? null,
-    i18n.resolvedLanguage || i18n.language,
-  );
+  const recommendationArgs: [string | null, string] | [
+    string | null,
+    string,
+    string,
+  ] = zoneId
+    ? [fieldId ?? null, i18n.resolvedLanguage || i18n.language, zoneId]
+    : [fieldId ?? null, i18n.resolvedLanguage || i18n.language];
+  const { status, data, retry } =
+    useFieldRecommendations(...recommendationArgs);
 
   return (
     <View style={styles.container}>
@@ -156,12 +163,17 @@ export default function RecommendationsScreen() {
           </Pressable>
 
           <View style={styles.header}>
-            <Text style={styles.title}>{t('recommendations.title')}</Text>
+            <Text style={styles.title}>
+              {zoneName
+                ? t('recommendations.zoneTitle')
+                : t('recommendations.title')}
+            </Text>
 
             <Text style={styles.subtitle}>{t('recommendations.subtitle')}</Text>
 
             <Text style={styles.fieldLabel}>
               {t('recommendations.field')} {fieldName}
+              {zoneName ? ` · ${zoneName}` : ''}
             </Text>
           </View>
 

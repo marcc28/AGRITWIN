@@ -13,9 +13,10 @@ type RecommendationsState = {
 export function useFieldRecommendations(
   fieldId: string | number | null,
   language = 'ca',
+  zoneId?: string | number | null,
 ) {
   const { data, isError, isFetching, refetch } = useCachedQuery({
-    ...recommendationsQuery(fieldId ?? -1, language),
+    ...recommendationsQuery(fieldId ?? -1, language, zoneId ?? undefined),
     enabled: fieldId != null,
   });
 
