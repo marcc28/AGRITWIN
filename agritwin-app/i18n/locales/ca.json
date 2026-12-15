@@ -1125,5 +1125,8 @@
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
       "removeFailed": "Error eliminant el producte."
     }
+  },
+  "notifications": {
+    "channel": "Avisos de l'hort"
   }
 }

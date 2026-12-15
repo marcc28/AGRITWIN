@@ -1124,5 +1124,8 @@
       "checkoutFailed": "Could not start checkout.",
       "removeFailed": "Error removing the product."
     }
+  },
+  "notifications": {
+    "channel": "Garden alerts"
   }
 }

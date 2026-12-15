@@ -1124,5 +1124,8 @@
       "checkoutFailed": "Impossibile avviare il pagamento.",
       "removeFailed": "Errore durante la rimozione del prodotto."
     }
+  },
+  "notifications": {
+    "channel": "Avvisi dell'orto"
   }
 }

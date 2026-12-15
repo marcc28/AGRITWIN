@@ -10,6 +10,7 @@ import {
   loadGardenPickerFields,
 } from '../../../src/services/gardenPicker';
 import { preloadAppData } from '../../../src/services/queries';
+import { registerPushToken } from '../../../src/services/pushNotifications';
 
 const mockSegments = jest.fn(() => ['auth', 'login']);
 
@@ -50,6 +51,11 @@ jest.mock('../../../src/services/currentField', () => ({
 
 jest.mock('../../../src/services/queries', () => ({
   preloadAppData: jest.fn(),
+}));
+
+jest.mock('../../../src/services/pushNotifications', () => ({
+  registerPushToken: jest.fn(),
+  setupNotifications: jest.fn(),
 }));
 
 jest.mock('../../../src/services/gardenPicker', () => ({
@@ -182,5 +188,44 @@ describe('RootLayout start-up', () => {
       expect(router.replace).toHaveBeenCalledWith('/auth/login');
       expect(screen.queryByText('startup.loading')).toBeNull();
     });
+  });
+});
+
+describe('RootLayout phone notifications', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSegments.mockReturnValue(['auth', 'login']);
+    mockedCached.mockResolvedValue([{ id: 1 }]);
+    mockedLoad.mockReturnValue(new Promise(() => undefined));
+  });
+
+  it('registers the phone of the logged-in user', async () => {
+    mockedGetAuth.mockResolvedValue({ token: 't', username: 'anna' });
+
+    render(<RootLayout />);
+
+    await waitFor(() => {
+      expect(registerPushToken).toHaveBeenCalledWith('anna');
+    });
+  });
+
+  it('does not ask a provider or a user without session', async () => {
+    mockedGetAuth.mockResolvedValue({
+      token: 't',
+      username: 'shop',
+      account_type: 'provider',
+    });
+    const { unmount } = render(<RootLayout />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    unmount();
+
+    mockedGetAuth.mockResolvedValue(null);
+    mockSegments.mockReturnValue(['app', 'home']);
+    render(<RootLayout />);
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenLastCalledWith('/auth/login');
+    });
+
+    expect(registerPushToken).not.toHaveBeenCalled();
   });
 });
