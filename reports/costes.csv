@@ -50,7 +50,7 @@ SPRINT 3,Ask what happens next on the garden,9,Tigre44,11,40%,135,165,54,-30,,,,
 SPRINT 3,Calibrate the soil sensor and remount the temperature sensor,3,Tigre44 & marcc28,4,100%,45,60,45,-15,,,,,,,,
 SPRINT 3,Choose the account type when signing up,10,flaviaserret04,9,100%,150,135,150,15,,,,,,,,
 SPRINT 3,Create and edit a garden,7,marcc28,7,100%,105,105,105,0,,,,,,,,
-SPRINT 3,Crop catalog and recommendations,8,flaviaserret04,7,75%,120,105,90,15,,,,,,,,
+SPRINT 3,Crop catalog and recommendations,8.3,flaviaserret04,7.3,75%,124.5,109.5,93.375,15,,,,,,,,
 SPRINT 3,Crop zones on the field,6,marcc28,6,100%,90,90,90,0,,,,,,,,
 SPRINT 3,Dashboard,0,marcc28,0,0%,0,0,0,0,,,,,,,,
 SPRINT 3,Final documentation,6,flaviaserret04 & Tigre44 & ainhoaaf & marcc28 & atnic15,0,0%,90,0,0,90,,,,,,,,
@@ -69,4 +69,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,158.7,,110.8,,2380.5,1662,1452,718.5,10168,0.873646,0.609956,-210,-928.5,11638.578512,9976.578512,-1470.578512
+SPRINT 3,TOTAL SPRINT 3,159,,111.1,,2385,1666.5,1455.375,718.5,10168,0.873312,0.61022,-211.125,-929.625,11643.028086,9976.528086,-1475.028086
