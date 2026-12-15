@@ -26,11 +26,6 @@ describe('PackagePlusIcon', () => {
     expect(svg.props.width).toBe(36);
     expect(svg.props.height).toBe(36);
     expect(paths.length).toBeGreaterThan(0);
-    expect(
-      paths.every(
-        (path: { props: { stroke: string } }) =>
-          path.props.stroke === '#123456',
-      ),
-    ).toBe(true);
+    expect(paths.every((path) => path.props.stroke === '#123456')).toBe(true);
   });
 });

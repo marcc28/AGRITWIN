@@ -5,6 +5,11 @@ import { router } from 'expo-router';
 
 import SettingsScreen from '../../../src/app/app/crops';
 
+jest.mock('@/field-visualization/FieldVisualization', () => {
+  const { Text } = jest.requireActual('react-native');
+  return () => <Text>field visualization</Text>;
+});
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
