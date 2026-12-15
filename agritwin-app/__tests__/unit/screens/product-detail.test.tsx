@@ -256,6 +256,42 @@ describe('Market product detail screen', () => {
     await waitForBasketCheck();
   });
 
+  it('shows the offer of a promotion inside its dates', () => {
+    setProduct({
+      ...savedProduct,
+      promotion: {
+        type: 'two_for_one',
+        starts_on: '2026-12-10',
+        ends_on: '2026-12-20',
+        is_active: true,
+        offer_price: '2.50',
+      },
+    } as typeof savedProduct);
+
+    render(<ProductScreen />);
+
+    expect(screen.getByTestId('product-promotion')).toHaveTextContent(
+      'market.promotion.offer.two_for_one',
+    );
+  });
+
+  it('hides a promotion outside its dates', () => {
+    setProduct({
+      ...savedProduct,
+      promotion: {
+        type: 'percent_20',
+        starts_on: '2026-11-01',
+        ends_on: '2026-11-30',
+        is_active: false,
+        offer_price: '2.00',
+      },
+    } as typeof savedProduct);
+
+    render(<ProductScreen />);
+
+    expect(screen.queryByTestId('product-promotion')).toBeNull();
+  });
+
   it('renders the product image when an image URL exists', () => {
     setProduct({
       ...savedProduct,

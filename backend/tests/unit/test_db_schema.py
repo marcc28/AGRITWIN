@@ -26,6 +26,7 @@ def test_schema_registers_all_expected_tables():
         "social_auth_tickets",
         "anunces",
         "conte_mercat",
+        "product_promotions",
         "product_managers",
         "providers",
         "baskets",

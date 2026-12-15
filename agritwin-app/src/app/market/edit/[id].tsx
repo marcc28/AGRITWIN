@@ -21,6 +21,7 @@ import MarketProductFormFields, {
   FieldError,
 } from '@/components/market/MarketProductFormFields';
 import MarketProductImages from '@/components/market/MarketProductImages';
+import MarketPromotionFields from '@/components/market/MarketPromotionFields';
 
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -39,10 +40,18 @@ import {
   productErrorMessage,
   type MarketProductFormValues,
 } from '@/utils/marketProductForm';
+import {
+  EMPTY_PROMOTION_FORM,
+  getPromotionError,
+  isPromotionEmpty,
+  promotionFormValues,
+  type PromotionFormValues,
+} from '@/utils/marketPromotion';
 
 import { ownProductsRoute } from '@/services/accountType';
 import {
   getMyMarketProduct,
+  saveProductPromotion,
   updateMarketProduct,
   withdrawMarketProduct,
 } from '@/services/api_market';
@@ -89,6 +98,13 @@ export default function EditProductScreen() {
   );
 
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+
+  const [promotion, setPromotion] =
+    React.useState<PromotionFormValues>(EMPTY_PROMOTION_FORM);
+  const [hasPromotion, setHasPromotion] = React.useState(false);
+  const [promotionError, setPromotionError] = React.useState<string | null>(
+    null,
+  );
 
   // --------------------------------------------------
   // GESTIÓ D'ALERTES
@@ -152,6 +168,9 @@ export default function EditProductScreen() {
           left_units: String(product.left_units ?? 0),
           is_hidden: product.is_hidden ?? false,
         });
+
+        setPromotion(promotionFormValues(product.promotion));
+        setHasPromotion(Boolean(product.promotion));
 
         setCurrentImages(
           product.image_urls?.length
@@ -283,11 +302,14 @@ export default function EditProductScreen() {
       t,
       currentImages.length + selectedImages.length,
     );
+    const promotionMessage = getPromotionError(promotion, t);
+    setPromotionError(promotionMessage);
     if (Object.keys(errors).length > 0) {
       fieldErrors.showErrors(errors);
       return;
     }
     fieldErrors.clearAll();
+    if (promotionMessage) return;
 
     try {
       setSaving(true);
@@ -303,6 +325,19 @@ export default function EditProductScreen() {
         images: selectedImages,
         image_urls: currentImages,
       });
+
+      // An empty promotion section removes the one the product had.
+      await saveProductPromotion(
+        String(id),
+        isPromotionEmpty(promotion) || !promotion.type
+          ? null
+          : {
+              type: promotion.type,
+              starts_on: promotion.starts_on,
+              ends_on: promotion.ends_on,
+            },
+        hasPromotion,
+      );
 
       showAlert(
         t('market.editProduct.savedMessage'),
@@ -557,6 +592,22 @@ export default function EditProductScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+
+          <View style={styles.separator} />
+
+          {/* PROMOCIÓ */}
+
+          <MarketPromotionFields
+            value={promotion}
+            onChange={(value) => {
+              setPromotion(value);
+              setPromotionError(null);
+            }}
+            error={promotionError}
+            disabled={saving || deleting}
+            styles={styles}
+            colors={colors}
+          />
 
           {/* DESAR */}
 

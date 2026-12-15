@@ -108,6 +108,8 @@ const PRODUCT_ERROR_KEYS: Record<string, string> = {
   PRODUCT_NOT_FOUND: 'market.productManager.errors.notFound',
   PRODUCT_NOT_OWNED: 'market.productManager.errors.notOwned',
   PRODUCT_MANAGER_REQUIRED: 'market.productManager.errors.notAllowed',
+  PROMOTION_ALREADY_EXISTS: 'market.promotion.errors.alreadyExists',
+  PROMOTION_NOT_FOUND: 'market.promotion.errors.notFound',
 };
 
 /** Shows a backend error code in the user's language. */
