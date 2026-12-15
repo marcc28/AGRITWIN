@@ -14,7 +14,6 @@ import { makeShape } from './shape';
 import { botanicalModel } from './botanical';
 import { createSoilTexture } from './soil';
 
-
 function ringLine(points: LocalPoint[], y: number) {
   return [...points, points[0]].map((p) => new THREE.Vector3(p.x, y, p.z));
 }
