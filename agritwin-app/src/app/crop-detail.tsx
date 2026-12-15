@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -10,14 +11,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { FieldCropsSection } from '../components/FieldCropsSection';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { useCachedQuery } from '../hooks/use-cached-query';
 import { fieldDetailQuery } from '../services/queries';
 import { getCropDetailStyles } from '../styles/crop-detail.styles';
 import { Colors } from '../constants/theme';
 import { parseId } from '../utils/parseId';
+import { getAuth } from '../services/auth';
+import { deleteFieldZone, type FieldZone } from '../services/api_fieldCrops';
+import { showAlert } from '../utils/alert';
 
 export default function CropDetailScreen() {
   const { t } = useTranslation();
+  const [zoneToDelete, setZoneToDelete] = useState<FieldZone | null>(null);
+  const [deletingZone, setDeletingZone] = useState(false);
   const { width, height } = useWindowDimensions();
   const styles = getCropDetailStyles(width, height);
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -47,6 +54,28 @@ export default function CropDetailScreen() {
       pathname: '/editar_crops',
       params: { id: String(fieldId) },
     });
+  }
+
+  async function confirmDeleteZone() {
+    const zone = zoneToDelete;
+    if (!zone || deletingZone) return;
+    setZoneToDelete(null);
+    setDeletingZone(true);
+    try {
+      const auth = await getAuth();
+      if (!auth?.token)
+        throw new Error(t('settings.fieldExtras.deleteZoneFailed'));
+      await deleteFieldZone(fieldId, zone.id, auth.token);
+    } catch (error) {
+      showAlert(
+        t('settings.fieldExtras.deleteZoneErrorTitle'),
+        error instanceof Error
+          ? error.message
+          : t('settings.fieldExtras.deleteZoneFailed'),
+      );
+    } finally {
+      setDeletingZone(false);
+    }
   }
 
   return (
@@ -82,7 +111,11 @@ export default function CropDetailScreen() {
 
           {field ? (
             <>
-              <FieldCropsSection fieldId={fieldId} responsive />
+              <FieldCropsSection
+                fieldId={fieldId}
+                fieldName={field.name}
+                onDeleteZone={setZoneToDelete}
+              />
               <Pressable
                 style={styles.editButton}
                 onPress={editCrops}
@@ -97,6 +130,17 @@ export default function CropDetailScreen() {
           ) : null}
         </View>
       </ScrollView>
+      <ConfirmDialog
+        visible={zoneToDelete !== null}
+        title={t('settings.fieldExtras.deleteZoneConfirmTitle')}
+        message={t('settings.fieldExtras.deleteZoneConfirmMessage', {
+          name: zoneToDelete?.name ?? '',
+        })}
+        confirmText={t('settings.fieldExtras.confirmDeleteZone')}
+        cancelText={t('settings.cancel')}
+        onConfirm={() => void confirmDeleteZone()}
+        onCancel={() => setZoneToDelete(null)}
+      />
     </View>
   );
 }

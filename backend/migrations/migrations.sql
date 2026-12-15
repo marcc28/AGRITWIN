@@ -505,10 +505,10 @@ VALUES
 INSERT INTO public.conte_mercat
     (product, tecnical_name, price, price_per_kg, left_units, created_at, image_urls)
 VALUES
-    ('Fertiberia NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
+    ('Nitrofoska NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
      15.90, 15.90, 65,
      '2026-10-06 16:52:30.721635',
-     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/fertiberia.jpeg')),
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrofoska.jpg')),
 
     ('Urea 46%', 'Carbamida (CO(NH2)2)', 1.15, 1.15, 500,
      '2026-10-06 17:20:00',
@@ -617,6 +617,7 @@ CREATE TABLE public.field_recommendations (
 
     field_id BIGINT NOT NULL
         REFERENCES public.fields(id) ON DELETE CASCADE,
+    zone_id BIGINT,
 
     category VARCHAR(50) NOT NULL,
     title VARCHAR(255) NOT NULL,
@@ -630,11 +631,18 @@ CREATE TABLE public.field_recommendations (
     expires_at TIMESTAMPTZ,
 
     CONSTRAINT chk_recommendation_severity
-        CHECK (severity IN ('info', 'low', 'medium', 'high'))
+        CHECK (severity IN ('info', 'low', 'medium', 'high')),
+    CONSTRAINT fk_recommendations_zone_field
+        FOREIGN KEY (zone_id, field_id)
+        REFERENCES public.zones(id, field_id)
+        ON DELETE CASCADE
 );
 
 CREATE INDEX idx_recommendations_field_generated
     ON public.field_recommendations(field_id, generated_at DESC);
+
+CREATE INDEX idx_recommendations_field_zone_generated
+    ON public.field_recommendations(field_id, zone_id, generated_at DESC);
 
 
 

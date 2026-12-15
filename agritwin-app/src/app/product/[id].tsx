@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Image,
   View,
   Text,
   TextInput,
@@ -37,6 +36,7 @@ import {
 } from '@/services/accountType';
 import { Colors } from '../../constants/theme';
 import { getProductStyles } from '../../styles/product.styles';
+import { ProductImageCarousel } from '@/components/ProductImageCarousel';
 
 type ProductStyles = ReturnType<typeof getProductStyles>;
 
@@ -413,16 +413,6 @@ export default function ProductScreen() {
           <View style={styles.topLine} />
 
           <View style={styles.hero}>
-            {/* Imatge */}
-            {product.image_url ? (
-              <Image
-                source={{ uri: product.image_url }}
-                accessibilityLabel={`Imatge de ${product.product}`}
-                resizeMode="cover"
-                style={styles.productImage}
-              />
-            ) : null}
-
             {/* Capçalera */}
             <View style={styles.header}>
               <Text style={styles.eyebrow}>{t('market.detail.eyebrow')}</Text>
@@ -433,8 +423,20 @@ export default function ProductScreen() {
                 <Text style={styles.description}>{product.tecnical_name}</Text>
               )}
             </View>
-          </View>
 
+            {/* Imatge */}
+            <ProductImageCarousel
+              images={
+                product.image_urls?.length
+                  ? product.image_urls
+                  : product.image_url
+                    ? [product.image_url]
+                    : []
+              }
+              productName={product.product}
+              style={styles.productImage}
+            />
+          </View>
           {/* Preu i disponibilitat */}
           <View style={styles.priceSection}>
             <View style={styles.priceInfo}>

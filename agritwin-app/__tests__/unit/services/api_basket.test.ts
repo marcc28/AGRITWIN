@@ -195,6 +195,27 @@ describe('basket API', () => {
     );
   });
 
+  it('retries transient GET failures with backoff but never retries mutations', async () => {
+    jest.useFakeTimers();
+    const api = loadBasketApi();
+    mockAuthenticatedFetch
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockResolvedValueOnce(response({ items: [] }));
+
+    const basketRequest = api.getBasket();
+    await jest.advanceTimersByTimeAsync(300);
+    await jest.advanceTimersByTimeAsync(600);
+    await expect(basketRequest).resolves.toEqual({ items: [] });
+    expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(3);
+
+    mockAuthenticatedFetch.mockClear();
+    mockAuthenticatedFetch.mockRejectedValue(new TypeError('network'));
+    await expect(api.addBasketItem('tomato')).rejects.toThrow('network');
+    expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   it('creates checkout sessions and validates server responses', async () => {
     const api = await loadBasketApi();
     mockAuthenticatedFetch.mockResolvedValueOnce(

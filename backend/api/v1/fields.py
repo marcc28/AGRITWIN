@@ -6,14 +6,22 @@ from uuid import UUID as PythonUUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from pydantic import Field as PydanticField
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
-from db.schema import Zone
+from db.schema import Field, Zone
+from models.fields import (
+    DeviceCreate,
+    FieldCreate,
+    FieldDetailRead,
+    FieldDeviceRead,
+    FieldRead,
+    FieldUpdate,
+    ZoneRead,
+)
 from services.field_geometry_service import (
     BORDER_FIELD_TYPES,
     MAX_AREA,
@@ -31,99 +39,6 @@ def _sql_user_id(session, user_id):
     if dialect == "sqlite" and isinstance(user_id, PythonUUID):
         return user_id.hex
     return user_id
-
-
-class BoundaryPoint(BaseModel):
-    lat: float = PydanticField(ge=-90, le=90, allow_inf_nan=False, strict=True)
-    lon: float = PydanticField(ge=-180, le=180, allow_inf_nan=False, strict=True)
-
-
-class FieldSection(BaseModel):
-    id: int | None = None
-    name: str = PydanticField(min_length=1, max_length=80)
-    points: list[BoundaryPoint] = PydanticField(min_length=3, max_length=200)
-
-
-class ZoneRead(BaseModel):
-    id: int
-    field_id: int
-    name: str
-    points: list[BoundaryPoint]
-    is_virtual: bool
-
-
-class PlantingRecord(BaseModel):
-    crop: str = PydanticField(min_length=1, max_length=100)
-    fao_id: str | None = None
-    period: str
-    section: str | None = None
-
-
-class FieldRead(BaseModel):
-    id: int
-    name: str
-    location: str | None
-    lat: float | None
-    lon: float | None
-    field_type: str | None
-    soil_type: str | None
-    size_m2: float | None
-    device_count: int
-    boundary: list[BoundaryPoint] | None = None
-    excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list)
-    sections: list[FieldSection] = PydanticField(default_factory=list)
-    planting_history: list[PlantingRecord] = PydanticField(default_factory=list)
-    photo_data: str | None = None
-    devices_online: int = 0
-    # True while the garden has no real device: the dashboard shows simulated readings.
-    simulated_data: bool = False
-
-
-class FieldCreate(BaseModel):
-    boundary: list[BoundaryPoint] | None = PydanticField(default=None, max_length=200)
-    excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list, max_length=20)
-    sections: list[FieldSection] = PydanticField(default_factory=list, max_length=20)
-    planting_history: list[PlantingRecord] = PydanticField(default_factory=list, max_length=500)
-    photo_data: str | None = None
-    name: str
-    location: str | None = PydanticField(default=None, max_length=255)
-    lat: float | None = None
-    lon: float | None = None
-    field_type: str | None = None
-    soil_type: str | None = None
-    size_m2: float | None = None
-
-
-class FieldUpdate(BaseModel):
-    boundary: list[BoundaryPoint] | None = PydanticField(default=None, max_length=200)
-    excluded_zones: list[list[BoundaryPoint]] = PydanticField(default_factory=list, max_length=20)
-    sections: list[FieldSection] | None = PydanticField(default=None, max_length=20)
-    planting_history: list[PlantingRecord] | None = PydanticField(default=None, max_length=500)
-    photo_data: str | None = None
-    name: str
-    location: str | None = PydanticField(default=None, max_length=255)
-    lat: float | None = None
-    lon: float | None = None
-    field_type: str | None = None
-    soil_type: str | None = None
-    size_m2: float | None = None
-
-
-class FieldDeviceRead(BaseModel):
-    id: str
-    battery_status: bool
-    brand: str | None = None
-    serial_number: str | None = None
-
-
-class DeviceCreate(BaseModel):
-    id: str
-    brand: str
-    serial_number: str
-
-
-class FieldDetailRead(FieldRead):
-    devices: list[FieldDeviceRead]
 
 
 router = APIRouter()
@@ -481,6 +396,49 @@ async def list_field_zones(
             )
             for zone in result.scalars().all()
         ]
+
+
+@router.delete(
+    "/fields/{field_id}/zones/{zone_id}",
+    status_code=204,
+    responses=HTTP_400 | HTTP_404,
+)
+async def delete_field_zone(
+    field_id: int,
+    zone_id: int,
+    current_user: User = Depends(get_current_user),
+) -> None:
+    async with AsyncSessionLocal() as session:
+        await _require_owned_field(session, field_id, current_user.id)
+        result = await session.execute(
+            select(Zone).where(Zone.field_id == field_id).order_by(Zone.id)
+        )
+        zones = list(result.scalars().all())
+        zone = next((item for item in zones if item.id == zone_id), None)
+        if zone is None:
+            raise HTTPException(status_code=404, detail="Zone not found")
+        if zone.is_virtual:
+            raise HTTPException(
+                status_code=400,
+                detail="The whole-field zone cannot be deleted",
+            )
+
+        real_zones = [item for item in zones if not item.is_virtual]
+        has_virtual_zone = any(item.is_virtual for item in zones)
+        if len(real_zones) == 1 and not has_virtual_zone:
+            field_result = await session.execute(select(Field.boundary).where(Field.id == field_id))
+            boundary = _read_boundary(field_result.scalar_one_or_none()) or []
+            session.add(
+                Zone(
+                    field_id=field_id,
+                    name="Whole field",
+                    points=boundary,
+                    is_virtual=True,
+                )
+            )
+
+        await session.delete(zone)
+        await session.commit()
 
 
 async def _require_owned_field(session, field_id: int, user_id) -> None:

@@ -69,6 +69,7 @@ type Product = {
   price_per_kg: number | null;
   left_units: number;
   is_hidden?: boolean;
+  image_urls?: string[] | null;
   image_url?: string | null;
   url_image?: string | null;
   promotion?: MarketPromotion | null;
@@ -86,7 +87,9 @@ const marketViewKey = (language: string) => ['market-view', language] as const;
 queryClient.setQueryDefaults(['market-view'], { meta: { persist: false } });
 
 function productImage(product: Product) {
-  return product.image_url ?? product.url_image;
+  return (
+    product.image_urls?.[0] ?? product.image_url ?? product.url_image ?? null
+  );
 }
 
 function uniqueProducts(products: Product[]) {
@@ -266,7 +269,7 @@ function ProductCard({
   onHover: (pageX: number, pageY: number) => void;
   onHoverOut: () => void;
 }) {
-  const imageUrl = product.image_url ?? product.url_image;
+  const imageUrl = productImage(product);
   // Only an offer inside its dates is shown.
   const offer = activePromotion(product.promotion);
   const percentOffer = offer && isPercentPromotion(offer.type) ? offer : null;
@@ -580,7 +583,7 @@ function MarketListContent({
           onHover={(pageX, pageY) =>
             onHover(
               product.product,
-              product.image_url ?? product.url_image,
+              product.image_urls?.[0] ?? null,
               pageX,
               pageY,
             )

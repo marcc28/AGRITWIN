@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schema import Crop, FieldCrop, Zone
@@ -111,6 +111,7 @@ async def save_field_zones(
     await session.flush()
     for zone in existing:
         if not zone.is_virtual and zone not in kept:
+            await session.execute(delete(FieldCrop).where(FieldCrop.zone_id == zone.id))
             await session.delete(zone)
     if kept:
         for zone in existing:
