@@ -48,6 +48,7 @@ export default function AddDeviceScreen() {
   return (
     <DeviceSetupScreen
       setup={setup}
+      fieldId={fieldId}
       simulatedData={simulatedData}
       onClose={() => leaveAddDevice(fieldId, origin)}
       onOpenSettings={() => void Linking.openSettings()}

@@ -52,16 +52,29 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
 export default function FieldVisualization({
   fieldId,
   height = 340,
+  selectedZoneId: selectedFromParent,
+  onSelectZone,
 }: {
   fieldId: number;
   height?: number;
+  /** When set, the crops list below owns which zone is lit. */
+  selectedZoneId?: string | null;
+  onSelectZone?: (id: string | null) => void;
 }) {
   const { t } = useTranslation();
   const [field, setField] = useState<FieldSceneData | null>(null);
+  const [fieldType, setFieldType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sceneFailed, setSceneFailed] = useState(!supports3D());
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [ownZoneId, setOwnZoneId] = useState<string | null>(null);
+  const selectedZoneId = onSelectZone
+    ? (selectedFromParent ?? null)
+    : ownZoneId;
+  const chooseZone = (id: string | null) => {
+    if (onSelectZone) onSelectZone(id);
+    else setOwnZoneId(id);
+  };
   const [selectedPlant, setSelectedPlant] = useState<{
     zone: VisualZone;
     index: number;
@@ -76,6 +89,7 @@ export default function FieldVisualization({
     setLoading(true);
     setError(null);
     setField(null);
+    setFieldType(null);
     setSceneFailed(!supports3D());
     async function load() {
       try {
@@ -96,8 +110,10 @@ export default function FieldVisualization({
         const crops = await Promise.all(
           cropIds.map((id) => getCropById(id, token)),
         );
-        if (active)
+        if (active) {
+          setFieldType(detail.field_type ?? null);
           setField(adaptField(detail, zones, assignments, crops as Crop[]));
+        }
       } catch (cause) {
         if (active)
           setError(cause instanceof Error ? cause.message : String(cause));
@@ -148,7 +164,13 @@ export default function FieldVisualization({
         </Text>
       )}
       {!loading && !error && !field && (
-        <Text style={{ color: '#637168' }}>{t('field3d.noGeometry')}</Text>
+        <Text testID="field3d-empty" style={{ color: '#637168' }}>
+          {t(
+            fieldType === 'home_garden'
+              ? 'field3d.homeGarden'
+              : 'field3d.noGeometry',
+          )}
+        </Text>
       )}
       {field && (
         <>
@@ -170,11 +192,11 @@ export default function FieldVisualization({
                   zoom={zoom}
                   selectedZoneId={selectedZoneId}
                   onSelectZone={(zone) => {
-                    setSelectedZoneId(zone.id);
+                    chooseZone(zone.id);
                     setSelectedPlant(null);
                   }}
                   onSelectPlant={(zone, index) => {
-                    setSelectedZoneId(zone.id);
+                    chooseZone(zone.id);
                     setSelectedPlant({ zone, index });
                   }}
                   wind={wind}
@@ -208,38 +230,19 @@ export default function FieldVisualization({
               onPress={() => setWind((value) => !value)}
             />
             <Button
-              label={`${t('field3d.quality')}: ${quality}`}
+              label={`${t('field3d.quality')}: ${t(
+                quality === 'high'
+                  ? 'field3d.qualityHigh'
+                  : 'field3d.qualityLow',
+              )}`}
               onPress={() =>
                 setQuality((value) => (value === 'high' ? 'low' : 'high'))
               }
             />
           </View>
-          <Text style={{ color: '#31563d', fontWeight: '600' }}>
-            {t('field3d.zones')}
-          </Text>
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 5 }}
-          >
-            {field.zones.map((zone) => (
-              <Button
-                key={zone.id}
-                label={`${zone.name} · ${zone.cropName ?? t('field3d.unknown')}${zone.id === selectedZoneId ? ' ✓' : ''}`}
-                onPress={() => {
-                  setSelectedZoneId(zone.id);
-                  setSelectedPlant(null);
-                }}
-              />
-            ))}
-          </View>
-          {selectedZone && (
+          {selectedPlant && selectedZone && (
             <Text style={{ color: '#34433a', marginTop: 4 }}>
-              {selectedZone.name}:{' '}
-              {selectedZone.cropName
-                ? `${selectedZone.cropName}${selectedZone.cropKind === 'generic' ? ` (${t('field3d.generic')})` : ''}`
-                : t('field3d.unknown')}
-              {selectedPlant
-                ? ` · ${t('field3d.plant')} ${selectedPlant.index + 1}`
-                : ''}
+              {`${selectedZone.name}: ${selectedZone.cropName ?? t('field3d.unknown')} · ${t('field3d.plant')} ${selectedPlant.index + 1}`}
             </Text>
           )}
           <Text style={{ color: '#637168', fontSize: 12, marginTop: 5 }}>

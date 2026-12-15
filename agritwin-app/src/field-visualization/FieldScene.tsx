@@ -237,6 +237,26 @@ export function FieldScene({
           </group>
         );
       })}
+      {(field.devices ?? []).map((device) => {
+        const size = Math.min(
+          4,
+          Math.max(0.7, Math.max(field.width, field.depth) * 0.025),
+        );
+        return (
+          <group key={device.id} position={[device.x, 0, device.z]}>
+            <mesh position={[0, size * 0.22, 0]} name="device-marker">
+              <boxGeometry args={[size * 0.7, size * 0.28, size]} />
+              <meshStandardMaterial color="#24312b" />
+            </mesh>
+            <mesh position={[0, size * 0.7, 0]}>
+              <cylinderGeometry
+                args={[size * 0.04, size * 0.04, size * 0.7, 6]}
+              />
+              <meshStandardMaterial color="#d5dde0" />
+            </mesh>
+          </group>
+        );
+      })}
     </>
   );
 }

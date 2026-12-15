@@ -13,7 +13,7 @@
 
 import type { BleManager, Device, Subscription } from 'react-native-ble-plx';
 
-import { createDevice, getField } from './api';
+import { createDevice, getField, updateDevicePosition } from './api';
 import { base64ToText, textToBase64 } from './bleEncoding';
 
 export const BLE_SERVICE_UUID = '422285f2-0000-4631-a335-64b1ab75567c';
@@ -416,16 +416,21 @@ function registrationError(error: unknown): ProvisioningError {
 export async function registerBoard(
   fieldId: number,
   info: BoardInfo,
+  position?: { lat: number; lon: number } | null,
 ): Promise<RegistrationResult> {
   try {
     const field = await getField(fieldId);
     if (field.devices.some((device) => device.id === info.deviceId)) {
+      if (position) {
+        await updateDevicePosition(fieldId, info.deviceId, position);
+      }
       return 'already_linked';
     }
     await createDevice(fieldId, {
       id: info.deviceId,
       brand: BOARD_BRAND,
       serial_number: info.serialNumber,
+      ...(position ? { lat: position.lat, lon: position.lon } : {}),
     });
     return 'created';
   } catch (error) {

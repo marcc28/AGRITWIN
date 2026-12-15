@@ -83,12 +83,21 @@ class FieldDeviceRead(BaseModel):
     battery_status: bool
     brand: str | None = None
     serial_number: str | None = None
+    lat: float | None = None
+    lon: float | None = None
 
 
 class DeviceCreate(BaseModel):
     id: str
     brand: str
     serial_number: str
+    lat: float | None = None
+    lon: float | None = None
+
+
+class DevicePosition(BaseModel):
+    lat: float
+    lon: float
 
 
 class FieldDetailRead(FieldRead):
