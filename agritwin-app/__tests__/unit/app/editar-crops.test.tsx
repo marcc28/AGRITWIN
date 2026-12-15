@@ -87,7 +87,9 @@ jest.mock('@/components/FieldCropForm', () => {
           {props.availableCrops.map((crop) => crop.name).join('|')}
         </MockText>
         <MockText testID="existing-crop-state">
-          {props.existingCrops.map((crop) => crop.crop_name ?? crop.id).join('|')}
+          {props.existingCrops
+            .map((crop) => crop.crop_name ?? crop.id)
+            .join('|')}
         </MockText>
         {props.existingCrops.map((crop) => (
           <MockView key={String(crop.id)}>
@@ -281,11 +283,7 @@ describe('editar crops screen', () => {
     render(<ManageFieldCropsScreen />);
 
     await waitFor(() =>
-      expect(suggestFaoCrops).toHaveBeenCalledWith(
-        'Tomàquet',
-        'token',
-        'ca',
-      ),
+      expect(suggestFaoCrops).toHaveBeenCalledWith('Tomàquet', 'token', 'ca'),
     );
     expect(await screen.findByTestId('selected-crop-state')).toHaveTextContent(
       'Tomàquet:0356:9',

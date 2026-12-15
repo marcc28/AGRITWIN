@@ -52,7 +52,10 @@ jest.mock('@/components/FieldCropsSection', () => ({
       React.createElement(Text, null, `field-crops-${fieldId}`),
       React.createElement(
         Pressable,
-        { testID: 'delete-zone', onPress: () => onDeleteZone({ id: 3, name: 'North' }) },
+        {
+          testID: 'delete-zone',
+          onPress: () => onDeleteZone({ id: 3, name: 'North' }),
+        },
         React.createElement(Text, null, 'Delete zone'),
       ),
     );
@@ -72,9 +75,11 @@ describe('CropDetailScreen', () => {
       error: null,
       isError: false,
     };
-    jest.mocked(getAuth).mockResolvedValue({ token: 'token' } as Awaited<
-      ReturnType<typeof getAuth>
-    >);
+    jest
+      .mocked(getAuth)
+      .mockResolvedValue({ token: 'token' } as Awaited<
+        ReturnType<typeof getAuth>
+      >);
     jest.mocked(deleteFieldZone).mockResolvedValue(undefined);
   });
 
@@ -184,9 +189,9 @@ describe('CropDetailScreen', () => {
       error: null,
       isError: false,
     };
-    jest.mocked(getAuth).mockResolvedValue(
-      null as Awaited<ReturnType<typeof getAuth>>,
-    );
+    jest
+      .mocked(getAuth)
+      .mockResolvedValue(null as Awaited<ReturnType<typeof getAuth>>);
     render(<CropDetailScreen />);
 
     fireEvent.press(screen.getByTestId('delete-zone'));

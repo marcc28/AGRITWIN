@@ -20,7 +20,11 @@ jest.mock('@/components/FieldCropsCard', () => ({
     return React.createElement(
       View,
       null,
-      React.createElement(Text, null, `crops:${state.status}:${state.error ?? ''}`),
+      React.createElement(
+        Text,
+        null,
+        `crops:${state.status}:${state.error ?? ''}`,
+      ),
       React.createElement(
         Text,
         null,
@@ -84,9 +88,7 @@ describe('FieldCropsSection', () => {
     );
 
     expect(screen.getByText('crops:error:Could not load crops')).toBeTruthy();
-    expect(
-      screen.getByText('zones:error::Could not load crops'),
-    ).toBeTruthy();
+    expect(screen.getByText('zones:error::Could not load crops')).toBeTruthy();
   });
 
   it('uses the generic translated error when no fallback is supplied', () => {

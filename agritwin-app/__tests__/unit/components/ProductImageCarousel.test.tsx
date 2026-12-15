@@ -47,7 +47,9 @@ describe('ProductImageCarousel', () => {
       .UNSAFE_getAllByType(View)
       .find((node) => typeof node.props.onLayout === 'function');
     act(() => {
-      frame?.props.onLayout({ nativeEvent: { layout: { width: 0, height: 0 } } });
+      frame?.props.onLayout({
+        nativeEvent: { layout: { width: 0, height: 0 } },
+      });
       frame?.props.onLayout({
         nativeEvent: { layout: { width: 300, height: 200 } },
       });
@@ -113,7 +115,9 @@ describe('ProductImageCarousel', () => {
       stopPropagation: jest.fn(),
     };
     act(() => {
-      (scroll.props as { onWheel: (value: typeof event) => void }).onWheel(event);
+      (scroll.props as { onWheel: (value: typeof event) => void }).onWheel(
+        event,
+      );
     });
     expect(event.preventDefault).toHaveBeenCalled();
     expect(event.stopPropagation).toHaveBeenCalled();

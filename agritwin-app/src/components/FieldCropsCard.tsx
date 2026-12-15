@@ -42,6 +42,57 @@ type Props = {
   onDeleteZone?: (zone: FieldZone) => void;
 };
 
+function CardHeaderActions({
+  styles,
+  showEditAction,
+  onEdit,
+  showAddAction,
+  onAdd,
+  addDisabled,
+}: {
+  styles: ReturnType<typeof getFieldCropsStyles>;
+  showEditAction: boolean;
+  onEdit?: () => void;
+  showAddAction: boolean;
+  onAdd: () => void;
+  addDisabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const canEdit = showEditAction && onEdit !== undefined;
+
+  return (
+    <View style={styles.headerActions}>
+      {canEdit ? (
+        <Pressable
+          onPress={onEdit}
+          disabled={addDisabled}
+          style={styles.headerActionButton}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.manageCrops.editCrops')}
+        >
+          <Ionicons name="create-outline" size={25} color="#3D8B55" />
+        </Pressable>
+      ) : null}
+      {showAddAction ? (
+        <Pressable
+          onPress={onAdd}
+          disabled={addDisabled}
+          style={styles.addButton}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.manageCrops.addCrop')}
+        >
+          <Image
+            source={require('@assets/images/add_circle.png')}
+            style={styles.addIcon}
+          />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 function ZoneMapPreview({
   zone,
   fieldName,
@@ -192,35 +243,14 @@ export function FieldCropsCard({
           <Text style={styles.fieldEyebrow}>{fieldName}</Text>
           <Text style={styles.title}>{t('fieldCrops.title')}</Text>
         </View>
-        <View style={styles.headerActions}>
-          {showEditAction && onEdit ? (
-            <Pressable
-              onPress={onEdit}
-              disabled={addDisabled}
-              style={styles.headerActionButton}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('settings.manageCrops.editCrops')}
-            >
-              <Ionicons name="create-outline" size={25} color="#3D8B55" />
-            </Pressable>
-          ) : null}
-          {showAddAction ? (
-            <Pressable
-              onPress={onAdd}
-              disabled={addDisabled}
-              style={styles.addButton}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('settings.manageCrops.addCrop')}
-            >
-              <Image
-                source={require('@assets/images/add_circle.png')}
-                style={styles.addIcon}
-              />
-            </Pressable>
-          ) : null}
-        </View>
+        <CardHeaderActions
+          styles={styles}
+          showEditAction={showEditAction}
+          onEdit={onEdit}
+          showAddAction={showAddAction}
+          onAdd={onAdd}
+          addDisabled={addDisabled}
+        />
       </View>
 
       {groupedByZone ? (

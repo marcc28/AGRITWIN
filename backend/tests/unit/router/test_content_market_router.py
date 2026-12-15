@@ -629,7 +629,10 @@ async def test_update_product_removes_or_replaces_image(service, provider_servic
     assert service.update_conte_mercat.await_args.kwargs["changes"] == {
         "price": 3,
         "is_hidden": True,
-        "image_urls": ["https://cdn.test/products/new.png"],
+        "image_urls": [
+            "https://example.test/tomato.png",
+            "https://cdn.test/products/new.png",
+        ],
     }
 
 
@@ -815,23 +818,24 @@ async def test_delete_product_image_checks_manager_ownership_and_membership(
     assert denied.value.status_code == 403
 
     service.is_product_manager.return_value = True
-    service.get_conte_mercat_by_id.return_value = None
+    service.get_any_conte_mercat_by_id.return_value = None
     with pytest.raises(HTTPException) as missing:
         await content_market.delete_conte_mercat_image(
             product_id, image_url, user, service
         )
     assert missing.value.status_code == 404
 
-    service.get_conte_mercat_by_id.return_value = market_product(
+    service.get_any_conte_mercat_by_id.return_value = market_product(
         id=product_id, created_by=uuid4()
     )
     with pytest.raises(HTTPException) as wrong_owner:
         await content_market.delete_conte_mercat_image(
             product_id, image_url, user, service
         )
-    assert wrong_owner.value.status_code == 404
+    assert wrong_owner.value.status_code == 403
+    assert wrong_owner.value.detail == content_market.PRODUCT_NOT_OWNED
 
-    service.get_conte_mercat_by_id.return_value = market_product(
+    service.get_any_conte_mercat_by_id.return_value = market_product(
         id=product_id, created_by=user.id, image_urls=[]
     )
     with pytest.raises(HTTPException) as not_attached:
@@ -860,7 +864,7 @@ async def test_delete_product_image_removes_storage_and_updates_product(
         image_urls=["https://example.test/onion.png"],
     )
     service.is_product_manager.return_value = True
-    service.get_conte_mercat_by_id.return_value = product
+    service.get_any_conte_mercat_by_id.return_value = product
     service.update_conte_mercat.return_value = updated
 
     class Storage:
@@ -899,7 +903,7 @@ async def test_delete_product_image_reports_storage_and_database_failures(
         id=product_id, created_by=user.id, image_urls=[image_url]
     )
     service.is_product_manager.return_value = True
-    service.get_conte_mercat_by_id.return_value = product
+    service.get_any_conte_mercat_by_id.return_value = product
 
     class BrokenStorage:
         def get_product_image_path_from_url(self, **_kwargs):

@@ -94,16 +94,13 @@ export async function refreshFieldRecommendations(
     zoneId == null
       ? `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/recomanacions/refresh`
       : `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/zona/${encodeURIComponent(zoneId)}/recomanacions/refresh`;
-  const response = await authenticatedFetch(
-    `${endpoint}${queryString}`,
-    {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+  const response = await authenticatedFetch(`${endpoint}${queryString}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
     },
-  );
+  });
   const data = await response.json();
 
   if (!response.ok) {

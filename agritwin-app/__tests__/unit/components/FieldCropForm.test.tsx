@@ -142,9 +142,7 @@ describe('FieldCropForm', () => {
     const onEditZoneCrop = jest.fn();
     render(
       <Harness
-        existingCrops={[
-          { ...existing[0], zone_id: 9, crop_name: 'Ceba' },
-        ]}
+        existingCrops={[{ ...existing[0], zone_id: 9, crop_name: 'Ceba' }]}
         onEditZoneCrop={onEditZoneCrop}
       />,
     );
@@ -162,8 +160,9 @@ describe('FieldCropForm', () => {
 
     fireEvent.changeText(search, 'zz');
     expect(onSearchCrop).toHaveBeenCalledWith('zz');
-    expect(screen.getByText('settings.manageCrops.noCropSearchResults'))
-      .toBeTruthy();
+    expect(
+      screen.getByText('settings.manageCrops.noCropSearchResults'),
+    ).toBeTruthy();
   });
 
   it('shows a loading indicator for empty search results while searching', () => {
@@ -175,8 +174,9 @@ describe('FieldCropForm', () => {
 
     expect(screen.getByTestId('crop-selector-list')).toBeTruthy();
     expect(screen.UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
-    expect(screen.queryByText('settings.manageCrops.noCropSearchResults'))
-      .toBeNull();
+    expect(
+      screen.queryByText('settings.manageCrops.noCropSearchResults'),
+    ).toBeNull();
   });
 
   it.each([

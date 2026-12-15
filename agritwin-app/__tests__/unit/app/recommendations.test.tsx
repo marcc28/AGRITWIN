@@ -202,7 +202,9 @@ describe('RecommendationsScreen', () => {
     expect(within(toolbar).getByText('recommendations.results:1')).toBeTruthy();
     fireEvent.press(within(toolbar).getByLabelText('recommendations.refresh'));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    fireEvent.press(screen.getByTestId('recommendation-add-crop-recommendation-1'));
+    fireEvent.press(
+      screen.getByTestId('recommendation-add-crop-recommendation-1'),
+    );
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/editar_crops',
       params: { id: '7', cropName: 'Tomàquet' },

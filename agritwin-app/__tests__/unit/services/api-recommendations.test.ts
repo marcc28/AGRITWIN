@@ -82,9 +82,9 @@ describe('field recommendations api', () => {
       json: async () => [zoneRecommendation, { ...item(7), zone_id: 4 }],
     }) as jest.Mock;
 
-    await expect(
-      getFieldRecommendations(7, 'token', 'ca', 3),
-    ).resolves.toEqual([zoneRecommendation]);
+    await expect(getFieldRecommendations(7, 'token', 'ca', 3)).resolves.toEqual(
+      [zoneRecommendation],
+    );
     expect(global.fetch).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/field/7/zona/3?language=ca',
       expect.objectContaining({ method: 'GET' }),
@@ -123,13 +123,16 @@ describe('field recommendations api', () => {
   });
 
   it('validates unsuccessful and malformed refresh responses', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ detail: [{ msg: 'bad request' }] }),
-    }).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ recommendations: [] }),
-    }) as jest.Mock;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ detail: [{ msg: 'bad request' }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ recommendations: [] }),
+      }) as jest.Mock;
 
     await expect(refreshFieldRecommendations(7, 'token')).rejects.toThrow(
       'No s’han pogut actualitzar les recomanacions',

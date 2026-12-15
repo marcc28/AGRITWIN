@@ -18,7 +18,36 @@ import { useCachedQuery } from '@/hooks/use-cached-query';
 import { useInfiniteFieldCrops } from '@/hooks/use-infinite-field-crops';
 import { createAddCropHandler } from '@/services/fieldCropNavigation';
 import { fieldZonesQuery } from '@/services/queries';
+import type { FieldZone } from '@/services/api_fieldCrops';
 import { getCropsStyles } from '../../styles/crops.styles';
+
+type ZonesState = {
+  status: 'loading' | 'success' | 'error';
+  data: FieldZone[];
+  error?: string;
+};
+
+function resolveZonesState(
+  field: ReturnType<typeof useCurrentField>,
+  query: { data?: FieldZone[]; isError: boolean; error: unknown },
+  loadError: string,
+): ZonesState {
+  if (field === undefined || (field !== null && !query.data && !query.isError)) {
+    return { status: 'loading', data: [] };
+  }
+  if (field === null) return { status: 'success', data: [] };
+  if (query.data) {
+    return {
+      status: 'success',
+      data: query.data.filter((zone) => !zone.is_virtual),
+    };
+  }
+  return {
+    status: 'error',
+    data: [],
+    error: query.error instanceof Error ? query.error.message : loadError,
+  };
+}
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -68,26 +97,11 @@ export default function SettingsScreen() {
     maybeLoadMore();
   }
 
-  const zonesState =
-    field === undefined
-      ? { status: 'loading' as const, data: [] }
-      : field === null
-        ? { status: 'success' as const, data: [] }
-        : zonesQuery.data
-          ? {
-              status: 'success' as const,
-              data: zonesQuery.data.filter((zone) => !zone.is_virtual),
-            }
-          : zonesQuery.isError
-            ? {
-                status: 'error' as const,
-                data: [],
-                error:
-                  zonesQuery.error instanceof Error
-                    ? zonesQuery.error.message
-                    : t('fieldCrops.loadError'),
-              }
-            : { status: 'loading' as const, data: [] };
+  const zonesState = resolveZonesState(
+    field,
+    zonesQuery,
+    t('fieldCrops.loadError'),
+  );
 
   function retryLoading() {
     void crops.retry();

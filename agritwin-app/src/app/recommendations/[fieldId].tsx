@@ -155,12 +155,11 @@ export default function RecommendationsScreen() {
     zoneName?: string;
   }>();
 
-  const { status, data, retry, refresh, refreshing } =
-    useFieldRecommendations(
-      fieldId ?? null,
-      i18n.resolvedLanguage || i18n.language,
-      zoneId,
-    );
+  const { status, data, retry, refresh, refreshing } = useFieldRecommendations(
+    fieldId ?? null,
+    i18n.resolvedLanguage || i18n.language,
+    zoneId,
+  );
 
   async function handleRefresh() {
     try {
@@ -291,7 +290,9 @@ export default function RecommendationsScreen() {
           {status === 'success' && (
             <>
               <View testID="recommendations-toolbar" style={styles.toolbar}>
-                <Text style={[styles.resultsCount, styles.resultsCountInToolbar]}>
+                <Text
+                  style={[styles.resultsCount, styles.resultsCountInToolbar]}
+                >
                   {t('recommendations.results', { count: data.length })}
                 </Text>
                 {Boolean(fieldId) && Number.isFinite(Number(fieldId)) ? (

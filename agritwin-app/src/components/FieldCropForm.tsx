@@ -88,6 +88,32 @@ type Props = {
   onSearchCrop?: (query: string) => void;
 };
 
+function getZoneStatusTranslation(
+  canEditOccupiedCrop: boolean,
+  selected: boolean,
+  occupyingCrop: FieldCrop | undefined,
+  occupiedLabel: string,
+) {
+  if (canEditOccupiedCrop) {
+    return {
+      key: 'settings.manageCrops.changeCropInZone',
+      options: { crop: occupyingCrop?.crop_name ?? occupiedLabel },
+    };
+  }
+  if (selected) return { key: 'settings.manageCrops.zoneSelected' };
+  return { key: 'settings.manageCrops.zoneAvailable' };
+}
+
+function getZoneIconState(canEditOccupiedCrop: boolean, selected: boolean) {
+  if (canEditOccupiedCrop) {
+    return { name: 'swap-horizontal-outline' as const, color: Colors.light.primary };
+  }
+  if (selected) {
+    return { name: 'checkmark-circle' as const, color: Colors.light.primary };
+  }
+  return { name: 'ellipse-outline' as const, color: Colors.light.border };
+}
+
 export function FieldCropForm({
   styles,
   availableCrops,
@@ -126,6 +152,18 @@ export function FieldCropForm({
   const selectableZones = zones.filter((zone) => !zone.is_virtual);
   const occupiedZones = new Set(existingCrops.map((crop) => crop.zone_id));
 
+  function selectZone(
+    zoneId: number,
+    selected: boolean,
+    cropToEdit?: FieldCrop,
+  ) {
+    if (cropToEdit) {
+      onEditZoneCrop?.(cropToEdit);
+      return;
+    }
+    setSelectedZoneId?.(selected ? null : zoneId);
+  }
+
   if (!showCropForm) {
     return (
       <Pressable
@@ -163,32 +201,34 @@ export function FieldCropForm({
                 const occupyingCrop = existingCrops.find(
                   (crop) => String(crop.zone_id) === String(zone.id),
                 );
+                const isOccupied = occupiedZones.has(zone.id);
+                const canEditOccupiedCrop = isOccupied && !isEditing;
                 const occupiedLabel = occupyingCrop?.crop_name
                   ? t('settings.manageCrops.zoneOccupied', {
                       crop: occupyingCrop.crop_name,
                     })
                   : t('settings.manageCrops.zoneInUse');
-                const isOccupied = occupiedZones.has(zone.id);
+                const status = getZoneStatusTranslation(
+                  canEditOccupiedCrop,
+                  selected,
+                  occupyingCrop,
+                  occupiedLabel,
+                );
+                const statusLabel = t(status.key, status.options);
+                const iconState = getZoneIconState(
+                  canEditOccupiedCrop,
+                  selected,
+                );
                 const disabled = saving || addingCrop;
                 return (
                   <Pressable
                     key={zone.id}
                     accessibilityRole={
-                      isOccupied && !isEditing ? 'button' : 'radio'
+                      canEditOccupiedCrop ? 'button' : 'radio'
                     }
-                    accessibilityLabel={`${zone.name}, ${
-                      isOccupied && !isEditing
-                        ? t('settings.manageCrops.changeCropInZone', {
-                            crop: occupyingCrop?.crop_name ?? occupiedLabel,
-                          })
-                        : selected
-                          ? t('settings.manageCrops.zoneSelected')
-                          : t('settings.manageCrops.zoneAvailable')
-                    }`}
+                    accessibilityLabel={`${zone.name}, ${statusLabel}`}
                     accessibilityState={{
-                      ...(isOccupied && !isEditing
-                        ? {}
-                        : { checked: selected }),
+                      ...(!canEditOccupiedCrop ? { checked: selected } : {}),
                       disabled,
                     }}
                     disabled={disabled}
@@ -197,13 +237,13 @@ export function FieldCropForm({
                       selected && styles.zoneOptionSelected,
                       disabled && styles.zoneOptionDisabled,
                     ]}
-                    onPress={() => {
-                      if (isOccupied && !isEditing && occupyingCrop) {
-                        onEditZoneCrop?.(occupyingCrop);
-                        return;
-                      }
-                      setSelectedZoneId?.(selected ? null : zone.id);
-                    }}
+                    onPress={() =>
+                      selectZone(
+                        zone.id,
+                        selected,
+                        canEditOccupiedCrop ? occupyingCrop : undefined,
+                      )
+                    }
                   >
                     <View style={styles.zoneOptionIcon}>
                       <Ionicons
@@ -220,32 +260,12 @@ export function FieldCropForm({
                     </View>
                     <View style={styles.zoneOptionContent}>
                       <Text style={styles.zoneOptionName}>{zone.name}</Text>
-                      <Text style={styles.zoneOptionMeta}>
-                        {isOccupied && !isEditing
-                          ? t('settings.manageCrops.changeCropInZone', {
-                              crop: occupyingCrop?.crop_name ?? occupiedLabel,
-                            })
-                          : selected
-                            ? t('settings.manageCrops.zoneSelected')
-                            : t('settings.manageCrops.zoneAvailable')}
-                      </Text>
+                      <Text style={styles.zoneOptionMeta}>{statusLabel}</Text>
                     </View>
                     <Ionicons
-                      name={
-                        isOccupied && !isEditing
-                          ? 'swap-horizontal-outline'
-                          : selected
-                            ? 'checkmark-circle'
-                            : 'ellipse-outline'
-                      }
+                      name={iconState.name}
                       size={21}
-                      color={
-                        isOccupied && !isEditing
-                          ? Colors.light.primary
-                          : selected
-                            ? Colors.light.primary
-                            : Colors.light.border
-                      }
+                      color={iconState.color}
                     />
                   </Pressable>
                 );

@@ -132,9 +132,7 @@ describe('useFieldRecommendations', () => {
     const refreshed = [{ ...recommendation, zone_id: 9 }];
     mockedRefreshRecommendations.mockResolvedValue(refreshed);
     const setQueryData = jest.spyOn(queryClient, 'setQueryData');
-    const { result } = renderHook(() =>
-      useFieldRecommendations(4, 'ca', 9),
-    );
+    const { result } = renderHook(() => useFieldRecommendations(4, 'ca', 9));
 
     await act(async () => {
       await result.current.refresh();
@@ -146,10 +144,7 @@ describe('useFieldRecommendations', () => {
       'ca',
       9,
     );
-    expect(setQueryData).toHaveBeenCalledWith(
-      expect.any(Array),
-      refreshed,
-    );
+    expect(setQueryData).toHaveBeenCalledWith(expect.any(Array), refreshed);
     expect(result.current.refreshing).toBe(false);
   });
 
@@ -159,9 +154,7 @@ describe('useFieldRecommendations', () => {
     mockedRefreshRecommendations.mockResolvedValue(refreshed);
     const { result } = renderHook(() => useFieldRecommendations(4));
 
-    await waitFor(() =>
-      expect(result.current.data).toEqual([recommendation]),
-    );
+    await waitFor(() => expect(result.current.data).toEqual([recommendation]));
     await act(async () => {
       await result.current.refresh();
     });

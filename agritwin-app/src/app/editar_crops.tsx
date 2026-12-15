@@ -362,10 +362,9 @@ export default function ManageFieldCropsScreen() {
       const occupiedZoneIds = new Set(
         existingCrops.map((item) => String(item.zone_id)),
       );
-      const firstAvailableZone =
-        zones.find(
-          (zone) => !zone.is_virtual && !occupiedZoneIds.has(String(zone.id)),
-        );
+      const firstAvailableZone = zones.find(
+        (zone) => !zone.is_virtual && !occupiedZoneIds.has(String(zone.id)),
+      );
       const selectedZone = zones.find(
         (zone) => zone.id === selectedZoneId && !zone.is_virtual,
       );
