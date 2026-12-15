@@ -91,7 +91,7 @@ describe('RecommendationsScreen', () => {
     ).toBeTruthy();
     expect(screen.getByText('recommendations.loading')).toBeTruthy();
     expect(screen.getByText('field-3d:7')).toBeTruthy();
-    expect(mockedUseRecommendations).toHaveBeenCalledWith('7', 'ca');
+    expect(mockedUseRecommendations).toHaveBeenCalledWith('7', 'ca', undefined);
   });
 
   it('shows an error and retries loading', () => {
