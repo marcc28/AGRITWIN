@@ -87,7 +87,9 @@ const marketViewKey = (language: string) => ['market-view', language] as const;
 queryClient.setQueryDefaults(['market-view'], { meta: { persist: false } });
 
 function productImage(product: Product) {
-  return product.image_urls?.[0] ?? product.image_url ?? product.url_image ?? null;
+  return (
+    product.image_urls?.[0] ?? product.image_url ?? product.url_image ?? null
+  );
 }
 
 function uniqueProducts(products: Product[]) {
