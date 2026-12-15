@@ -35,6 +35,7 @@ const recommendation = {
 describe('useFieldRecommendations', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    queryClient.clear();
     mockedGetAuth.mockResolvedValue({ token: 'user-token' } as Awaited<
       ReturnType<typeof getAuth>
     >);
@@ -150,6 +151,22 @@ describe('useFieldRecommendations', () => {
       refreshed,
     );
     expect(result.current.refreshing).toBe(false);
+  });
+
+  it('shows the refreshed recommendation content when the request completes', async () => {
+    const refreshed = [{ ...recommendation, title: 'Nou consell' }];
+    mockedGetRecommendations.mockResolvedValue([recommendation]);
+    mockedRefreshRecommendations.mockResolvedValue(refreshed);
+    const { result } = renderHook(() => useFieldRecommendations(4));
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual([recommendation]),
+    );
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(refreshed));
   });
 
   it('rejects refresh when the session is missing and resets its status', async () => {

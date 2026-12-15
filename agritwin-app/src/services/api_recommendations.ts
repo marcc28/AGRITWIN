@@ -88,11 +88,14 @@ export async function refreshFieldRecommendations(
 ): Promise<Recommendation[]> {
   const query = new URLSearchParams();
   if (language) query.set('language', language);
-  if (zoneId != null) query.set('zone_id', String(zoneId));
   const queryParams = query.toString();
   const queryString = queryParams ? `?${queryParams}` : '';
+  const endpoint =
+    zoneId == null
+      ? `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/recomanacions/refresh`
+      : `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/zona/${encodeURIComponent(zoneId)}/recomanacions/refresh`;
   const response = await authenticatedFetch(
-    `${API_URL}/api/v1/fields/${encodeURIComponent(fieldId)}/recommendations/refresh${queryString}`,
+    `${endpoint}${queryString}`,
     {
       method: 'POST',
       headers: {

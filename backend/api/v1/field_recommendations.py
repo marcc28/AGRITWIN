@@ -109,14 +109,13 @@ async def get_field_recommendations(
 # POST: Forçar la generació de noves recomanacions
 # --------------------------------------------------
 @router.post(
-    "/fields/{field_id}/recommendations/refresh",
+    "/field/{field_id}/recomanacions/refresh",
     response_model=list[FieldRecommendationRead],
     dependencies=[Depends(enforce_ai_rate_limit)],
 )
 async def refresh_field_recommendations(
     field_id: int,
     radius_meters: int = Query(1000, ge=100, le=10000),
-    zone_id: int | None = Query(None, gt=0),
     current_user: User = Depends(get_current_user),
     service: FieldRecommendationService = Depends(get_field_recommendation_service),
     language: str | None = Query(
@@ -126,17 +125,14 @@ async def refresh_field_recommendations(
         pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
     ),
 ):
-    options = dict(
+    recommendations = await _force_refresh_recommendations(
         field_id=field_id,
+        zone_id=None,
         user_id=current_user.id,
         radius_meters=radius_meters,
-        force_refresh=True,
+        language=language,
+        service=service,
     )
-    if zone_id is not None:
-        options["zone_id"] = zone_id
-    if language is not None:
-        options["language"] = language
-    recommendations = await service.get_or_generate_recommendations(**options)
 
     if recommendations is None:
         raise HTTPException(
@@ -145,6 +141,64 @@ async def refresh_field_recommendations(
         )
 
     return recommendations
+
+
+@router.post(
+    "/field/{field_id}/zona/{zona_id}/recomanacions/refresh",
+    response_model=list[FieldRecommendationRead],
+    dependencies=[Depends(enforce_ai_rate_limit)],
+)
+async def refresh_zone_recommendations(
+    field_id: int,
+    zona_id: int,
+    radius_meters: int = Query(1000, ge=100, le=10000),
+    current_user: User = Depends(get_current_user),
+    service: FieldRecommendationService = Depends(get_field_recommendation_service),
+    language: str | None = Query(
+        None,
+        min_length=2,
+        max_length=35,
+        pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+    ),
+):
+    recommendations = await _force_refresh_recommendations(
+        field_id=field_id,
+        zone_id=zona_id,
+        user_id=current_user.id,
+        radius_meters=radius_meters,
+        language=language,
+        service=service,
+    )
+
+    if recommendations is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Field or zone not found",
+        )
+
+    return recommendations
+
+
+async def _force_refresh_recommendations(
+    *,
+    field_id: int,
+    zone_id: int | None,
+    user_id: UUID,
+    radius_meters: int,
+    language: str | None,
+    service: FieldRecommendationService,
+):
+    options = {
+        "field_id": field_id,
+        "user_id": user_id,
+        "radius_meters": radius_meters,
+        "force_refresh": True,
+    }
+    if zone_id is not None:
+        options["zone_id"] = zone_id
+    if language is not None:
+        options["language"] = language
+    return await service.get_or_generate_recommendations(**options)
 
 
 # --------------------------------------------------

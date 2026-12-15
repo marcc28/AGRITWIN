@@ -101,26 +101,10 @@ class ConteMercatService:
             conte_mercat.id = id
 
         self._db.add(conte_mercat)
-        await self._db.commit()
-        await self._db.refresh(conte_mercat)
-        return conte_mercat
-
-    async def update_image_urls(
-        self,
-        conte_mercat_id: UUID,
-        image_urls: list[str],
-    ):
-        conte_mercat = await self.get_conte_mercat_by_id(conte_mercat_id)
-        if conte_mercat is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Conte mercat not found",
-            )
-
-        conte_mercat.image_urls = list(image_urls)
 
         await self._db.commit()
         await self._db.refresh(conte_mercat)
+
         return conte_mercat
 
     async def update_image_url(
@@ -128,8 +112,20 @@ class ConteMercatService:
         conte_mercat_id: UUID,
         image_url: str,
     ):
-        """Keep the former single-image service call working for integrations."""
-        return await self.update_image_urls(conte_mercat_id, [image_url])
+        conte_mercat = await self.get_conte_mercat_by_id(conte_mercat_id)
+
+        if conte_mercat is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Conte mercat not found",
+            )
+
+        conte_mercat.image_urls = [image_url]
+
+        await self._db.commit()
+        await self._db.refresh(conte_mercat)
+
+        return conte_mercat
 
     async def delete_conte_mercat(
         self,

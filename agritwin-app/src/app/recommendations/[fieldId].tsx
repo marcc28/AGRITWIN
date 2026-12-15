@@ -216,52 +216,11 @@ export default function RecommendationsScreen() {
           </Pressable>
 
           <View style={styles.header}>
-            <View style={styles.headerTitleRow}>
-              <Text style={[styles.title, { flex: 1, marginBottom: 0 }]}>
-                {zoneName
-                  ? t('recommendations.zoneTitle')
-                  : t('recommendations.title')}
-              </Text>
-              {Boolean(fieldId) && Number.isFinite(Number(fieldId)) ? (
-                <Pressable
-                  testID="recommendations-refresh-button"
-                  onPress={() => void handleRefresh()}
-                  disabled={refreshing || status === 'loading'}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(
-                    refreshing
-                      ? 'recommendations.refreshing'
-                      : 'recommendations.refresh',
-                  )}
-                  style={[
-                    styles.refreshButton,
-                    {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 7,
-                      opacity: refreshing || status === 'loading' ? 0.65 : 1,
-                    },
-                  ]}
-                >
-                  {refreshing ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Ionicons
-                      name="refresh-outline"
-                      size={17}
-                      color="#FFFFFF"
-                    />
-                  )}
-                  <Text style={styles.refreshButtonText}>
-                    {t(
-                      refreshing
-                        ? 'recommendations.refreshing'
-                        : 'recommendations.refresh',
-                    )}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
+            <Text style={styles.title}>
+              {zoneName
+                ? t('recommendations.zoneTitle')
+                : t('recommendations.title')}
+            </Text>
 
             <Text style={styles.subtitle}>{t('recommendations.subtitle')}</Text>
 
@@ -331,6 +290,50 @@ export default function RecommendationsScreen() {
 
           {status === 'success' && (
             <>
+              <View testID="recommendations-toolbar" style={styles.toolbar}>
+                <Text style={[styles.resultsCount, styles.resultsCountInToolbar]}>
+                  {t('recommendations.results', { count: data.length })}
+                </Text>
+                {Boolean(fieldId) && Number.isFinite(Number(fieldId)) ? (
+                  <Pressable
+                    testID="recommendations-refresh-button"
+                    onPress={() => void handleRefresh()}
+                    disabled={refreshing}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(
+                      refreshing
+                        ? 'recommendations.refreshing'
+                        : 'recommendations.refresh',
+                    )}
+                    style={[
+                      styles.refreshButton,
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 7,
+                        opacity: refreshing ? 0.65 : 1,
+                      },
+                    ]}
+                  >
+                    {refreshing ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Ionicons
+                        name="refresh-outline"
+                        size={17}
+                        color="#FFFFFF"
+                      />
+                    )}
+                    <Text style={styles.refreshButtonText}>
+                      {t(
+                        refreshing
+                          ? 'recommendations.refreshing'
+                          : 'recommendations.refresh',
+                      )}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
               {data.length === 0 ? (
                 <View style={styles.emptyContainer}>
                   <Text style={styles.emptyTitle}>
@@ -343,12 +346,6 @@ export default function RecommendationsScreen() {
                 </View>
               ) : (
                 <>
-                  <Text style={styles.resultsCount}>
-                    {t('recommendations.results', {
-                      count: data.length,
-                    })}
-                  </Text>
-
                   <View style={styles.recommendationGrid}>
                     {data.map((recommendation) => (
                       <RecommendationCard

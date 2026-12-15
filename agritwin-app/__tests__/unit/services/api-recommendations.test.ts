@@ -102,7 +102,22 @@ describe('field recommendations api', () => {
       refreshFieldRecommendations('7/field', 'token', 'ca', '3/zone'),
     ).resolves.toEqual([]);
     expect(global.fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/fields/7%2Ffield/recommendations/refresh?language=ca&zone_id=3%2Fzone',
+      'http://localhost:8000/api/v1/field/7%2Ffield/zona/3%2Fzone/recomanacions/refresh?language=ca',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('refreshes recommendations for the whole field at the Catalan route', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [item(7)],
+    }) as jest.Mock;
+
+    await expect(
+      refreshFieldRecommendations(7, 'token', 'ca'),
+    ).resolves.toEqual([item(7)]);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/field/7/recomanacions/refresh?language=ca',
       expect.objectContaining({ method: 'POST' }),
     );
   });

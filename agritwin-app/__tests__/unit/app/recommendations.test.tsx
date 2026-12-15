@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 
 import RecommendationsScreen from '../../../src/app/recommendations/[fieldId]';
@@ -197,7 +198,9 @@ describe('RecommendationsScreen', () => {
 
     expect(screen.getByText('recommendations.zoneTitle')).toBeTruthy();
     expect(mockedUseRecommendations).toHaveBeenCalledWith('7', 'ca', '3');
-    fireEvent.press(screen.getByLabelText('recommendations.refresh'));
+    const toolbar = screen.getByTestId('recommendations-toolbar');
+    expect(within(toolbar).getByText('recommendations.results:1')).toBeTruthy();
+    fireEvent.press(within(toolbar).getByLabelText('recommendations.refresh'));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
     fireEvent.press(screen.getByTestId('recommendation-add-crop-recommendation-1'));
     expect(mockRouter.push).toHaveBeenCalledWith({
