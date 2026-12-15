@@ -1,5 +1,5 @@
 import { authenticatedFetch } from './auth';
-import { invalidateFieldCrops } from './cacheInvalidation';
+import { invalidateField, invalidateFieldCrops } from './cacheInvalidation';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -63,6 +63,31 @@ export async function getFieldZones(
   if (!response.ok)
     throw new Error(data.detail || 'Could not load field zones');
   return data as FieldZone[];
+}
+
+export async function deleteFieldZone(
+  fieldId: number,
+  zoneId: number,
+  token: string,
+): Promise<void> {
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/fields/${fieldId}/zones/${zoneId}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(
+      typeof data?.detail === 'string'
+        ? data.detail
+        : 'No s’ha pogut eliminar la zona',
+    );
+  }
+
+  invalidateField(fieldId);
+  invalidateFieldCrops(fieldId);
 }
 
 export type FieldCropUpdate = {

@@ -37,6 +37,9 @@ type Props = {
   onEdit?: () => void;
   addDisabled?: boolean;
   loadingMore?: boolean;
+  showAddAction?: boolean;
+  showEditAction?: boolean;
+  onDeleteZone?: (zone: FieldZone) => void;
 };
 
 function ZoneMapPreview({
@@ -119,6 +122,9 @@ export function FieldCropsCard({
   onEdit,
   addDisabled = false,
   loadingMore = false,
+  showAddAction = true,
+  showEditAction = true,
+  onDeleteZone,
 }: Props) {
   const { t, i18n } = useTranslation();
   const dimensions = useWindowDimensions();
@@ -186,7 +192,7 @@ export function FieldCropsCard({
           <Text style={styles.title}>{t('fieldCrops.title')}</Text>
         </View>
         <View style={styles.headerActions}>
-          {onEdit ? (
+          {showEditAction && onEdit ? (
             <Pressable
               onPress={onEdit}
               disabled={addDisabled}
@@ -198,19 +204,21 @@ export function FieldCropsCard({
               <Ionicons name="create-outline" size={25} color="#3D8B55" />
             </Pressable>
           ) : null}
-          <Pressable
-            onPress={onAdd}
-            disabled={addDisabled}
-            style={styles.addButton}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.manageCrops.addCrop')}
-          >
-            <Image
-              source={require('@assets/images/add_circle.png')}
-              style={styles.addIcon}
-            />
-          </Pressable>
+          {showAddAction ? (
+            <Pressable
+              onPress={onAdd}
+              disabled={addDisabled}
+              style={styles.addButton}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.manageCrops.addCrop')}
+            >
+              <Image
+                source={require('@assets/images/add_circle.png')}
+                style={styles.addIcon}
+              />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -285,43 +293,59 @@ export function FieldCropsCard({
 
             return (
               <View key={zone.id} style={styles.zoneCard}>
-                <Pressable
-                  onPress={() => toggleZone(zone.id)}
-                  style={styles.zoneHeader}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isExpanded }}
-                >
-                  <View style={styles.zoneIconWrap}>
-                    <Ionicons name="map-outline" size={22} color="#27834D" />
-                  </View>
-                  <View style={styles.zoneHeadingText}>
-                    <Text style={styles.zoneName} numberOfLines={1}>
-                      {zone.is_virtual
-                        ? t('fieldCrops.wholeField')
-                        : zone.name}
-                    </Text>
-                    <Text style={styles.zoneMeta}>
-                      {t('fieldCrops.zoneMeta', {
-                        name: zone.name,
-                        count: zone.points.length,
-                      })}
-                    </Text>
-                  </View>
-                  {zone.is_virtual ? (
-                    <View style={styles.virtualBadge}>
-                      <Text style={styles.virtualBadgeText}>
-                        {t('fieldCrops.virtual')}
+                <View style={styles.zoneHeader}>
+                  <Pressable
+                    onPress={() => toggleZone(zone.id)}
+                    style={styles.zoneHeaderToggle}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
+                  >
+                    <View style={styles.zoneIconWrap}>
+                      <Ionicons name="map-outline" size={22} color="#27834D" />
+                    </View>
+                    <View style={styles.zoneHeadingText}>
+                      <Text style={styles.zoneName} numberOfLines={1}>
+                        {zone.is_virtual
+                          ? t('fieldCrops.wholeField')
+                          : zone.name}
+                      </Text>
+                      <Text style={styles.zoneMeta}>
+                        {t('fieldCrops.zoneMeta', {
+                          name: zone.name,
+                          count: zone.points.length,
+                        })}
                       </Text>
                     </View>
+                    {zone.is_virtual ? (
+                      <View style={styles.virtualBadge}>
+                        <Text style={styles.virtualBadgeText}>
+                          {t('fieldCrops.virtual')}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.zoneChevron}>
+                      <Ionicons
+                        name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color="#69736C"
+                      />
+                    </View>
+                  </Pressable>
+                  {onDeleteZone && !zone.is_virtual ? (
+                    <Pressable
+                      onPress={() => onDeleteZone(zone)}
+                      style={styles.zoneDeleteButton}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(
+                        'settings.fieldExtras.deleteZone',
+                        { name: zone.name },
+                      )}
+                    >
+                      <Ionicons name="trash-outline" size={19} color="#B02A37" />
+                    </Pressable>
                   ) : null}
-                  <View style={styles.zoneChevron}>
-                    <Ionicons
-                      name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color="#69736C"
-                    />
-                  </View>
-                </Pressable>
+                </View>
 
                 {isExpanded ? (
                   <View style={styles.zoneBody}>

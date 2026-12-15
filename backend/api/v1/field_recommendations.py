@@ -116,6 +116,7 @@ async def get_field_recommendations(
 async def refresh_field_recommendations(
     field_id: int,
     radius_meters: int = Query(1000, ge=100, le=10000),
+    zone_id: int | None = Query(None, gt=0),
     current_user: User = Depends(get_current_user),
     service: FieldRecommendationService = Depends(get_field_recommendation_service),
     language: str | None = Query(
@@ -131,6 +132,8 @@ async def refresh_field_recommendations(
         radius_meters=radius_meters,
         force_refresh=True,
     )
+    if zone_id is not None:
+        options["zone_id"] = zone_id
     if language is not None:
         options["language"] = language
     recommendations = await service.get_or_generate_recommendations(**options)

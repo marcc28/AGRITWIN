@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
-from db.schema import Zone
+from db.schema import Field, Zone
 from models.fields import (
     DeviceCreate,
     FieldCreate,
@@ -396,6 +396,51 @@ async def list_field_zones(
             )
             for zone in result.scalars().all()
         ]
+
+
+@router.delete(
+    "/fields/{field_id}/zones/{zone_id}",
+    status_code=204,
+    responses=HTTP_400 | HTTP_404,
+)
+async def delete_field_zone(
+    field_id: int,
+    zone_id: int,
+    current_user: User = Depends(get_current_user),
+) -> None:
+    async with AsyncSessionLocal() as session:
+        await _require_owned_field(session, field_id, current_user.id)
+        result = await session.execute(
+            select(Zone).where(Zone.field_id == field_id).order_by(Zone.id)
+        )
+        zones = list(result.scalars().all())
+        zone = next((item for item in zones if item.id == zone_id), None)
+        if zone is None:
+            raise HTTPException(status_code=404, detail="Zone not found")
+        if zone.is_virtual:
+            raise HTTPException(
+                status_code=400,
+                detail="The whole-field zone cannot be deleted",
+            )
+
+        real_zones = [item for item in zones if not item.is_virtual]
+        has_virtual_zone = any(item.is_virtual for item in zones)
+        if len(real_zones) == 1 and not has_virtual_zone:
+            field_result = await session.execute(
+                select(Field.boundary).where(Field.id == field_id)
+            )
+            boundary = _read_boundary(field_result.scalar_one_or_none()) or []
+            session.add(
+                Zone(
+                    field_id=field_id,
+                    name="Whole field",
+                    points=boundary,
+                    is_virtual=True,
+                )
+            )
+
+        await session.delete(zone)
+        await session.commit()
 
 
 async def _require_owned_field(session, field_id: int, user_id) -> None:

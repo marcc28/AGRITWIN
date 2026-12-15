@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -42,11 +42,22 @@ import {
 const CROP_PAGE_SIZE = 50;
 
 export default function ManageFieldCropsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage || i18n?.language || 'ca';
   const { width, height } = useWindowDimensions();
   const styles = getEditCropsStyles(width, height);
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    id?: string | string[];
+    cropName?: string | string[];
+    zoneId?: string | string[];
+  }>();
   const fieldId = parseId(params.id);
+  const recommendedCropName = Array.isArray(params.cropName)
+    ? params.cropName[0]
+    : params.cropName;
+  const recommendationZoneId = Array.isArray(params.zoneId)
+    ? params.zoneId[0]
+    : params.zoneId;
 
   const [loading, setLoading] = useState(true);
   const [loadingCrops, setLoadingCrops] = useState(true);
@@ -63,6 +74,10 @@ export default function ManageFieldCropsScreen() {
   const [cropOffset, setCropOffset] = useState(0);
   const [hasMoreCrops, setHasMoreCrops] = useState(true);
   const cropPageLoading = useRef(false);
+  const cropSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const faoSearchRequest = useRef(0);
+  const scrollRef = useRef<ScrollView>(null);
+  const cropEditorY = useRef(0);
   const [selectedCropId, setSelectedCropId] = useState('');
   const [selectedCropName, setSelectedCropName] = useState('');
   const [showCropForm, setShowCropForm] = useState(true);
@@ -74,6 +89,17 @@ export default function ManageFieldCropsScreen() {
     router.replace({
       pathname: '/crop-detail',
       params: { id: String(fieldId) },
+    });
+  }
+
+  function addZone() {
+    router.push({
+      pathname: '/edit-field',
+      params: {
+        id: String(fieldId),
+        from: 'edit-crops',
+        step: 'zones',
+      },
     });
   }
 
@@ -96,7 +122,12 @@ export default function ManageFieldCropsScreen() {
         setExistingCrops(fieldCrops);
         setAvailableCrops(crops.filter((crop) => crop.fao_id));
         setZones(fieldZones);
-        if (fieldZones.length === 1) setSelectedZoneId(fieldZones[0].id);
+        if (recommendationZoneId) {
+          const parsedZoneId = Number(recommendationZoneId);
+          if (fieldZones.some((zone) => zone.id === parsedZoneId)) {
+            setSelectedZoneId(parsedZoneId);
+          }
+        }
         setCropOffset(crops.length);
         setHasMoreCrops(crops.length === CROP_PAGE_SIZE);
       } catch (error) {
@@ -116,9 +147,11 @@ export default function ManageFieldCropsScreen() {
     void load();
     return () => {
       active = false;
+      if (cropSearchTimer.current) clearTimeout(cropSearchTimer.current);
     };
-  }, [fieldId, t]);
+  }, [fieldId, recommendationZoneId, t]);
   async function searchCropCatalog(name: string) {
+    faoSearchRequest.current += 1;
     try {
       const auth = await getAuth();
       if (!auth?.token) throw new Error('No s’ha trobat el token');
@@ -169,35 +202,91 @@ export default function ManageFieldCropsScreen() {
     }
   }
 
-  async function searchFao(query: string) {
-    const auth = await getAuth();
-    if (!auth?.token) return;
-    try {
-      setLoadingCrops(true);
-      const suggestions = await suggestFaoCrops(query, auth.token);
-      setAvailableCrops(
-        suggestions.map((crop) => ({
-          id: crop.fao_id,
-          fao_id: crop.fao_id,
-          name: crop.name,
-          scientific_name: crop.scientific_name ?? '',
-          category: '',
-        })),
-      );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : t('settings.errors.loadCrops'),
-      );
-    } finally {
+  const searchFao = useCallback(
+    async (query: string, selectBestSuggestion = false) => {
+      const requestId = ++faoSearchRequest.current;
+      try {
+        const auth = await getAuth();
+        if (!auth?.token) throw new Error('No s’ha trobat el token');
+        setLoadingCrops(true);
+        const suggestions = await suggestFaoCrops(query, auth.token, language);
+        if (requestId === faoSearchRequest.current) {
+          const options = suggestions.map((crop) => ({
+            id: crop.fao_id,
+            fao_id: crop.fao_id,
+            name: crop.name,
+            scientific_name: crop.scientific_name ?? '',
+            category: '',
+          }));
+          setAvailableCrops(options);
+          if (selectBestSuggestion && options.length > 0) {
+            const normalizedQuery = query.trim().toLocaleLowerCase(language);
+            const match =
+              options.find(
+                (crop) =>
+                  crop.name.trim().toLocaleLowerCase(language) ===
+                  normalizedQuery,
+              ) ??
+              options.find((crop) =>
+                crop.name.toLocaleLowerCase(language).includes(normalizedQuery),
+              ) ??
+              options[0];
+            setSelectedCropId(String(match.fao_id));
+            setSelectedCropName(match.name);
+          }
+        }
+      } catch (error) {
+        if (requestId === faoSearchRequest.current) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : t('settings.errors.loadCrops'),
+          );
+        }
+      } finally {
+        if (requestId === faoSearchRequest.current) setLoadingCrops(false);
+      }
+    },
+    [language, t],
+  );
+
+  useEffect(() => {
+    if (loading || !recommendedCropName) return;
+    setErrorMessage('');
+    setShowCropForm(true);
+    void searchFao(recommendedCropName, true);
+  }, [loading, recommendedCropName, searchFao]);
+
+  useEffect(() => {
+    if (!showCropForm || (editingCropId === null && !recommendedCropName)) return;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, cropEditorY.current - 16),
+        animated: true,
+      });
+    });
+  }, [showCropForm, editingCropId, recommendedCropName]);
+
+  function scheduleFaoSearch(query: string) {
+    if (cropSearchTimer.current) clearTimeout(cropSearchTimer.current);
+    const requestId = ++faoSearchRequest.current;
+    const normalizedQuery = query.trim();
+    if (normalizedQuery.length < 2) {
       setLoadingCrops(false);
+      return;
     }
+    cropSearchTimer.current = setTimeout(() => {
+      if (requestId === faoSearchRequest.current) {
+        void searchFao(normalizedQuery);
+      }
+    }, 300);
   }
 
   function resetCropForm() {
     setEditingCropId(null);
     setSelectedCropId('');
     setSelectedCropName('');
-    setSelectedZoneId(zones.length === 1 ? zones[0].id : null);
+    setSelectedZoneId(null);
     setPlantedAt('');
     setExpectedHarvestAt('');
     setCropNotes('');
@@ -220,7 +309,7 @@ export default function ManageFieldCropsScreen() {
   }
 
   async function handleAddCrop() {
-    if (!selectedZoneId || !selectedCropId || !selectedCropName) {
+    if (!selectedCropId || !selectedCropName) {
       setErrorMessage(t('settings.manageCrops.selectZoneAndFaoCrop'));
       return;
     }
@@ -270,6 +359,22 @@ export default function ManageFieldCropsScreen() {
         return;
       }
 
+      const occupiedZoneIds = new Set(
+        existingCrops.map((item) => String(item.zone_id)),
+      );
+      const firstAvailableZone = zones.find(
+        (zone) =>
+          !zone.is_virtual && !occupiedZoneIds.has(String(zone.id)),
+      ) ?? zones.find((zone) => !occupiedZoneIds.has(String(zone.id)));
+      const assignedZoneId =
+        selectedZoneId ??
+        firstAvailableZone?.id;
+
+      if (zones.length > 0 && assignedZoneId === undefined) {
+        setErrorMessage(t('settings.manageCrops.noFreeZone'));
+        return;
+      }
+
       const cropData = {
         ...createFieldCropDraft(fieldId, {
           cropId: String(crop.id),
@@ -277,7 +382,7 @@ export default function ManageFieldCropsScreen() {
           expectedHarvestAt,
           notes: cropNotes,
         }),
-        zone_id: selectedZoneId,
+        ...(assignedZoneId !== undefined ? { zone_id: assignedZoneId } : {}),
       };
 
       // Optimistic update: mostrar el crop immediatament
@@ -287,8 +392,8 @@ export default function ManageFieldCropsScreen() {
           id: tempId,
           ...cropData,
           crop_name: selectedCropName,
-          zone_id: selectedZoneId,
-          zone_name: zones.find((zone) => zone.id === selectedZoneId)?.name,
+          zone_id: assignedZoneId,
+          zone_name: zones.find((zone) => zone.id === assignedZoneId)?.name,
           field_name: current[0]?.field_name ?? '',
         },
       ]);
@@ -357,6 +462,7 @@ export default function ManageFieldCropsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -392,6 +498,22 @@ export default function ManageFieldCropsScreen() {
                 <Text style={styles.cropSectionHint}>
                   {t('settings.manageCrops.hint')}
                 </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('settings.fieldExtras.addZone')}
+                  style={styles.addCropButton}
+                  onPress={addZone}
+                  disabled={saving || addingCrop}
+                >
+                  <Ionicons
+                    name="map-outline"
+                    size={20}
+                    color={Colors.light.primary}
+                  />
+                  <Text style={styles.addCropText}>
+                    {t('settings.fieldExtras.addZone')}
+                  </Text>
+                </Pressable>
                 {existingCrops.map((fieldCrop) => {
                   const crop = availableCrops.find(
                     (item) => String(item.id) === String(fieldCrop.crop_id),
@@ -455,41 +577,48 @@ export default function ManageFieldCropsScreen() {
                   );
                 })}
 
-                <FieldCropForm
-                  styles={styles}
-                  availableCrops={availableCrops}
-                  existingCrops={existingCrops}
-                  loadingCrops={loadingCrops}
-                  saving={saving}
-                  addingCrop={addingCrop}
-                  showCropForm={showCropForm}
-                  setShowCropForm={setShowCropForm}
-                  editingCropId={editingCropId}
-                  selectedCropId={selectedCropId}
-                  setSelectedCropId={setSelectedCropId}
-                  selectedCropName={selectedCropName}
-                  setSelectedCropName={setSelectedCropName}
-                  plantedAt={plantedAt}
-                  setPlantedAt={setPlantedAt}
-                  expectedHarvestAt={expectedHarvestAt}
-                  setExpectedHarvestAt={setExpectedHarvestAt}
-                  cropNotes={cropNotes}
-                  zones={zones}
-                  selectedZoneId={selectedZoneId}
-                  setSelectedZoneId={setSelectedZoneId}
-                  onSearchCrop={(query) => {
-                    if (query.trim()) void searchFao(query);
-                    else void searchCropCatalog('');
+                <View
+                  onLayout={(event) => {
+                    cropEditorY.current = event.nativeEvent.layout.y;
                   }}
-                  setCropNotes={setCropNotes}
-                  onLoadMore={() => void loadNextCropPage()}
-                  onAdd={() => void handleAddCrop()}
-                  onCancel={resetCropForm}
-                  onShowCropForm={() => {
-                    setErrorMessage('');
-                    setShowCropForm(true);
-                  }}
-                />
+                >
+                  <FieldCropForm
+                    styles={styles}
+                    availableCrops={availableCrops}
+                    existingCrops={existingCrops}
+                    loadingCrops={loadingCrops}
+                    saving={saving}
+                    addingCrop={addingCrop}
+                    showCropForm={showCropForm}
+                    setShowCropForm={setShowCropForm}
+                    editingCropId={editingCropId}
+                    selectedCropId={selectedCropId}
+                    setSelectedCropId={setSelectedCropId}
+                    selectedCropName={selectedCropName}
+                    setSelectedCropName={setSelectedCropName}
+                    plantedAt={plantedAt}
+                    setPlantedAt={setPlantedAt}
+                    expectedHarvestAt={expectedHarvestAt}
+                    setExpectedHarvestAt={setExpectedHarvestAt}
+                    cropNotes={cropNotes}
+                    zones={zones}
+                    selectedZoneId={selectedZoneId}
+                    setSelectedZoneId={setSelectedZoneId}
+                    onSearchCrop={(query) => {
+                      scheduleFaoSearch(query);
+                      if (!query.trim()) void searchCropCatalog('');
+                    }}
+                    setCropNotes={setCropNotes}
+                    onLoadMore={() => void loadNextCropPage()}
+                    onAdd={() => void handleAddCrop()}
+                    onEditZoneCrop={editFieldCrop}
+                    onCancel={resetCropForm}
+                    onShowCropForm={() => {
+                      setErrorMessage('');
+                      setShowCropForm(true);
+                    }}
+                  />
+                </View>
               </View>
             )}
           </View>

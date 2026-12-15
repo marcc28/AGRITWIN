@@ -65,7 +65,13 @@ function setState(
   data: Recommendation[] = [],
   retry = jest.fn(),
 ) {
-  mockedUseRecommendations.mockReturnValue({ status, data, retry });
+  mockedUseRecommendations.mockReturnValue({
+    status,
+    data,
+    retry,
+    refresh: jest.fn(),
+    refreshing: false,
+  });
   return retry;
 }
 

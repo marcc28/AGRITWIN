@@ -233,6 +233,21 @@ export function getFieldCropsStyles(width: number, height: number) {
       paddingHorizontal: responsiveValue(profile, { compact: 12, default: 18 }),
       paddingVertical: 12,
     },
+    zoneHeaderToggle: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    zoneDeleteButton: {
+      width: 38,
+      height: 38,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 12,
+      backgroundColor: '#F8E8E8',
+    },
     zoneIconWrap: {
       width: 48,
       height: 48,

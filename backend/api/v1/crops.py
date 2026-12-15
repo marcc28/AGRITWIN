@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+import re
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
@@ -11,6 +14,45 @@ router = APIRouter(
     tags=["Crops"],
     dependencies=[Depends(get_current_user)],
 )
+
+LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+LANGUAGE_RE = re.compile(LANGUAGE_PATTERN)
+
+
+def _normalize_language(language: str) -> str:
+    normalized = language.strip().replace("_", "-")
+    if len(normalized) > 35 or not LANGUAGE_RE.fullmatch(normalized):
+        raise HTTPException(status_code=422, detail="Invalid language tag")
+    return normalized.lower()
+
+
+def _get_translation_service():
+    # Keep crop search usable if optional translation configuration is missing.
+    from services.ai_dependencies import translation_service
+
+    return translation_service
+
+
+async def _translate_fao_query(query: str, language: str) -> str:
+    """Translate the user's crop name into Spanish, the FAO catalog language."""
+    normalized_language = _normalize_language(language)
+    if normalized_language.split("-")[0] == "es":
+        return query
+
+    try:
+        translated = await _get_translation_service().translate(
+            {"query": query}, "es", source_language=normalized_language
+        )
+        translated_query = (
+            translated.get("query") if isinstance(translated, dict) else None
+        )
+        return (
+            translated_query.strip()
+            if isinstance(translated_query, str) and translated_query.strip()
+            else query
+        )
+    except Exception:
+        return query
 
 
 async def get_crop_service():
@@ -51,10 +93,20 @@ async def suggest_crops(
     q: str = Query(min_length=2, max_length=100),
     offset: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
+    language: Annotated[
+        str,
+        Header(
+            alias="Accept-Language",
+            min_length=2,
+            max_length=35,
+            pattern=LANGUAGE_PATTERN,
+        ),
+    ] = "ca",
 ):
     try:
+        search_query = await _translate_fao_query(q, language)
         crops = await fao_crop_catalog.search(
-            query=q,
+            query=search_query,
             limit=limit,
             offset=offset,
         )

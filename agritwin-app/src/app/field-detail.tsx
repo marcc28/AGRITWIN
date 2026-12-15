@@ -216,7 +216,11 @@ export default function FieldDetailScreen() {
                 </View>
               </View>
 
-              <FieldCropsSection fieldId={fieldId} responsive />
+              <FieldCropsSection
+                fieldId={fieldId}
+                fieldName={field.name}
+                responsive
+              />
 
               <View style={styles.card}>
                 <Text style={styles.sectionTitle}>

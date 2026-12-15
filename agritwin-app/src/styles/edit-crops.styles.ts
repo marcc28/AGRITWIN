@@ -332,6 +332,58 @@ const baseStyles = StyleSheet.create({
     color: Colors.light.text,
     fontSize: 14,
   },
+  zoneOption: {
+    minHeight: 66,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 14,
+    backgroundColor: Colors.light.surface,
+  },
+  zoneOptionSelected: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.successBackground,
+  },
+  zoneOptionDisabled: {
+    opacity: 0.58,
+  },
+  zoneOptionIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: Colors.light.surfaceSecondary,
+  },
+  zoneOptionContent: {
+    flex: 1,
+    gap: 3,
+  },
+  zoneOptionName: {
+    color: Colors.light.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  zoneOptionMeta: {
+    color: Colors.light.textSecondary,
+    fontSize: 12,
+  },
+  zoneSelectionHint: {
+    marginTop: 2,
+    marginBottom: 10,
+    color: Colors.light.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  zoneEmpty: {
+    paddingVertical: 12,
+    color: Colors.light.textMuted,
+    fontSize: 13,
+  },
   cropListLoader: {
     padding: 16,
   },

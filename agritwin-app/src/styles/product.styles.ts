@@ -63,8 +63,8 @@ function getProductHeroMetrics(
     direction: wideLayout ? ('row' as const) : ('column' as const),
     gap: wideLayout ? 28 : 0,
     imageWidth: wideLayout ? ('46%' as const) : ('100%' as const),
-    imageAspectRatio: wideLayout ? 1.25 : tablet ? 2 : 1.6,
-    imageMaxHeight: wideLayout ? 420 : tablet ? 320 : 230,
+    imageAspectRatio: wideLayout ? 1.25 : tablet ? 1.8 : 1.35,
+    imageMaxHeight: wideLayout ? 420 : tablet ? 360 : 320,
     imageBorderRadius: compact ? 13 : 18,
     imageMarginBottom: wideLayout ? 0 : compact ? 17 : 22,
     headerFlex: wideLayout ? 1 : undefined,
@@ -211,7 +211,7 @@ export function getProductStyles(
       maxHeight: hero.imageMaxHeight,
       borderRadius: hero.imageBorderRadius,
       marginBottom: hero.imageMarginBottom,
-      backgroundColor: C.surfaceSecondary,
+      backgroundColor: C.surface,
     },
 
     header: {

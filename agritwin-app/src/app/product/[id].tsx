@@ -422,8 +422,6 @@ export default function ProductScreen() {
             </View>
 
             {/* Imatge */}
-          </View>
-          <View style={styles.productImageContainer}>
             <ProductImageCarousel
               images={product.image_urls ? product.image_urls : []}
               productName={product.product}

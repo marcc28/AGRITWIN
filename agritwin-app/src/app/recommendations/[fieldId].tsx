@@ -12,6 +12,7 @@ import {
 
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useFieldRecommendations } from '@/hooks/use-field-recommendations';
 
@@ -19,15 +20,18 @@ import { createRecommendationsStyles } from '@/styles/recommendations.styles';
 
 import type { Recommendation } from '@/services/api_recommendations';
 import FieldVisualization from '@/field-visualization/FieldVisualization';
+import { showAlert } from '@/utils/alert';
 
 type RecommendationStyles = ReturnType<typeof createRecommendationsStyles>;
 
 function RecommendationCard({
   recommendation,
   styles,
+  onAddCrop,
 }: {
   recommendation: Recommendation;
   styles: RecommendationStyles;
+  onAddCrop: (cropName: string) => void;
 }) {
   const { t, i18n } = useTranslation();
 
@@ -39,6 +43,12 @@ function RecommendationCard({
   };
 
   const severityColor = severityColors[recommendation.severity] ?? '#777777';
+  const titleCrop = recommendation.title.replace(/^Plantar\s+/i, '').trim();
+  const recommendedCrop =
+    recommendation.category === 'crops'
+      ? recommendation.based_on?.recommended_crop?.trim() ||
+        (titleCrop !== recommendation.title ? titleCrop : undefined)
+      : undefined;
 
   const dateFormat = (date: string) =>
     new Date(date).toLocaleDateString(i18n.resolvedLanguage || 'ca', {
@@ -72,6 +82,30 @@ function RecommendationCard({
       <Text style={styles.recommendationTitle}>{recommendation.title}</Text>
 
       <Text style={styles.description}>{recommendation.description}</Text>
+
+      {recommendedCrop ? (
+        <Pressable
+          testID={`recommendation-add-crop-${recommendation.id}`}
+          accessibilityRole="button"
+          onPress={() => onAddCrop(recommendedCrop)}
+          style={{
+            alignSelf: 'flex-start',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 14,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 10,
+            backgroundColor: '#547654',
+          }}
+        >
+          <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+            {t('recommendations.addCrop')}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* Motiu de la recomanació */}
       <View style={styles.reasonContainer}>
@@ -128,8 +162,29 @@ export default function RecommendationsScreen() {
   ] = zoneId
     ? [fieldId ?? null, i18n.resolvedLanguage || i18n.language, zoneId]
     : [fieldId ?? null, i18n.resolvedLanguage || i18n.language];
-  const { status, data, retry } =
+  const { status, data, retry, refresh, refreshing } =
     useFieldRecommendations(...recommendationArgs);
+
+  async function handleRefresh() {
+    try {
+      await refresh();
+    } catch (error) {
+      showAlert(
+        t('recommendations.refreshErrorTitle'),
+        error instanceof Error
+          ? error.message
+          : t('recommendations.refreshError'),
+      );
+    }
+  }
+
+  function addRecommendedCrop(cropName: string) {
+    if (!fieldId) return;
+    router.push({
+      pathname: '/editar_crops',
+      params: { id: fieldId, cropName },
+    });
+  }
 
   return (
     <View style={styles.container}>
@@ -164,11 +219,48 @@ export default function RecommendationsScreen() {
           </Pressable>
 
           <View style={styles.header}>
-            <Text style={styles.title}>
-              {zoneName
-                ? t('recommendations.zoneTitle')
-                : t('recommendations.title')}
-            </Text>
+            <View style={styles.headerTitleRow}>
+              <Text style={[styles.title, { flex: 1, marginBottom: 0 }]}>
+                {zoneName
+                  ? t('recommendations.zoneTitle')
+                  : t('recommendations.title')}
+              </Text>
+              {Boolean(fieldId) && Number.isFinite(Number(fieldId)) ? (
+                <Pressable
+                  testID="recommendations-refresh-button"
+                  onPress={() => void handleRefresh()}
+                  disabled={refreshing || status === 'loading'}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(
+                    refreshing
+                      ? 'recommendations.refreshing'
+                      : 'recommendations.refresh',
+                  )}
+                  style={[
+                    styles.refreshButton,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 7,
+                      opacity: refreshing || status === 'loading' ? 0.65 : 1,
+                    },
+                  ]}
+                >
+                  {refreshing ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="refresh-outline" size={17} color="#FFFFFF" />
+                  )}
+                  <Text style={styles.refreshButtonText}>
+                    {t(
+                      refreshing
+                        ? 'recommendations.refreshing'
+                        : 'recommendations.refresh',
+                    )}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
 
             <Text style={styles.subtitle}>{t('recommendations.subtitle')}</Text>
 
@@ -262,6 +354,7 @@ export default function RecommendationsScreen() {
                         key={recommendation.id}
                         recommendation={recommendation}
                         styles={styles}
+                        onAddCrop={addRecommendedCrop}
                       />
                     ))}
                   </View>

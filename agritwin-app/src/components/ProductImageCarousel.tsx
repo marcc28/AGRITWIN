@@ -28,6 +28,12 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
   const wheelLocked = useRef(false);
 
   const validImages = images.filter((image) => image?.trim());
+  const imageSignature = validImages.join('\u0000');
+
+  React.useEffect(() => {
+    setActiveIndex(0);
+    scrollRef.current?.scrollTo({ x: 0, animated: false });
+  }, [imageSignature]);
 
   if (validImages.length === 0) return null;
 
@@ -82,105 +88,108 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
     Platform.OS === 'web' ? ({ onWheel: handleWheel } as any) : {};
 
   return (
-    <View onLayout={handleLayout} style={[carouselStyles.frame, style]}>
-      <ScrollView
-        ref={scrollRef}
-        style={StyleSheet.absoluteFill}
-        horizontal
-        pagingEnabled
-        nestedScrollEnabled
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        contentContainerStyle={carouselStyles.track}
-        {...webWheelProps}
-        onScroll={handleScroll}
-        onMomentumScrollEnd={handleScroll}
-        scrollEventThrottle={16}
-      >
-        {validImages.map((uri, index) => (
-          <View
-            key={`${uri}-${index}`}
-            style={{
-              width: frameWidth || '100%',
-              height: frameHeight || '100%',
-            }}
-          >
-            <Image
-              source={{ uri }}
-              accessibilityLabel={`Imatge de ${productName}`}
-              resizeMode="cover"
-              style={carouselStyles.image}
-            />
-          </View>
-        ))}
-      </ScrollView>
+    <View style={[carouselStyles.container, style]}>
+      <View onLayout={handleLayout} style={carouselStyles.frame}>
+        <ScrollView
+          ref={scrollRef}
+          style={StyleSheet.absoluteFill}
+          horizontal
+          pagingEnabled
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          decelerationRate="fast"
+          contentContainerStyle={carouselStyles.track}
+          {...webWheelProps}
+          onScroll={handleScroll}
+          onMomentumScrollEnd={handleScroll}
+          scrollEventThrottle={16}
+        >
+          {validImages.map((uri, index) => (
+            <View
+              key={`${uri}-${index}`}
+              style={{
+                width: frameWidth || '100%',
+                height: frameHeight || '100%',
+              }}
+            >
+              <Image
+                source={{ uri }}
+                accessibilityLabel={`Imatge ${index + 1} de ${productName}`}
+                resizeMode="contain"
+                style={carouselStyles.image}
+              />
+            </View>
+          ))}
+        </ScrollView>
+
+        {Platform.OS === 'web' && validImages.length > 1 && (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Imatge anterior"
+              onPress={() => goToImage(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              style={[
+                carouselStyles.arrow,
+                carouselStyles.previousArrow,
+                activeIndex === 0 && carouselStyles.disabledArrow,
+              ]}
+            >
+              <Text style={carouselStyles.arrowText}>‹</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Imatge següent"
+              onPress={() => goToImage(activeIndex + 1)}
+              disabled={activeIndex === validImages.length - 1}
+              style={[
+                carouselStyles.arrow,
+                carouselStyles.nextArrow,
+                activeIndex === validImages.length - 1 &&
+                  carouselStyles.disabledArrow,
+              ]}
+            >
+              <Text style={carouselStyles.arrowText}>›</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
 
       {validImages.length > 1 && (
-        <>
-          <View style={carouselStyles.counter}>
-            <Text style={carouselStyles.counterText}>
-              {activeIndex + 1} / {validImages.length}
-            </Text>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Imatge anterior"
-            onPress={() => goToImage(activeIndex - 1)}
-            disabled={activeIndex === 0}
-            style={[
-              carouselStyles.arrow,
-              carouselStyles.previousArrow,
-              activeIndex === 0 && carouselStyles.disabledArrow,
-            ]}
-          >
-            <Text style={carouselStyles.arrowText}>‹</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Imatge següent"
-            onPress={() => goToImage(activeIndex + 1)}
-            disabled={activeIndex === validImages.length - 1}
-            style={[
-              carouselStyles.arrow,
-              carouselStyles.nextArrow,
-              activeIndex === validImages.length - 1 &&
-                carouselStyles.disabledArrow,
-            ]}
-          >
-            <Text style={carouselStyles.arrowText}>›</Text>
-          </Pressable>
-
-          <View style={carouselStyles.dots}>
-            {validImages.map((_, index) => (
-              <Pressable
-                key={index}
-                accessibilityRole="button"
-                accessibilityLabel={`Mostra la imatge ${index + 1}`}
-                onPress={() => goToImage(index)}
-                style={carouselStyles.dotTarget}
-              >
-                <View
-                  style={[
-                    carouselStyles.dot,
-                    activeIndex === index && carouselStyles.activeDot,
-                  ]}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </>
+        <View style={carouselStyles.dots} accessibilityRole="tablist">
+          {validImages.map((_, index) => (
+            <Pressable
+              key={index}
+              accessibilityRole="tab"
+              accessibilityLabel={`Mostra la imatge ${index + 1}`}
+              accessibilityState={{ selected: activeIndex === index }}
+              onPress={() => goToImage(index)}
+              style={carouselStyles.dotTarget}
+            >
+              <View
+                style={[
+                  carouselStyles.dot,
+                  activeIndex === index && carouselStyles.activeDot,
+                ]}
+              />
+            </Pressable>
+          ))}
+        </View>
       )}
     </View>
   );
 }
 
 const carouselStyles = StyleSheet.create({
+  container: {
+    width: '100%',
+  },
   frame: {
+    flex: 1,
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 18,
-    backgroundColor: '#EEF3EA',
+    borderRadius: 14,
+    backgroundColor: '#FAFAF7',
   },
   track: {
     flexGrow: 1,
@@ -193,56 +202,41 @@ const carouselStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    gap: 2,
-    position: 'absolute',
-    bottom: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: 'rgba(20, 32, 18, 0.52)',
+    gap: 4,
+    minHeight: 34,
+    paddingTop: 5,
   },
   dotTarget: {
-    minWidth: 18,
-    minHeight: 18,
+    minWidth: 20,
+    minHeight: 24,
     justifyContent: 'center',
     alignItems: 'center',
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.65)',
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#CFD2CE',
   },
   activeDot: {
-    width: 17,
-    backgroundColor: '#FFFFFF',
-  },
-  counter: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(20, 32, 18, 0.58)',
-  },
-  counterText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#202521',
   },
   arrow: {
     position: 'absolute',
     top: '50%',
-    width: 36,
-    height: 36,
-    marginTop: -18,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    marginTop: -19,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20, 32, 18, 0.52)',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(32, 37, 33, 0.08)',
+    elevation: 2,
   },
   previousArrow: {
     left: 12,
@@ -254,7 +248,7 @@ const carouselStyles = StyleSheet.create({
     opacity: 0.42,
   },
   arrowText: {
-    color: '#FFFFFF',
+    color: '#202521',
     fontSize: 27,
     lineHeight: 30,
     fontWeight: '500',

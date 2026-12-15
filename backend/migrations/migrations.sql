@@ -508,11 +508,7 @@ VALUES
     ('Nitrofoska NPK 12-12-17 SOP blau ADP', 'Abono complejo NPK',
      15.90, 15.90, 65,
      '2026-10-06 16:52:30.721635',
-<<<<<<< HEAD
-     'https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrofoska.jpg'),
-=======
-     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/fertiberia.jpeg')),
->>>>>>> feature/280-sprint-3-crop-catalog-and-recommendations
+     jsonb_build_array('https://bggnkpfayktjhghlrwlz.supabase.co/storage/v1/object/public/conte-mercat/nitrofoska.jpg')),
 
     ('Urea 46%', 'Carbamida (CO(NH2)2)', 1.15, 1.15, 500,
      '2026-10-06 17:20:00',

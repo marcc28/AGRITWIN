@@ -28,11 +28,17 @@ export type FaoCropSuggestion = {
 export async function suggestFaoCrops(
   query: string,
   token: string,
+  language = 'ca',
 ): Promise<FaoCropSuggestion[]> {
   if (query.trim().length < 2) return [];
   const response = await authenticatedFetch(
     `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(query.trim())}`,
-    { headers: getHeaders(token) },
+    {
+      headers: {
+        ...getHeaders(token),
+        'Accept-Language': language,
+      },
+    },
   );
   const data = await response.json();
   if (!response.ok)
