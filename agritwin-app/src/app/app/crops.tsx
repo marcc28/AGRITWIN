@@ -32,7 +32,10 @@ function resolveZonesState(
   query: { data?: FieldZone[]; isError: boolean; error: unknown },
   loadError: string,
 ): ZonesState {
-  if (field === undefined || (field !== null && !query.data && !query.isError)) {
+  if (
+    field === undefined ||
+    (field !== null && !query.data && !query.isError)
+  ) {
     return { status: 'loading', data: [] };
   }
   if (field === null) return { status: 'success', data: [] };

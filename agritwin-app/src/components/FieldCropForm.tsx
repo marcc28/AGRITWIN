@@ -106,7 +106,10 @@ function getZoneStatusTranslation(
 
 function getZoneIconState(canEditOccupiedCrop: boolean, selected: boolean) {
   if (canEditOccupiedCrop) {
-    return { name: 'swap-horizontal-outline' as const, color: Colors.light.primary };
+    return {
+      name: 'swap-horizontal-outline' as const,
+      color: Colors.light.primary,
+    };
   }
   if (selected) {
     return { name: 'checkmark-circle' as const, color: Colors.light.primary };
@@ -223,9 +226,7 @@ export function FieldCropForm({
                 return (
                   <Pressable
                     key={zone.id}
-                    accessibilityRole={
-                      canEditOccupiedCrop ? 'button' : 'radio'
-                    }
+                    accessibilityRole={canEditOccupiedCrop ? 'button' : 'radio'}
                     accessibilityLabel={`${zone.name}, ${statusLabel}`}
                     accessibilityState={{
                       ...(!canEditOccupiedCrop ? { checked: selected } : {}),
