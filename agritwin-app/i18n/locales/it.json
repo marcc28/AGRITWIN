@@ -913,6 +913,28 @@
     "weekdays": ["dom", "lun", "mar", "mer", "gio", "ven", "sab"],
     "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
+  "field3d": {
+    "title": "Vista 3D del campo",
+    "illustrative": "Le piante identificano la specie registrata; posizione e aspetto sono illustrativi, non dati di crescita reali.",
+    "loading": "Caricamento vista del campo",
+    "loadError": "Impossibile caricare la geometria del campo",
+    "noGeometry": "Questo campo non ha confini registrati. Aggiungili per vedere la forma reale.",
+    "fallback": "Il 3D non è disponibile su questo dispositivo. La geometria registrata è mostrata in 2D.",
+    "rotateLeft": "Ruota a sinistra",
+    "rotateRight": "Ruota a destra",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "wind": "Vento",
+    "on": "Sì",
+    "off": "No",
+    "quality": "Qualità",
+    "zones": "Zone",
+    "unknown": "Coltura attuale non registrata",
+    "generic": "indicatore generico",
+    "plant": "Pianta illustrativa",
+    "legend": "Verde: campo o zona registrata · Rosso: area esclusa. Le raccomandazioni non cambiano le colture piantate.",
+    "openDetail": "Apri la vista ingrandita del campo"
+  },
   "recommendations": {
     "screenTitle": "Raccomandazioni",
     "title": "Consigli per il campo",

@@ -1,0 +1,252 @@
+import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { getField } from '@/services/api';
+import { getCropById, type Crop } from '@/services/api_crops';
+import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
+import { getAuth } from '@/services/auth';
+
+import FieldCanvas from './FieldCanvas';
+import FieldFallback from './FieldFallback';
+import { adaptField, type FieldSceneData, type VisualZone } from './geometry';
+import supports3D from './supports3D';
+
+class SceneErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function Button({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        borderWidth: 1,
+        borderColor: '#547654',
+        borderRadius: 8,
+        paddingVertical: 8,
+        paddingHorizontal: 11,
+        marginRight: 6,
+        marginBottom: 6,
+      }}
+    >
+      <Text style={{ color: '#31563d', fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function FieldVisualization({
+  fieldId,
+  height = 340,
+}: {
+  fieldId: number;
+  height?: number;
+}) {
+  const { t } = useTranslation();
+  const [field, setField] = useState<FieldSceneData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(!supports3D());
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [selectedPlant, setSelectedPlant] = useState<{
+    zone: VisualZone;
+    index: number;
+  } | null>(null);
+  const [angle, setAngle] = useState(Math.PI / 4);
+  const [zoom, setZoom] = useState(1);
+  const [wind, setWind] = useState(false);
+  const [quality, setQuality] = useState<'low' | 'high'>('high');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setField(null);
+    setSceneFailed(!supports3D());
+    async function load() {
+      try {
+        const auth = await getAuth();
+        if (!auth?.token) throw new Error('Not authenticated');
+        const token = auth.token;
+        const [detail, zones, assignments] = await Promise.all([
+          getField(fieldId),
+          getFieldZones(fieldId, token),
+          getFieldCrops(0, 100, token, {
+            field_id: fieldId,
+            status: 'planted',
+          }),
+        ]);
+        const cropIds = [
+          ...new Set(assignments.map((entry) => String(entry.crop_id))),
+        ];
+        const crops = await Promise.all(
+          cropIds.map((id) => getCropById(id, token)),
+        );
+        if (active)
+          setField(adaptField(detail, zones, assignments, crops as Crop[]));
+      } catch (cause) {
+        if (active)
+          setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [fieldId]);
+
+  const selectedZone = useMemo(
+    () => field?.zones.find((zone) => zone.id === selectedZoneId),
+    [field, selectedZoneId],
+  );
+  return (
+    <View
+      style={{
+        width: '100%',
+        backgroundColor: '#f4f4ed',
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 20,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 20,
+          fontWeight: '700',
+          color: '#31563d',
+          marginBottom: 5,
+        }}
+      >
+        {t('field3d.title')}
+        {field?.name ? ` · ${field.name}` : ''}
+      </Text>
+      <Text style={{ fontSize: 13, color: '#637168', marginBottom: 10 }}>
+        {t('field3d.illustrative')}
+      </Text>
+      {loading && (
+        <ActivityIndicator accessibilityLabel={t('field3d.loading')} />
+      )}
+      {error && (
+        <Text style={{ color: '#a43e3e' }}>
+          {t('field3d.loadError')}: {error}
+        </Text>
+      )}
+      {!loading && !error && !field && (
+        <Text style={{ color: '#637168' }}>{t('field3d.noGeometry')}</Text>
+      )}
+      {field && (
+        <>
+          <View
+            style={{
+              height,
+              overflow: 'hidden',
+              borderRadius: 8,
+              backgroundColor: '#e3e7d8',
+            }}
+          >
+            {sceneFailed ? (
+              <FieldFallback field={field} message={t('field3d.fallback')} />
+            ) : (
+              <SceneErrorBoundary onError={() => setSceneFailed(true)}>
+                <FieldCanvas
+                  field={field}
+                  angle={angle}
+                  zoom={zoom}
+                  selectedZoneId={selectedZoneId}
+                  onSelectZone={(zone) => {
+                    setSelectedZoneId(zone.id);
+                    setSelectedPlant(null);
+                  }}
+                  onSelectPlant={(zone, index) => {
+                    setSelectedZoneId(zone.id);
+                    setSelectedPlant({ zone, index });
+                  }}
+                  wind={wind}
+                  quality={quality}
+                  onSlow={() => setQuality('low')}
+                />
+              </SceneErrorBoundary>
+            )}
+          </View>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', paddingTop: 10 }}
+          >
+            <Button
+              label={t('field3d.rotateLeft')}
+              onPress={() => setAngle((value) => value - Math.PI / 8)}
+            />
+            <Button
+              label={t('field3d.rotateRight')}
+              onPress={() => setAngle((value) => value + Math.PI / 8)}
+            />
+            <Button
+              label={t('field3d.zoomIn')}
+              onPress={() => setZoom((value) => Math.min(4, value * 1.3))}
+            />
+            <Button
+              label={t('field3d.zoomOut')}
+              onPress={() => setZoom((value) => Math.max(0.35, value / 1.3))}
+            />
+            <Button
+              label={`${t('field3d.wind')}: ${wind ? t('field3d.on') : t('field3d.off')}`}
+              onPress={() => setWind((value) => !value)}
+            />
+            <Button
+              label={`${t('field3d.quality')}: ${quality}`}
+              onPress={() =>
+                setQuality((value) => (value === 'high' ? 'low' : 'high'))
+              }
+            />
+          </View>
+          <Text style={{ color: '#31563d', fontWeight: '600' }}>
+            {t('field3d.zones')}
+          </Text>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 5 }}
+          >
+            {field.zones.map((zone) => (
+              <Button
+                key={zone.id}
+                label={`${zone.name} · ${zone.cropName ?? t('field3d.unknown')}${zone.id === selectedZoneId ? ' ✓' : ''}`}
+                onPress={() => {
+                  setSelectedZoneId(zone.id);
+                  setSelectedPlant(null);
+                }}
+              />
+            ))}
+          </View>
+          {selectedZone && (
+            <Text style={{ color: '#34433a', marginTop: 4 }}>
+              {selectedZone.name}:{' '}
+              {selectedZone.cropName
+                ? `${selectedZone.cropName}${selectedZone.cropKind === 'generic' ? ` (${t('field3d.generic')})` : ''}`
+                : t('field3d.unknown')}
+              {selectedPlant
+                ? ` · ${t('field3d.plant')} ${selectedPlant.index + 1}`
+                : ''}
+            </Text>
+          )}
+          <Text style={{ color: '#637168', fontSize: 12, marginTop: 5 }}>
+            {t('field3d.legend')}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
