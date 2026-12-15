@@ -3,12 +3,15 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useFieldRecommendations } from '@/hooks/use-field-recommendations';
 import {
   getFieldRecommendations,
+  refreshFieldRecommendations,
   type Recommendation,
 } from '@/services/api_recommendations';
 import { getAuth } from '@/services/auth';
+import { queryClient } from '@/services/queryClient';
 
 jest.mock('@/services/api_recommendations', () => ({
   getFieldRecommendations: jest.fn(),
+  refreshFieldRecommendations: jest.fn(),
 }));
 
 jest.mock('@/services/auth', () => ({
@@ -18,6 +21,10 @@ jest.mock('@/services/auth', () => ({
 const mockedGetRecommendations = getFieldRecommendations as jest.MockedFunction<
   typeof getFieldRecommendations
 >;
+const mockedRefreshRecommendations =
+  refreshFieldRecommendations as jest.MockedFunction<
+    typeof refreshFieldRecommendations
+  >;
 const mockedGetAuth = getAuth as jest.MockedFunction<typeof getAuth>;
 
 const recommendation = {
@@ -118,5 +125,41 @@ describe('useFieldRecommendations', () => {
       );
     });
     expect(mockedGetRecommendations).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes recommendations for a zone and updates the matching cache', async () => {
+    const refreshed = [{ ...recommendation, zone_id: 9 }];
+    mockedRefreshRecommendations.mockResolvedValue(refreshed);
+    const setQueryData = jest.spyOn(queryClient, 'setQueryData');
+    const { result } = renderHook(() =>
+      useFieldRecommendations(4, 'ca', 9),
+    );
+
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    expect(mockedRefreshRecommendations).toHaveBeenCalledWith(
+      4,
+      'user-token',
+      'ca',
+      9,
+    );
+    expect(setQueryData).toHaveBeenCalledWith(
+      expect.any(Array),
+      refreshed,
+    );
+    expect(result.current.refreshing).toBe(false);
+  });
+
+  it('rejects refresh when the session is missing and resets its status', async () => {
+    mockedGetAuth.mockResolvedValue(
+      null as Awaited<ReturnType<typeof getAuth>>,
+    );
+    const { result } = renderHook(() => useFieldRecommendations(4));
+
+    await expect(result.current.refresh()).rejects.toThrow('Not authenticated');
+    expect(result.current.refreshing).toBe(false);
+    expect(mockedRefreshRecommendations).not.toHaveBeenCalled();
   });
 });

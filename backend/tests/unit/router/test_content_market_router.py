@@ -797,3 +797,135 @@ async def test_withdraw_product_requires_manager_and_product_ownership(service, 
         is None
     )
     service.withdraw_my_conte_mercat.assert_awaited_with(product_id, user.id)
+
+
+@pytest.mark.asyncio
+async def test_delete_product_image_checks_manager_ownership_and_membership(
+    service, provider_service, monkeypatch
+):
+    user = SimpleNamespace(id=uuid4())
+    product_id = uuid4()
+    image_url = "https://example.test/tomato.png"
+
+    service.is_product_manager.return_value = False
+    with pytest.raises(HTTPException) as denied:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert denied.value.status_code == 403
+
+    service.is_product_manager.return_value = True
+    service.get_conte_mercat_by_id.return_value = None
+    with pytest.raises(HTTPException) as missing:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert missing.value.status_code == 404
+
+    service.get_conte_mercat_by_id.return_value = market_product(
+        id=product_id, created_by=uuid4()
+    )
+    with pytest.raises(HTTPException) as wrong_owner:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert wrong_owner.value.status_code == 404
+
+    service.get_conte_mercat_by_id.return_value = market_product(
+        id=product_id, created_by=user.id, image_urls=[]
+    )
+    with pytest.raises(HTTPException) as not_attached:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert not_attached.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_product_image_removes_storage_and_updates_product(
+    service, provider_service, monkeypatch
+):
+    user = SimpleNamespace(id=uuid4())
+    product_id = uuid4()
+    expected_product_id = product_id
+    image_url = "https://example.test/tomato.png"
+    product = market_product(
+        id=product_id,
+        created_by=user.id,
+        image_urls=[image_url, "https://example.test/onion.png"],
+    )
+    updated = market_product(
+        id=product_id,
+        created_by=user.id,
+        image_urls=["https://example.test/onion.png"],
+    )
+    service.is_product_manager.return_value = True
+    service.get_conte_mercat_by_id.return_value = product
+    service.update_conte_mercat.return_value = updated
+
+    class Storage:
+        def get_product_image_path_from_url(self, *, image_url, product_id):
+            assert image_url == "https://example.test/tomato.png"
+            assert product_id == expected_product_id
+            return f"{product_id}/tomato.png"
+
+        async def delete_product_image(self, path):
+            self.deleted = path
+
+    storage = Storage()
+    monkeypatch.setattr(content_market, "SupabaseService", lambda: storage)
+
+    result = await content_market.delete_conte_mercat_image(
+        product_id, image_url, user, service
+    )
+
+    assert result is updated
+    assert storage.deleted == f"{product_id}/tomato.png"
+    service.update_conte_mercat.assert_awaited_once_with(
+        conte_mercat_id=product_id,
+        user_id=user.id,
+        changes={"image_urls": ["https://example.test/onion.png"]},
+    )
+
+
+@pytest.mark.asyncio
+async def test_delete_product_image_reports_storage_and_database_failures(
+    service, provider_service, monkeypatch
+):
+    user = SimpleNamespace(id=uuid4())
+    product_id = uuid4()
+    image_url = "https://example.test/tomato.png"
+    product = market_product(
+        id=product_id, created_by=user.id, image_urls=[image_url]
+    )
+    service.is_product_manager.return_value = True
+    service.get_conte_mercat_by_id.return_value = product
+
+    class BrokenStorage:
+        def get_product_image_path_from_url(self, **_kwargs):
+            return "tomato.png"
+
+        async def delete_product_image(self, _path):
+            raise RuntimeError("storage unavailable")
+
+    monkeypatch.setattr(content_market, "SupabaseService", BrokenStorage)
+    with pytest.raises(HTTPException) as storage_error:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert storage_error.value.status_code == 500
+
+    class Storage:
+        def get_product_image_path_from_url(self, **_kwargs):
+            return "tomato.png"
+
+        async def delete_product_image(self, _path):
+            return None
+
+    monkeypatch.setattr(content_market, "SupabaseService", Storage)
+    service.update_conte_mercat.return_value = None
+    with pytest.raises(HTTPException) as database_error:
+        await content_market.delete_conte_mercat_image(
+            product_id, image_url, user, service
+        )
+    assert database_error.value.status_code == 404

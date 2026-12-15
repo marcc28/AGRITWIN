@@ -13,6 +13,7 @@ import {
   createFieldCrop,
   deleteFieldCrop,
   getFieldZones,
+  updateFieldCrop,
 } from '@/services/api_fieldCrops';
 import { getCrops, resolveFaoCrop } from '@/services/api_crops';
 import { queryClient } from '@/services/queryClient';
@@ -34,6 +35,7 @@ jest.mock('@/services/api_fieldCrops', () => ({
   createFieldCrop: jest.fn(),
   deleteFieldCrop: jest.fn(),
   getFieldZones: jest.fn(),
+  updateFieldCrop: jest.fn(),
 }));
 jest.mock('@/services/api_crops', () => ({
   getCrops: jest.fn(),
@@ -55,6 +57,7 @@ jest.mock('@/components/FieldCropForm', () => {
   return {
     FieldCropForm: (props: {
       existingCrops: Array<{ id: number | string; crop_name?: string }>;
+      onEditZoneCrop: (crop: { id: number | string }) => void;
       setSelectedCropId: (value: string) => void;
       setSelectedCropName: (value: string) => void;
       setPlantedAt: (value: string) => void;
@@ -68,9 +71,15 @@ jest.mock('@/components/FieldCropForm', () => {
     }) => (
       <MockView>
         {props.existingCrops.map((crop) => (
-          <MockText key={String(crop.id)}>
-            {crop.crop_name ?? `crop-${crop.id}`}
-          </MockText>
+          <MockView key={String(crop.id)}>
+            <MockText>{crop.crop_name ?? `crop-${crop.id}`}</MockText>
+            <MockPressable
+              testID={`edit-crop-${crop.id}`}
+              onPress={() => props.onEditZoneCrop(crop)}
+            >
+              <MockText>Edit crop</MockText>
+            </MockPressable>
+          </MockView>
         ))}
         <MockPressable testID="load-next-page" onPress={props.onLoadMore}>
           <MockText>Load next crop page</MockText>
@@ -128,6 +137,10 @@ describe('editar crops screen', () => {
         zone_name: 'North',
         crop_id: 2,
         crop_name: 'Ceba',
+        crop_fao_id: '0356',
+        planted_at: '2026-03-01',
+        expected_harvest_at: '2026-07-01',
+        notes: 'old notes',
       },
     ]);
     (getCrops as jest.Mock).mockResolvedValue([
@@ -148,6 +161,13 @@ describe('editar crops screen', () => {
       crop_name: 'Tomàquet',
     });
     (deleteFieldCrop as jest.Mock).mockResolvedValue(undefined);
+    (updateFieldCrop as jest.Mock).mockResolvedValue({
+      id: 21,
+      field_id: 3,
+      zone_id: 7,
+      crop_id: 9,
+      crop_name: 'Tomàquet',
+    });
   });
 
   it('loads the crop list and saves then returns to crop detail', async () => {
@@ -186,6 +206,30 @@ describe('editar crops screen', () => {
       await screen.findByText('settings.manageCrops.errors.invalidDate'),
     ).toBeTruthy();
     expect(createFieldCrop).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing crop and returns to crop detail', async () => {
+    render(<ManageFieldCropsScreen />);
+    await screen.findAllByText('Ceba');
+    fireEvent.press(screen.getByTestId('edit-crop-21'));
+    fireEvent.press(screen.getByTestId('submit-crop'));
+
+    await waitFor(() =>
+      expect(updateFieldCrop).toHaveBeenCalledWith(
+        21,
+        {
+          crop_id: 9,
+          planted_at: '2026-03-01',
+          expected_harvest_at: '2026-07-01',
+          notes: 'old notes',
+        },
+        'token',
+      ),
+    );
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: '/crop-detail',
+      params: { id: '3' },
+    });
   });
 
   it('reports invalid field ids without loading data', async () => {

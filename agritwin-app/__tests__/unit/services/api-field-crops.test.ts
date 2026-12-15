@@ -1,5 +1,6 @@
 import {
   createFieldCrop,
+  deleteFieldZone,
   deleteFieldCrop,
   getFieldCropById,
   getFieldCrops,
@@ -84,6 +85,30 @@ describe('field crops api', () => {
     }) as jest.Mock;
     await expect(getFieldZones(7, 'token')).rejects.toThrow(
       'Zone access denied',
+    );
+  });
+
+  it('deletes a zone and accepts an empty success response', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true }) as jest.Mock;
+
+    await expect(deleteFieldZone(7, 2, 'token')).resolves.toBeUndefined();
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/fields/7/zones/2',
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer token' },
+      },
+    );
+  });
+
+  it('uses a fallback when a zone delete response has no string detail', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ detail: [{ msg: 'bad request' }] }),
+    }) as jest.Mock;
+
+    await expect(deleteFieldZone(7, 2, 'token')).rejects.toThrow(
+      'No s’ha pogut eliminar la zona',
     );
   });
 

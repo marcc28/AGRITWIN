@@ -10,8 +10,15 @@ import {
 import RecommendationsScreen from '../../../src/app/recommendations/[fieldId]';
 import { useFieldRecommendations } from '@/hooks/use-field-recommendations';
 import type { Recommendation } from '@/services/api_recommendations';
+import { showAlert } from '@/utils/alert';
 
 const mockRouter = { back: jest.fn(), push: jest.fn() };
+let mockParams = { fieldId: '7', fieldName: 'Camp de prova' } as {
+  fieldId: string;
+  fieldName: string;
+  zoneId?: string;
+  zoneName?: string;
+};
 
 jest.mock('@/field-visualization/FieldVisualization', () => {
   const { Text } = require('react-native');
@@ -30,15 +37,13 @@ jest.mock('react-i18next', () => ({
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => mockRouter,
-  useLocalSearchParams: () => ({
-    fieldId: '7',
-    fieldName: 'Camp de prova',
-  }),
+  useLocalSearchParams: () => mockParams,
   router: mockRouter,
 }));
 jest.mock('@/hooks/use-field-recommendations', () => ({
   useFieldRecommendations: jest.fn(),
 }));
+jest.mock('@/utils/alert', () => ({ showAlert: jest.fn() }));
 
 const mockedUseRecommendations = useFieldRecommendations as jest.MockedFunction<
   typeof useFieldRecommendations
@@ -64,13 +69,15 @@ function setState(
   status: 'loading' | 'success' | 'error',
   data: Recommendation[] = [],
   retry = jest.fn(),
+  refresh = jest.fn().mockResolvedValue(undefined),
+  refreshing = false,
 ) {
   mockedUseRecommendations.mockReturnValue({
     status,
     data,
     retry,
-    refresh: jest.fn(),
-    refreshing: false,
+    refresh,
+    refreshing,
   });
   return retry;
 }
@@ -78,6 +85,7 @@ function setState(
 describe('RecommendationsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockParams = { fieldId: '7', fieldName: 'Camp de prova' };
   });
 
   it('shows the field heading and loading state', () => {
@@ -168,5 +176,47 @@ describe('RecommendationsScreen', () => {
       pathname: '/field-visualization/[fieldId]',
       params: { fieldId: '7' },
     });
+  });
+
+  it('uses the zone heading, refreshes data and opens a recommended crop', async () => {
+    mockParams = {
+      fieldId: '7',
+      fieldName: 'Camp de prova',
+      zoneId: '3',
+      zoneName: 'North',
+    };
+    const refresh = jest.fn().mockResolvedValue(undefined);
+    const zoneRecommendation = {
+      ...recommendation,
+      category: 'crops',
+      based_on: { recommended_crop: 'Tomàquet' },
+    };
+    setState('success', [zoneRecommendation], jest.fn(), refresh);
+
+    render(<RecommendationsScreen />);
+
+    expect(screen.getByText('recommendations.zoneTitle')).toBeTruthy();
+    expect(mockedUseRecommendations).toHaveBeenCalledWith('7', 'ca', '3');
+    fireEvent.press(screen.getByLabelText('recommendations.refresh'));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    fireEvent.press(screen.getByTestId('recommendation-add-crop-recommendation-1'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/editar_crops',
+      params: { id: '7', cropName: 'Tomàquet' },
+    });
+  });
+
+  it('shows a friendly alert when refreshing recommendations fails', async () => {
+    const refresh = jest.fn().mockRejectedValue(new Error('Refresh failed'));
+    setState('success', [], jest.fn(), refresh);
+    render(<RecommendationsScreen />);
+
+    fireEvent.press(screen.getByLabelText('recommendations.refresh'));
+    await waitFor(() =>
+      expect(showAlert).toHaveBeenCalledWith(
+        'recommendations.refreshErrorTitle',
+        'Refresh failed',
+      ),
+    );
   });
 });
