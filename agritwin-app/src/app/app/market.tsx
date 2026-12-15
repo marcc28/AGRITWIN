@@ -31,6 +31,7 @@ import {
   getBasket,
   subscribeBasketCount,
 } from '@/services/api_basket';
+import { CLIENT_PROVIDER_PRODUCTS_ROUTE } from '@/services/accountType';
 import { getAuth } from '@/services/auth';
 
 import {
@@ -41,7 +42,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { getMarketStyles, getMarketPalette } from '../../styles/market.styles';
-import { searchMarketProducts } from '@/services/api_market';
+import {
+  searchMarketProducts,
+  type MarketPromotion,
+  type PromotionType,
+} from '@/services/api_market';
+import { activePromotion, isPercentPromotion } from '@/utils/marketPromotion';
 import { prefetchImages } from '@/services/imagePrefetch';
 import {
   MARKET_PAGE_SIZE,
@@ -50,6 +56,7 @@ import {
   queryKeys,
 } from '@/services/queries';
 
+import { subscribeMarketChanges } from '@/services/cacheInvalidation';
 import { queryClient } from '@/services/queryClient';
 import BannerAd from '@/components/adBanner/BannerAd';
 import MarketSkeleton from '@/components/market/MarketSkeleton';
@@ -64,6 +71,7 @@ type Product = {
   is_hidden?: boolean;
   image_url?: string | null;
   url_image?: string | null;
+  promotion?: MarketPromotion | null;
 };
 
 const PAGE_SIZE = MARKET_PAGE_SIZE;
@@ -125,11 +133,14 @@ type ProductCardProps = {
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
   hiddenLabel: string;
+  promotionLabel: (type: PromotionType) => string;
   viewProductLabel: (name: string) => string;
   onPress: () => void;
   onToggleBasket: () => void;
   addingToBasket: boolean;
   addedToBasket: boolean;
+  /** False for a provider: the market has no buy button for them. */
+  canBuy: boolean;
 };
 
 type ProductPreviewProps = {
@@ -242,11 +253,13 @@ function ProductCard({
   lowStockLabel,
   availableLabel,
   hiddenLabel,
+  promotionLabel,
   viewProductLabel,
   onPress,
   onToggleBasket,
   addingToBasket,
   addedToBasket,
+  canBuy,
   onHover,
   onHoverOut,
 }: ProductCardProps & {
@@ -254,6 +267,9 @@ function ProductCard({
   onHoverOut: () => void;
 }) {
   const imageUrl = product.image_url ?? product.url_image;
+  // Only an offer inside its dates is shown.
+  const offer = activePromotion(product.promotion);
+  const percentOffer = offer && isPercentPromotion(offer.type) ? offer : null;
 
   const units = Math.max(0, Math.trunc(Number(product.left_units)));
 
@@ -349,14 +365,35 @@ function ProductCard({
               {isHidden ? hiddenLabel : stockLabel}
             </Text>
           </View>
+
+          {offer ? (
+            <Text
+              testID={`product-promotion-${product.id}`}
+              style={styles.promotionTag}
+            >
+              {promotionLabel(offer.type)}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.priceMain}>
+          {percentOffer ? (
+            <Text
+              testID={`product-old-price-${product.id}`}
+              style={styles.priceOld}
+            >
+              {euros(product.price, language)} €
+            </Text>
+          ) : null}
           <Text
             testID={`product-price-${product.id}`}
             style={styles.priceValue}
           >
-            {euros(product.price, language)} €
+            {euros(
+              percentOffer ? Number(percentOffer.offer_price) : product.price,
+              language,
+            )}{' '}
+            €
           </Text>
         </View>
       </Pressable>
@@ -371,45 +408,47 @@ function ProductCard({
             : `${euros(product.price_per_kg, language)} €/kg`}
         </Text>
 
-        <View style={styles.actionButtons}>
-          <Pressable
-            style={[
-              styles.addShoppingButton,
-              addedToBasket && styles.addShoppingButtonAdded,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={
-              addedToBasket
-                ? `Eliminar ${product.product} de la cistella`
-                : `Afegir ${product.product} a la cistella`
-            }
-            accessibilityState={{
-              selected: addedToBasket,
-              disabled:
-                isHidden || (!addedToBasket && outOfStock) || addingToBasket,
-              busy: addingToBasket,
-            }}
-            disabled={
-              isHidden || (!addedToBasket && outOfStock) || addingToBasket
-            }
-            onPress={(event) => {
-              event.stopPropagation();
-              onToggleBasket();
-            }}
-          >
-            {addingToBasket ? (
-              <ActivityIndicator size="small" color={palette.ok} />
-            ) : addedToBasket ? (
-              <Ionicons name="checkmark" size={21} color={palette.ok} />
-            ) : (
-              <Image
-                source={require('@assets/images/add_shopping.png')}
-                style={styles.addShoppingIcon}
-                resizeMode="contain"
-              />
-            )}
-          </Pressable>
-        </View>
+        {canBuy ? (
+          <View style={styles.actionButtons}>
+            <Pressable
+              style={[
+                styles.addShoppingButton,
+                addedToBasket && styles.addShoppingButtonAdded,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                addedToBasket
+                  ? `Eliminar ${product.product} de la cistella`
+                  : `Afegir ${product.product} a la cistella`
+              }
+              accessibilityState={{
+                selected: addedToBasket,
+                disabled:
+                  isHidden || (!addedToBasket && outOfStock) || addingToBasket,
+                busy: addingToBasket,
+              }}
+              disabled={
+                isHidden || (!addedToBasket && outOfStock) || addingToBasket
+              }
+              onPress={(event) => {
+                event.stopPropagation();
+                onToggleBasket();
+              }}
+            >
+              {addingToBasket ? (
+                <ActivityIndicator size="small" color={palette.ok} />
+              ) : addedToBasket ? (
+                <Ionicons name="checkmark" size={21} color={palette.ok} />
+              ) : (
+                <Image
+                  source={require('@assets/images/add_shopping.png')}
+                  style={styles.addShoppingIcon}
+                  resizeMode="contain"
+                />
+              )}
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     </ProductPreview>
   );
@@ -435,6 +474,7 @@ type MarketListContentProps = {
   lowStockLabel: (units: number) => string;
   availableLabel: (units: number) => string;
   hiddenLabel: string;
+  promotionLabel: (type: PromotionType) => string;
   noMatchLabel: (query: string) => string;
   noProductsLabel: string;
   viewProductLabel: (name: string) => string;
@@ -453,6 +493,7 @@ type MarketListContentProps = {
   ) => void;
   basketProductIds: Set<string>;
   onHoverOut: () => void;
+  canBuy: boolean;
 };
 
 function MarketListContent({
@@ -475,6 +516,7 @@ function MarketListContent({
   lowStockLabel,
   availableLabel,
   hiddenLabel,
+  promotionLabel,
   noMatchLabel,
   noProductsLabel,
   viewProductLabel,
@@ -488,6 +530,7 @@ function MarketListContent({
   basketProductIds,
   onHover,
   onHoverOut,
+  canBuy,
 }: MarketListContentProps) {
   const uniqueProductList = uniqueProducts(products);
 
@@ -527,11 +570,13 @@ function MarketListContent({
           lowStockLabel={lowStockLabel}
           availableLabel={availableLabel}
           hiddenLabel={hiddenLabel}
+          promotionLabel={promotionLabel}
           viewProductLabel={viewProductLabel}
           onPress={() => onOpenProduct(product.id)}
           onToggleBasket={() => onToggleBasket(product.id)}
           addingToBasket={addingProductIds.has(String(product.id))}
           addedToBasket={basketProductIds.has(String(product.id))}
+          canBuy={canBuy}
           onHover={(pageX, pageY) =>
             onHover(
               product.product,
@@ -574,7 +619,19 @@ function MarketListContent({
   );
 }
 
-export default function MarketScreen() {
+type MarketScreenProps = Readonly<{
+  /**
+   * A client buys from the market. A provider sees every product on sale,
+   * including those of other providers, without a buy button or basket.
+   */
+  canBuy?: boolean;
+}>;
+
+export default function MarketTab() {
+  return <MarketScreen />;
+}
+
+export function MarketScreen({ canBuy = true }: MarketScreenProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language || 'ca';
   const scheme = useColorScheme();
@@ -679,6 +736,14 @@ export default function MarketScreen() {
   );
   const addingProductIdsRef = useRef(new Set<string>());
 
+  // The market stays mounted behind the other tabs: when a product changes
+  // (a provider creates, edits or withdraws one) the list is loaded again.
+  const [marketVersion, setMarketVersion] = useState(0);
+  useEffect(
+    () => subscribeMarketChanges(() => setMarketVersion((v) => v + 1)),
+    [],
+  );
+
   const isSearching = Boolean(searchQuery.trim());
   const loadingMoreRef = useRef(false);
   const [hasMore, setHasMore] = useState(cached.hasMore);
@@ -738,7 +803,7 @@ export default function MarketScreen() {
     return () => {
       active = false;
     };
-  }, [language]);
+  }, [language, marketVersion]);
 
   // Cerca amb debounce
   useEffect(() => {
@@ -793,6 +858,7 @@ export default function MarketScreen() {
       let active = true;
 
       const loadBasketProducts = async () => {
+        if (!canBuy) return;
         try {
           const basket = await getBasket();
 
@@ -813,11 +879,13 @@ export default function MarketScreen() {
       return () => {
         active = false;
       };
-    }, []),
+    }, [canBuy]),
   );
   useEffect(() => {}, [searchQuery]);
   useFocusEffect(
     useCallback(() => {
+      // A provider has no basket.
+      if (!canBuy) return undefined;
       let active = true;
       setBasketCount(getCachedBasketCount());
 
@@ -841,7 +909,7 @@ export default function MarketScreen() {
         clearInterval(interval);
         unsubscribe();
       };
-    }, []),
+    }, [canBuy]),
   );
 
   useFocusEffect(
@@ -1068,28 +1136,45 @@ export default function MarketScreen() {
           )}
         </View>
 
-        <Pressable
-          testID="header-market-basket"
-          accessibilityRole="button"
-          accessibilityLabel={`${t('tabs.market')}: ${basketCount}`}
-          onPress={() => router.push('/market/basket')}
-          hitSlop={8}
-          style={({ pressed }) => [
-            styles.searchBasketButton,
-            { opacity: pressed ? 0.65 : 1 },
-          ]}
-        >
-          <Image
-            source={require('@assets/images/shopping.png')}
-            style={styles.searchBasketIcon}
-            resizeMode="contain"
-          />
-          <View style={styles.searchBasketBadge}>
-            <Text style={styles.searchBasketBadgeText}>
-              {basketCount > 99 ? '99+' : basketCount}
-            </Text>
-          </View>
-        </Pressable>
+        {canBuy && productManager && productManagerUsername === username ? (
+          <Pressable
+            testID="header-my-products"
+            accessibilityRole="button"
+            accessibilityLabel={t('tabs.myProducts')}
+            onPress={() => router.push(CLIENT_PROVIDER_PRODUCTS_ROUTE)}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.searchBasketButton,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
+          >
+            <Ionicons name="cube-outline" size={27} color="#000" />
+          </Pressable>
+        ) : null}
+        {canBuy ? (
+          <Pressable
+            testID="header-market-basket"
+            accessibilityRole="button"
+            accessibilityLabel={`${t('tabs.market')}: ${basketCount}`}
+            onPress={() => router.push('/market/basket')}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.searchBasketButton,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
+          >
+            <Image
+              source={require('@assets/images/shopping.png')}
+              style={styles.searchBasketIcon}
+              resizeMode="contain"
+            />
+            <View style={styles.searchBasketBadge}>
+              <Text style={styles.searchBasketBadgeText}>
+                {basketCount > 99 ? '99+' : basketCount}
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
       </View>
       <ScrollView
         ref={scrollRef}
@@ -1131,6 +1216,7 @@ export default function MarketScreen() {
             t('market.stock.available', { count: units })
           }
           hiddenLabel={t('market.hiddenLabel')}
+          promotionLabel={(type) => t(`market.promotion.types.${type}`)}
           noMatchLabel={(query) => t('market.noMatch', { query })}
           noProductsLabel={t('market.noProducts')}
           viewProductLabel={(name) => t('market.viewProduct', { name })}
@@ -1144,6 +1230,7 @@ export default function MarketScreen() {
           basketProductIds={basketProductIds}
           onHover={showImagePreview}
           onHoverOut={() => setHoverPreview(null)}
+          canBuy={canBuy}
         />
       </ScrollView>
       <View style={styles.bannerWrap}></View>

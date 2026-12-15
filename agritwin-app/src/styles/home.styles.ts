@@ -49,4 +49,46 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.light.primaryDark,
   },
+
+  dashboardActions: {
+    gap: 10,
+    marginTop: 12,
+  },
+
+  dashboardAction: {
+    width: '100%',
+    minHeight: 66,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: Colors.light.surface,
+    shadowColor: Colors.light.shadow,
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+
+  dashboardActionDisabled: {
+    opacity: 0.5,
+  },
+
+  dashboardActionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.light.primaryDark,
+  },
+
+  dashboardActionCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  dashboardActionHint: {
+    marginTop: 3,
+    fontSize: 12,
+    color: Colors.light.textSecondary,
+  },
 });

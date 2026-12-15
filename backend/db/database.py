@@ -133,3 +133,62 @@ def get_devices_status() -> dict[str, bool]:
     except Exception as e:
         print(f"[DATABASE-ERROR] Error reading devices: {e}")
         return {}
+
+
+def get_board_owner(device_id: str) -> dict | None:
+    """Returns the garden, language and push tokens of the owner of a real board."""
+    if not supabase:
+        print("[DATABASE-ERROR] Cannot read the board owner. Supabase client is not configured.")
+        return None
+
+    try:
+        device = (
+            supabase.table("devices")
+            .select("field_id, is_simulated")
+            .eq("id", device_id)
+            .execute()
+            .data
+        )
+        if not device or device[0]["is_simulated"]:
+            return None
+        field = (
+            supabase.table("fields")
+            .select("id, name, user_id")
+            .eq("id", device[0]["field_id"])
+            .execute()
+            .data
+        )
+        if not field:
+            return None
+        user_id = field[0]["user_id"]
+        profile = (
+            supabase.table("user_profile")
+            .select("language, notifications_enabled")
+            .eq("id", user_id)
+            .execute()
+            .data
+        )
+        tokens = supabase.table("push_tokens").select("token").eq("user_id", user_id).execute()
+        return {
+            "field_id": field[0]["id"],
+            "garden": field[0]["name"],
+            "language": profile[0]["language"] if profile else None,
+            "enabled": profile[0]["notifications_enabled"] if profile else True,
+            "tokens": [row["token"] for row in tokens.data],
+        }
+
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error reading the owner of {device_id}: {e}")
+        return None
+
+
+def delete_push_tokens(tokens: list[str]) -> None:
+    """Removes the push tokens of phones that no longer have the app."""
+    if not supabase or not tokens:
+        return
+
+    try:
+        supabase.table("push_tokens").delete().in_("token", tokens).execute()
+
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error deleting push tokens: {e}")

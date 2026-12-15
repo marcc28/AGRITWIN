@@ -7,6 +7,11 @@ import { useTranslation } from 'react-i18next';
 
 import AgritwinLoadingScreen from '../components/AgritwinLoadingScreen';
 
+import {
+  isProviderAccount,
+  isProviderRoute,
+  PROVIDER_MARKET_ROUTE,
+} from '../services/accountType';
 import { isAuthError } from '../services/api';
 import { setupAppFocusRefetch } from '../services/appFocus';
 import { clearAuth, getAuth, refreshAuth } from '../services/auth';
@@ -19,6 +24,10 @@ import {
 import { preloadAppData } from '../services/queries';
 import { queryClient } from '../services/queryClient';
 import { persistOptions } from '../services/queryPersistence';
+import {
+  registerPushToken,
+  setupNotifications,
+} from '../services/pushNotifications';
 import '../../i18n';
 import { styles } from '@/styles/RootLayout.styles';
 
@@ -39,6 +48,7 @@ export default function RootLayout() {
   const [loadingProgress, setLoadingProgress] = useState(0);
 
   useEffect(() => setupAppFocusRefetch(), []);
+  useEffect(() => setupNotifications(), []);
 
   useEffect(() => {
     let active = true;
@@ -72,17 +82,18 @@ export default function RootLayout() {
 
       if (!active) return;
 
-      // Provider accounts use the product manager and do not enter the
-      // client garden-selection flow. Keep this check here as well as in
-      // routeAfterAuth so persisted sessions behave the same as a fresh login.
-      if (auth?.token && auth.account_type === 'provider') {
-        const providerMarketRoutes =
-          segments[0] === 'market' &&
-          ['product_manager', 'add-product', 'edit'].includes(segments[1]);
-        if (!providerMarketRoutes) {
-          router.replace('/market/product_manager');
+      // A provider uses the market and their own products, not the client
+      // garden screens. Keep this check here as well as in routeAfterAuth so
+      // persisted sessions behave the same as a fresh login.
+      if (auth?.token && isProviderAccount(auth.account_type)) {
+        if (!isProviderRoute(segments)) {
+          router.replace(PROVIDER_MARKET_ROUTE);
         }
         return;
+      }
+
+      if (auth?.token && auth.username) {
+        void registerPushToken(auth.username);
       }
 
       const inAuthGroup = segments[0] === 'auth';

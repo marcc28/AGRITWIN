@@ -9,6 +9,10 @@
     "titleSecond": "growing better every day.",
     "subtitle": "Tasks, weather and crops tailored to your garden.",
     "workingOn": "We will work on the field",
+    "todayTasks": "Today's tasks",
+    "todayTasksHint": "See the tasks scheduled for today",
+    "addCrop": "Add a crop",
+    "addCropHint": "Register a crop in this field",
     "devices": {
       "title": "Devices",
       "none": "None",
@@ -23,7 +27,8 @@
     "profile": "Profile",
     "calendar": "Calendar",
     "diagnosis": "Diagnosis",
-    "Crops": "Crops"
+    "Crops": "Crops",
+    "myProducts": "My products"
   },
   "tasks": {
     "title": "Tasks",
@@ -706,6 +711,7 @@
       "missingProductId": "No product was specified.",
       "loading": "Loading product…",
       "loadingDescription": "Loading market information.",
+      "productDescription": "Description",
       "back": "Back to the market",
       "eyebrow": "AGRITWIN · MARKET",
       "price": "PRODUCT PRICE",
@@ -759,7 +765,15 @@
         "units": "Available units",
         "imageUrl": "Image URL",
         "hidden": "Hidden product",
-        "hiddenDescription": "The product will not be shown in the market while it is hidden."
+        "hiddenDescription": "The product will not be shown in the market while it is hidden.",
+        "description": "Description",
+        "optional": "optional",
+        "photos": "Product photos",
+        "addPhotos": "Add photos",
+        "dropPhotos": "Or drag the photos here",
+        "dropPhotosHere": "Drop the photos here",
+        "removePhoto": "Remove photo {{number}}",
+        "removeNewPhoto": "Remove new photo {{number}}"
       },
       "errors": {
         "nameRequired": "Enter the product name.",
@@ -767,8 +781,13 @@
         "invalidPricePerKg": "Enter a valid price per kg.",
         "invalidUnits": "Enter a whole number of available units.",
         "invalidImageUrl": "Enter a valid image URL.",
-        "saveFailed": "The product could not be created. Please try again."
-      }
+        "saveFailed": "The product could not be created. Please try again.",
+        "photoRequired": "Add at least one photo of the product.",
+        "validationTitle": "Check the form"
+      },
+      "photoPermissionTitle": "Permission needed",
+      "photoPermissionMessage": "Allow access to the gallery to choose a photo.",
+      "galleryError": "The photo gallery could not be opened."
     },
     "productManager": {
       "navigation": {
@@ -830,7 +849,61 @@
       "deleteSuccessTitle": "Product deleted",
       "deleteSuccessMessage": "\"{{product}}\" has been deleted.",
       "deleteFailedTitle": "Could not delete product",
-      "deleteFailedMessage": "Please try again."
+      "deleteFailedMessage": "Please try again.",
+      "onSale": "On sale",
+      "withdrawn": "Withdrawn",
+      "withdraw": "Withdraw",
+      "withdrawProduct": "Withdraw product",
+      "confirmWithdraw": "Do you want to withdraw \"{{product}}\" from the market? It will no longer appear in the market, but it stays in your list and you can publish it again.",
+      "withdrawSuccess": "\"{{product}}\" has been withdrawn from the market.",
+      "myProductsTitle": "My products",
+      "myProductsDescription": "Create, edit and withdraw your products from the market.",
+      "errors": {
+        "notFound": "This product does not exist.",
+        "notOwned": "This product belongs to another provider. You can only change your own products.",
+        "notAllowed": "Only a provider can manage products."
+      },
+      "showFilter": "Show: {{filter}}",
+      "emptyOnSale": "You have no products on sale.",
+      "emptyWithdrawn": "You have no withdrawn products.",
+      "showAll": "Show all"
+    },
+    "editProduct": {
+      "title": "Edit product",
+      "subtitle": "Change the details of your product.",
+      "save": "Save changes",
+      "loading": "Loading the product…",
+      "savedTitle": "Changes saved",
+      "savedMessage": "The product has been updated.",
+      "missingId": "No product was given.",
+      "loadFailed": "The product could not be loaded.",
+      "saveFailed": "The changes could not be saved."
+    },
+    "promotion": {
+      "title": "Promotion",
+      "hint": "Choose an offer and the dates it is shown on the market. A product can have only one promotion.",
+      "startsOn": "Start date",
+      "endsOn": "End date",
+      "remove": "Remove the promotion",
+      "types": {
+        "two_for_one": "2 for 1",
+        "three_for_one": "3 for 1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "2 for 1 offer",
+        "three_for_one": "3 for 1 offer",
+        "percent_20": "20% off",
+        "percent_50": "50% off"
+      },
+      "errors": {
+        "typeRequired": "Choose the type of promotion.",
+        "datesRequired": "Enter the start date and the end date.",
+        "datesInvalid": "The end date cannot be before the start date.",
+        "alreadyExists": "This product already has a promotion.",
+        "notFound": "This product has no promotion."
+      }
     }
   },
   "weather": {
@@ -869,6 +942,28 @@
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+  },
+  "field3d": {
+    "title": "3D field view",
+    "illustrative": "Plants identify the recorded species; positions and appearance are illustrative, not live growth data.",
+    "loading": "Loading field view",
+    "loadError": "Could not load field geometry",
+    "noGeometry": "This field has no recorded boundary. Add a boundary to see its real shape.",
+    "fallback": "3D is unavailable on this device. Showing the recorded geometry in 2D.",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "wind": "Wind",
+    "on": "On",
+    "off": "Off",
+    "quality": "Quality",
+    "zones": "Zones",
+    "unknown": "Current crop not recorded",
+    "generic": "generic marker",
+    "plant": "Illustrative plant",
+    "legend": "Green: recorded field or zone · Red: excluded area. Recommendations do not change planted crops.",
+    "openDetail": "Open full-screen field view"
   },
   "recommendations": {
     "screenTitle": "Recommendations",
@@ -1059,5 +1154,8 @@
       "checkoutFailed": "Could not start checkout.",
       "removeFailed": "Error removing the product."
     }
+  },
+  "notifications": {
+    "channel": "Garden alerts"
   }
 }

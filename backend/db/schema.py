@@ -299,6 +299,9 @@ class ConteMercat(Base):
 
     tecnical_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # Optional free text written by the provider. An empty value is stored as NULL.
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
     price_per_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
@@ -339,6 +342,45 @@ class ConteMercat(Base):
         back_populates="product",
         passive_deletes=True,
     )
+    # Loaded with the product, so every product response shows its offer.
+    promotion: Mapped["ProductPromotion | None"] = relationship(
+        back_populates="product",
+        uselist=False,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ProductPromotion(Base):
+    """The only promotion of a product. Removing it keeps the product."""
+
+    __tablename__ = "product_promotions"
+    __table_args__ = (
+        CheckConstraint(
+            "type IN ('two_for_one', 'three_for_one', 'percent_20', 'percent_50')",
+            name="chk_product_promotions_type",
+        ),
+        CheckConstraint("ends_on >= starts_on", name="chk_product_promotions_dates"),
+    )
+
+    # The product is the key: a product cannot have a second promotion.
+    product_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conte_mercat.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+    product: Mapped["ConteMercat"] = relationship(back_populates="promotion")
 
 
 class ProductManager(Base):
@@ -614,6 +656,8 @@ class WeatherCache(Base):
     )
     alert_type: Mapped[str | None] = mapped_column(String(50))
     alert_message: Mapped[str | None] = mapped_column(Text)
+    # Alert types already sent to the phone, so the same alert is not sent twice.
+    alert_notified: Mapped[str | None] = mapped_column(String(50))
 
     field: Mapped["Field"] = relationship(back_populates="weather")
 
@@ -944,5 +988,28 @@ class PlantDiagnosisRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+
+class PushToken(Base):
+    """The Expo push token of one phone where the user is logged in."""
+
+    __tablename__ = "push_tokens"
+    __table_args__ = (Index("idx_push_tokens_user_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    # Day the tasks of today were sent to this phone.
+    tasks_notified_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
         server_default=func.current_timestamp(),
     )

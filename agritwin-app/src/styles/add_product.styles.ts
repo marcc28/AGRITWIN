@@ -164,6 +164,23 @@ export function getProductStyles(
       textAlignVertical: 'top',
     },
 
+    inputError: {
+      borderColor: palette.dangerText,
+    },
+
+    fieldError: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 6,
+    },
+
+    fieldErrorText: {
+      flex: 1,
+      color: palette.dangerText,
+      fontSize: 13,
+    },
+
     quantityHint: {
       color: palette.textMuted,
       fontSize: 12,

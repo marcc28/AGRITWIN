@@ -11,7 +11,12 @@ import RecommendationsScreen from '../../../src/app/recommendations/[fieldId]';
 import { useFieldRecommendations } from '@/hooks/use-field-recommendations';
 import type { Recommendation } from '@/services/api_recommendations';
 
-const mockRouter = { back: jest.fn() };
+const mockRouter = { back: jest.fn(), push: jest.fn() };
+
+jest.mock('@/field-visualization/FieldVisualization', () => {
+  const { Text } = require('react-native');
+  return ({ fieldId }: { fieldId: number }) => <Text>field-3d:{fieldId}</Text>;
+});
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -79,6 +84,7 @@ describe('RecommendationsScreen', () => {
       screen.getByText('recommendations.field Camp de prova'),
     ).toBeTruthy();
     expect(screen.getByText('recommendations.loading')).toBeTruthy();
+    expect(screen.getByText('field-3d:7')).toBeTruthy();
     expect(mockedUseRecommendations).toHaveBeenCalledWith('7', 'ca');
   });
 
@@ -146,5 +152,15 @@ describe('RecommendationsScreen', () => {
     fireEvent.press(screen.getByLabelText('recommendations.back'));
 
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens the full-field detail view for the same field', () => {
+    setState('success');
+    render(<RecommendationsScreen />);
+    fireEvent.press(screen.getByText('field3d.openDetail'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/field-visualization/[fieldId]',
+      params: { fieldId: '7' },
+    });
   });
 });

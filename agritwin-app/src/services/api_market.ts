@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { authenticatedFetch, getAuth } from './auth';
+import { invalidateMarket } from './cacheInvalidation';
 import { Platform } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 
@@ -30,6 +31,7 @@ export type MarketProduct = {
   id: string | number;
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
   price_per_kg: number | null;
   left_units: number;
@@ -37,13 +39,27 @@ export type MarketProduct = {
   created_at?: string;
   image_url?: string | null;
   image_urls?: string[] | null;
+  promotion?: MarketPromotion | null;
+};
+
+export type PromotionType =
+  'two_for_one' | 'three_for_one' | 'percent_20' | 'percent_50';
+
+/** The product's only promotion, as the backend describes it today. */
+export type MarketPromotion = {
+  type: PromotionType;
+  starts_on: string;
+  ends_on: string;
+  is_active: boolean;
+  offer_price: number | string;
 };
 
 type CreateMarketProductData = {
   product: string;
   tecnical_name: string | null;
+  description?: string | null;
   price: number;
-  price_per_kg: number | null;
+  price_per_kg: number;
   left_units: number;
   is_hidden: boolean;
   images?: ImagePicker.ImagePickerAsset[];
@@ -318,13 +334,16 @@ export const createMarketProduct = async (
   formData.append('left_units', String(data.left_units));
   formData.append('is_hidden', String(data.is_hidden));
 
+  // Optional texts: an empty value is not sent and is stored as empty.
   if (data.tecnical_name?.trim()) {
     formData.append('tecnical_name', data.tecnical_name.trim());
   }
 
-  if (data.price_per_kg !== null) {
-    formData.append('price_per_kg', String(data.price_per_kg));
+  if (data.description?.trim()) {
+    formData.append('description', data.description.trim());
   }
+
+  formData.append('price_per_kg', String(data.price_per_kg));
 
   const images = data.images ?? (data.image ? [data.image] : []);
   for (const [index, image] of images.entries()) {
@@ -351,10 +370,13 @@ export const createMarketProduct = async (
     auth.token,
   );
 
-  return readApiResponse<MarketProduct>(
+  const created = await readApiResponse<MarketProduct>(
     response,
     'No s’ha pogut crear el producte',
   );
+  // The new product must appear in the market at once.
+  invalidateMarket();
+  return created;
 };
 
 export type ManagerStatus = {
@@ -398,7 +420,13 @@ async function managerRequest<T>(
     }
 
     if (response.status === 403) {
-      throw new Error('No tens permisos per gestionar productes.');
+      // Keep the backend code (another owner's product, not a provider...)
+      // so the screen can show it in the user's language.
+      throw new Error(
+        typeof data?.detail === 'string'
+          ? data.detail
+          : 'PRODUCT_MANAGER_REQUIRED',
+      );
     }
 
     throw new Error(detail);
@@ -415,9 +443,17 @@ export async function getMyMarketProducts(): Promise<MarketProduct[]> {
   return managerRequest<MarketProduct[]>('/mine');
 }
 
+/** One own product, also when it is withdrawn (the market hides it). */
+export async function getMyMarketProduct(
+  id: string | number,
+): Promise<MarketProduct> {
+  return managerRequest<MarketProduct>(`/mine/${encodeURIComponent(id)}`);
+}
+
 export type UpdateMarketProductData = {
   product?: string;
   tecnical_name?: string | null;
+  description?: string | null;
   price?: number;
   price_per_kg?: number | null;
   left_units?: number;
@@ -440,6 +476,11 @@ export async function updateMarketProduct(
 
   if (changes.tecnical_name !== undefined) {
     formData.append('tecnical_name', changes.tecnical_name ?? '');
+  }
+
+  if (changes.description !== undefined) {
+    // An empty text clears the description.
+    formData.append('description', changes.description ?? '');
   }
 
   if (changes.price !== undefined) {
@@ -471,14 +512,58 @@ export async function updateMarketProduct(
     formData.append('remove_image', 'true');
   }
 
-  return managerRequest<MarketProduct>(`/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: formData,
-  });
+  const updated = await managerRequest<MarketProduct>(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: formData,
+    },
+  );
+  // Price, units, photos or visibility changed: the market must show it.
+  invalidateMarket();
+  return updated;
 }
 
-export async function deleteMarketProduct(id: string | number): Promise<void> {
+/**
+ * Withdraws a product from the market. The backend hides it and keeps the
+ * row, so the provider can still see and publish it again.
+ */
+export async function withdrawMarketProduct(
+  id: string | number,
+): Promise<void> {
   await managerRequest<void>(`/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+  // A withdrawn product must leave the market at once.
+  invalidateMarket();
+}
+
+export type PromotionData = {
+  type: PromotionType;
+  starts_on: string;
+  ends_on: string;
+};
+
+/**
+ * Saves the product's only promotion: creates it, changes the one it has
+ * or, with null, removes it.
+ */
+export async function saveProductPromotion(
+  id: string | number,
+  promotion: PromotionData | null,
+  hasPromotion: boolean,
+): Promise<MarketProduct | null> {
+  if (!promotion && !hasPromotion) return null;
+
+  const path = `/mine/${encodeURIComponent(id)}/promotion`;
+  const product = promotion
+    ? await managerRequest<MarketProduct>(path, {
+        method: hasPromotion ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(promotion),
+      })
+    : await managerRequest<MarketProduct>(path, { method: 'DELETE' });
+  // The market shows the offer, so it must see the change at once.
+  invalidateMarket();
+  return product;
 }
