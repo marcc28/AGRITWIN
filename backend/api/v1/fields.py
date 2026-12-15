@@ -19,7 +19,6 @@ from models.fields import (
     FieldDetailRead,
     FieldDeviceRead,
     FieldRead,
-    FieldSection,
     FieldUpdate,
     ZoneRead,
 )
@@ -40,6 +39,7 @@ def _sql_user_id(session, user_id):
     if dialect == "sqlite" and isinstance(user_id, PythonUUID):
         return user_id.hex
     return user_id
+
 
 router = APIRouter()
 
@@ -426,9 +426,7 @@ async def delete_field_zone(
         real_zones = [item for item in zones if not item.is_virtual]
         has_virtual_zone = any(item.is_virtual for item in zones)
         if len(real_zones) == 1 and not has_virtual_zone:
-            field_result = await session.execute(
-                select(Field.boundary).where(Field.id == field_id)
-            )
+            field_result = await session.execute(select(Field.boundary).where(Field.id == field_id))
             boundary = _read_boundary(field_result.scalar_one_or_none()) or []
             session.add(
                 Zone(

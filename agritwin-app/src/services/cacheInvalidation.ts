@@ -33,8 +33,7 @@ export function invalidateFieldCrops(fieldId?: number) {
   void queryClient.invalidateQueries({
     predicate: ({ queryKey }) => {
       const isFieldQuery =
-        queryKey[0] === 'field' &&
-        (fieldId == null || queryKey[1] === fieldId);
+        queryKey[0] === 'field' && (fieldId == null || queryKey[1] === fieldId);
       const isCropQuery = isFieldQuery && queryKey[2] === 'crops';
       const isFieldRecommendationQuery =
         isFieldQuery && queryKey[2] === 'recommendations';
@@ -44,9 +43,7 @@ export function invalidateFieldCrops(fieldId?: number) {
         queryKey[4] === 'recommendations';
 
       return (
-        isCropQuery ||
-        isFieldRecommendationQuery ||
-        isZoneRecommendationQuery
+        isCropQuery || isFieldRecommendationQuery || isZoneRecommendationQuery
       );
     },
   });

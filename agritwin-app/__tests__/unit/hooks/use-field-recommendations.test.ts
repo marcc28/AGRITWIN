@@ -37,10 +37,12 @@ describe('useFieldRecommendations', () => {
     const { result } = renderHook(() => useFieldRecommendations(null));
 
     await waitFor(() => {
-      expect(result.current).toEqual({
+      expect(result.current).toMatchObject({
         status: 'success',
         data: [],
         retry: expect.any(Function),
+        refresh: expect.any(Function),
+        refreshing: false,
       });
     });
     expect(mockedGetAuth).not.toHaveBeenCalled();

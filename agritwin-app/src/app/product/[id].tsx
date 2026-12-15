@@ -423,7 +423,13 @@ export default function ProductScreen() {
 
             {/* Imatge */}
             <ProductImageCarousel
-              images={product.image_urls ? product.image_urls : []}
+              images={
+                product.image_urls?.length
+                  ? product.image_urls
+                  : product.image_url
+                    ? [product.image_url]
+                    : []
+              }
               productName={product.product}
               style={styles.productImage}
             />

@@ -1,8 +1,4 @@
-
-from decimal import Decimal
-from uuid import UUID
-
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from pydantic import Field as PydanticField
 
 

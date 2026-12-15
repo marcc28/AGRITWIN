@@ -10,12 +10,14 @@ interface FieldCropsSectionProps {
   fieldName?: string;
   responsive?: boolean;
   onDeleteZone?: (zone: FieldZone) => void;
+  errorFallback?: string;
 }
 
 export function FieldCropsSection({
   fieldId,
   fieldName = '',
   onDeleteZone,
+  errorFallback,
 }: FieldCropsSectionProps) {
   const { t } = useTranslation();
   const enabled = Number.isFinite(fieldId);
@@ -37,12 +39,15 @@ export function FieldCropsSection({
           error:
             cropsResult.error instanceof Error
               ? cropsResult.error.message
-              : t('fieldCrops.loadError'),
+              : (errorFallback ?? t('fieldCrops.loadError')),
         }
       : { status: 'loading' as const, data: [] };
 
   const zonesState = zonesResult.data
-    ? { status: 'success' as const, data: zonesResult.data }
+    ? {
+        status: 'success' as const,
+        data: zonesResult.data.filter((zone) => !zone.is_virtual),
+      }
     : zonesResult.isError
       ? {
           status: 'error' as const,
@@ -50,7 +55,7 @@ export function FieldCropsSection({
           error:
             zonesResult.error instanceof Error
               ? zonesResult.error.message
-              : t('fieldCrops.loadError'),
+              : (errorFallback ?? t('fieldCrops.loadError')),
         }
       : { status: 'loading' as const, data: [] };
 

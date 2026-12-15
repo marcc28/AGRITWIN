@@ -63,7 +63,7 @@ type Product = {
   price_per_kg: number | null;
   left_units: number;
   is_hidden?: boolean;
-  image_urls: string[];
+  image_urls?: string[] | null;
 };
 
 const PAGE_SIZE = MARKET_PAGE_SIZE;

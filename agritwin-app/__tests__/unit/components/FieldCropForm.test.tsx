@@ -32,7 +32,6 @@ function Harness({ show = true }: { show?: boolean }) {
   const [selectedId, setSelectedId] = useState('');
   const [selectedName, setSelectedName] = useState('');
   const [visible, setVisible] = useState(show);
-  const [selectorOpen, setSelectorOpen] = useState(false);
   const [plantedAt, setPlantedAt] = useState('');
   const [harvestAt, setHarvestAt] = useState('');
   const [notes, setNotes] = useState('');
@@ -46,8 +45,6 @@ function Harness({ show = true }: { show?: boolean }) {
       addingCrop={false}
       showCropForm={visible}
       setShowCropForm={setVisible}
-      cropSelectorOpen={selectorOpen}
-      setCropSelectorOpen={setSelectorOpen}
       selectedCropId={selectedId}
       setSelectedCropId={setSelectedId}
       selectedCropName={selectedName}
@@ -72,12 +69,15 @@ function Harness({ show = true }: { show?: boolean }) {
 }
 
 describe('FieldCropForm', () => {
-  it('offers FAO crops for a free zone and selects from the modal', () => {
+  it('searches FAO crops for a free zone and selects a result', () => {
     render(<Harness />);
     expect(screen.getByText('North')).toBeTruthy();
-    fireEvent.press(screen.getByText('settings.manageCrops.selectCrop'));
+    fireEvent.changeText(
+      screen.getByLabelText('settings.manageCrops.searchFao'),
+      'Tom',
+    );
     fireEvent.press(screen.getByText('Tomàquet'));
-    expect(screen.getByText('Tomàquet')).toBeTruthy();
+    expect(screen.getByText(/Tomàquet/)).toBeTruthy();
     expect(
       screen.getByText('settings.manageCrops.saveCrop').parent,
     ).toBeTruthy();

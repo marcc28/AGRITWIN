@@ -143,11 +143,12 @@ export function FieldCropsCard({
       : resolvedZonesState.status === 'error'
         ? resolvedZonesState.error
         : undefined;
+  const hasError =
+    state.status === 'error' || resolvedZonesState.status === 'error';
 
   function toggleZone(zoneId: number) {
     setExpandedZones((current) => {
-      const next =
-        current ?? new Set(zones.length > 0 ? [zones[0].id] : []);
+      const next = current ?? new Set(zones.length > 0 ? [zones[0].id] : []);
       const updated = new Set(next);
       if (updated.has(zoneId)) updated.delete(zoneId);
       else updated.add(zoneId);
@@ -240,9 +241,11 @@ export function FieldCropsCard({
 
       {loading ? <ActivityIndicator size="small" color="#3D8B55" /> : null}
 
-      {error ? (
+      {hasError ? (
         <View>
-          <Text style={styles.errorText}>{t('fieldCrops.loadError')}</Text>
+          <Text style={styles.errorText}>
+            {error || t('fieldCrops.loadError')}
+          </Text>
           <Pressable onPress={onRetry} style={styles.retryButton}>
             <Text style={styles.retryText}>{t('fieldCrops.retry')}</Text>
           </Pressable>
@@ -337,12 +340,15 @@ export function FieldCropsCard({
                       style={styles.zoneDeleteButton}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel={t(
-                        'settings.fieldExtras.deleteZone',
-                        { name: zone.name },
-                      )}
+                      accessibilityLabel={t('settings.fieldExtras.deleteZone', {
+                        name: zone.name,
+                      })}
                     >
-                      <Ionicons name="trash-outline" size={19} color="#B02A37" />
+                      <Ionicons
+                        name="trash-outline"
+                        size={19}
+                        color="#B02A37"
+                      />
                     </Pressable>
                   ) : null}
                 </View>

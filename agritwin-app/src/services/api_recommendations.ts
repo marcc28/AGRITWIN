@@ -48,16 +48,13 @@ export async function getFieldRecommendations(
     zoneId == null
       ? `${API_URL}/api/v1/fields/${encodeURIComponent(fieldId)}/recommendations`
       : `${API_URL}/api/v1/field/${encodeURIComponent(fieldId)}/zona/${encodeURIComponent(zoneId)}`;
-  const response = await authenticatedFetch(
-    `${endpoint}${queryString}`,
-    {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+  const response = await authenticatedFetch(`${endpoint}${queryString}`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
     },
-  );
+  });
 
   const data = await response.json();
 
@@ -75,9 +72,10 @@ export async function getFieldRecommendations(
 
   // Ens assegurem que només es mostrin les recomanacions
   // corresponents al camp seleccionat.
-  return (data as Recommendation[]).filter((recommendation) =>
-    String(recommendation.field_id) === String(fieldId) &&
-    (zoneId == null || String(recommendation.zone_id) === String(zoneId)),
+  return (data as Recommendation[]).filter(
+    (recommendation) =>
+      String(recommendation.field_id) === String(fieldId) &&
+      (zoneId == null || String(recommendation.zone_id) === String(zoneId)),
   );
 }
 

@@ -43,9 +43,7 @@ async def _translate_fao_query(query: str, language: str) -> str:
         translated = await _get_translation_service().translate(
             {"query": query}, "es", source_language=normalized_language
         )
-        translated_query = (
-            translated.get("query") if isinstance(translated, dict) else None
-        )
+        translated_query = translated.get("query") if isinstance(translated, dict) else None
         return (
             translated_query.strip()
             if isinstance(translated_query, str) and translated_query.strip()
@@ -72,6 +70,7 @@ async def get_crops(
         limit=limit,
         name=name,
     )
+
 
 @router.get("/count")
 async def count_crops(
@@ -125,6 +124,7 @@ async def suggest_crops(
         ]
     except ValueError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
+
 
 @router.get("/{crop_id}", response_model=CropRead)
 async def get_crop_by_id(

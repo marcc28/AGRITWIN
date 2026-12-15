@@ -130,6 +130,7 @@ class SupabaseService:
 
     def get_anunce_image_url(self, path: str) -> str:
         return self.supabase.storage.from_("anunces").get_public_url(path)
+
     def get_product_image_path_from_url(
         self,
         image_url: str,
@@ -139,19 +140,14 @@ class SupabaseService:
         parsed_base = urlsplit(SUPABASE_URL)
 
         # Comprovar que la URL pertany al nostre projecte Supabase
-        if (
-            parsed_url.scheme != parsed_base.scheme
-            or parsed_url.netloc != parsed_base.netloc
-        ):
+        if parsed_url.scheme != parsed_base.scheme or parsed_url.netloc != parsed_base.netloc:
             raise HTTPException(
                 status_code=400,
                 detail="La URL no pertany al nostre Supabase",
             )
 
         base_path = parsed_base.path.rstrip("/")
-        expected_prefix = (
-            f"{base_path}/storage/v1/object/public/conte-mercat/"
-        )
+        expected_prefix = f"{base_path}/storage/v1/object/public/conte-mercat/"
 
         decoded_path = unquote(parsed_url.path)
 
@@ -161,7 +157,7 @@ class SupabaseService:
                 detail="La URL no correspon al bucket de productes",
             )
 
-        relative_path = decoded_path[len(expected_prefix):]
+        relative_path = decoded_path[len(expected_prefix) :]
         parts = relative_path.split("/")
 
         # El path ha de ser: ID_PRODUCTE/nom_fitxer

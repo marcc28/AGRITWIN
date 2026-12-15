@@ -220,6 +220,7 @@ export default function FieldDetailScreen() {
                 fieldId={fieldId}
                 fieldName={field.name}
                 responsive
+                errorFallback={t('settings.errors.loadCrops')}
               />
 
               <View style={styles.card}>

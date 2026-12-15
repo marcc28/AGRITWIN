@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import {
   ScrollView,
-  Pressable,
   Text,
   View,
   useWindowDimensions,
@@ -75,7 +74,10 @@ export default function SettingsScreen() {
       : field === null
         ? { status: 'success' as const, data: [] }
         : zonesQuery.data
-          ? { status: 'success' as const, data: zonesQuery.data }
+          ? {
+              status: 'success' as const,
+              data: zonesQuery.data.filter((zone) => !zone.is_virtual),
+            }
           : zonesQuery.isError
             ? {
                 status: 'error' as const,
@@ -111,42 +113,12 @@ export default function SettingsScreen() {
           <Text style={styles.date}>{t('settings.eyebrow')}</Text>
           <Text style={styles.title}>{t('settings.title')}</Text>
 
-          {field && (
-            <>
-              <FieldVisualization
-                fieldId={Number(field.id)}
-                height={Math.min(460, Math.max(300, width * 0.42))}
-              />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: '/recommendations/[fieldId]',
-                    params: {
-                      fieldId: String(field.id),
-                      fieldName: field.name,
-                    },
-                  })
-                }
-                style={{
-                  backgroundColor: '#547654',
-                  borderRadius: 9,
-                  padding: 14,
-                  marginBottom: 20,
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#fff',
-                    fontWeight: '700',
-                    textAlign: 'center',
-                  }}
-                >
-                  {t('recommendations.view')}
-                </Text>
-              </Pressable>
-            </>
-          )}
+          {field ? (
+            <FieldVisualization
+              fieldId={Number(field.id)}
+              height={Math.min(460, Math.max(300, width * 0.42))}
+            />
+          ) : null}
 
           <FieldCropsCard
             state={crops}

@@ -689,8 +689,8 @@ export function getProductStyles(
       color: '#FFFFFF',
       fontWeight: '700',
     },
-    productImageContainer:{
-      alignItems:"center",
-    }
+    productImageContainer: {
+      alignItems: 'center',
+    },
   });
 }

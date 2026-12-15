@@ -50,6 +50,7 @@ def recommendation_row(**overrides):
     values = {
         "id": uuid4(),
         "field_id": 7,
+        "zone_id": None,
         "category": "crops",
         "title": "Plantar tomàquet",
         "description": "Preparar el sòl",
@@ -127,6 +128,7 @@ async def test_translate_recommendations_preserves_metadata_and_translates_text(
         {
             "id": record.id,
             "field_id": record.field_id,
+            "zone_id": record.zone_id,
             "category": record.category,
             "title": "Plant tomatoes",
             "description": "Prepare the soil",

@@ -452,9 +452,7 @@ class FieldRecommendationService:
             )
             field_context["sections"] = [field_context["selected_zone"]]
             field_context["planting_history"] = [
-                item
-                for item in planting_history
-                if item.get("section") == selected_zone.name
+                item for item in planting_history if item.get("section") == selected_zone.name
             ]
         else:
             field_context["sections"] = sections

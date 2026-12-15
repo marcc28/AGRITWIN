@@ -41,8 +41,8 @@ async def test_list_count_and_search_crops(service, crop):
     service.count_crops.return_value = 1
     service.search_crops.return_value = [crop]
 
-    assert await get_crops(3, 5, service) == [crop]
-    service.list_crops.assert_awaited_once_with(3, 5)
+    assert await get_crops(offset=3, limit=5, name=None, service=service) == [crop]
+    service.list_crops.assert_awaited_once_with(offset=3, limit=5, name=None)
     assert await count_crops(service) == {"total": 1}
     service.count_crops.assert_awaited_once()
     assert await search_crops("ord", service) == [crop]

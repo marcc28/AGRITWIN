@@ -545,6 +545,7 @@ def update_args(user, service, provider_service, **overrides):
         "left_units": None,
         "is_hidden": None,
         "images": [],
+        "remove_images": False,
         "keep_image_urls": None,
         "image": None,
         "remove_image": False,
@@ -738,10 +739,12 @@ async def test_update_product_removes_the_new_photos_when_the_save_fails(
     storage = RecordingStorage()
     monkeypatch.setattr(content_market, "SupabaseService", lambda: storage)
 
-    with pytest.raises(RuntimeError, match="database unavailable"):
+    with pytest.raises(HTTPException) as error:
         await content_market.update_conte_mercat(
             **update_args(user, service, provider_service, images=[png_upload()])
         )
+    assert error.value.status_code == 500
+    assert error.value.detail == "Error en actualitzar el producte"
 
     # Only the new photo is removed; the current one stays with the product.
     assert len(storage.uploaded) == 1

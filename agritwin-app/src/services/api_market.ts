@@ -136,8 +136,7 @@ async function appendImageToFormData(
   fieldName: string,
   image: ImagePickerAsset,
 ): Promise<void> {
-  const imageName =
-    image.fileName || `product-${Date.now()}.jpg`;
+  const imageName = image.fileName || `product-${Date.now()}.jpg`;
 
   const imageType = image.mimeType || 'image/jpeg';
 
@@ -152,14 +151,11 @@ async function appendImageToFormData(
 
     formData.append(fieldName, imageBlob, imageName);
   } else {
-    formData.append(
-      fieldName,
-      {
-        uri: image.uri,
-        name: imageName,
-        type: imageType,
-      } as any,
-    );
+    formData.append(fieldName, {
+      uri: image.uri,
+      name: imageName,
+      type: imageType,
+    } as any);
   }
 }
 
@@ -370,9 +366,7 @@ export const createMarketProduct = async (
   const auth = await getAuth();
 
   if (!auth?.token) {
-    throw new Error(
-      'No hi ha cap sessió activa. Torna a iniciar sessió.',
-    );
+    throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
   }
 
   const response = await authenticatedFetch(
@@ -505,10 +499,7 @@ export async function updateMarketProduct(
     formData.append('price', String(changes.price));
   }
 
-  if (
-    changes.price_per_kg !== undefined &&
-    changes.price_per_kg !== null
-  ) {
+  if (changes.price_per_kg !== undefined && changes.price_per_kg !== null) {
     formData.append('price_per_kg', String(changes.price_per_kg));
   }
 
@@ -518,6 +509,10 @@ export async function updateMarketProduct(
 
   if (changes.is_hidden !== undefined) {
     formData.append('is_hidden', String(changes.is_hidden));
+  }
+
+  if (changes.remove_image) {
+    formData.append('remove_image', 'true');
   }
 
   const images = changes.images ?? (changes.image ? [changes.image] : []);

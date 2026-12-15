@@ -38,6 +38,7 @@ async def get_field_crops(
         name=name,
     )
 
+
 @router.get("/count")
 async def count_field_crops(
     field_id: int | None = None,

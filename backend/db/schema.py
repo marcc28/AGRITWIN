@@ -528,7 +528,6 @@ class Field(Base):
         }
 
 
-
 class Device(Base):
     """An Arduino/ESP32 device installed in a field."""
 
@@ -697,6 +696,7 @@ class Zone(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
 
 class FieldCrop(Base):
     """One current crop and its history for one zone (legacy Python name)."""

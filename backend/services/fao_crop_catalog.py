@@ -122,23 +122,17 @@ class FaoCropCatalog:
         matches = [
             crop
             for crop in crops
-            if any(
-                needle in normalize_query(name)
-                for name in (*crop.aliases, crop.name or "")
-            )
+            if any(needle in normalize_query(name) for name in (*crop.aliases, crop.name or ""))
         ]
 
         matches.sort(
             key=lambda crop: (
-                not any(
-                    normalize_query(name).startswith(needle)
-                    for name in crop.aliases
-                ),
+                not any(normalize_query(name).startswith(needle) for name in crop.aliases),
                 normalize_query(crop.name),
             )
         )
 
-        return matches[offset:offset + limit]
+        return matches[offset : offset + limit]
 
     async def get(self, fao_id: str) -> FaoCrop | None:
         return next((crop for crop in await self.all() if crop.fao_id == fao_id), None)

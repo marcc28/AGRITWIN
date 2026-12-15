@@ -124,7 +124,11 @@ export default function ManageFieldCropsScreen() {
         setZones(fieldZones);
         if (recommendationZoneId) {
           const parsedZoneId = Number(recommendationZoneId);
-          if (fieldZones.some((zone) => zone.id === parsedZoneId)) {
+          if (
+            fieldZones.some(
+              (zone) => zone.id === parsedZoneId && !zone.is_virtual,
+            )
+          ) {
             setSelectedZoneId(parsedZoneId);
           }
         }
@@ -159,12 +163,7 @@ export default function ManageFieldCropsScreen() {
       setCropOffset(0);
       setHasMoreCrops(true);
 
-      const crops = await getCrops(
-        0,
-        CROP_PAGE_SIZE,
-        auth.token,
-        name,
-      );
+      const crops = await getCrops(0, CROP_PAGE_SIZE, auth.token, name);
       setAvailableCrops(crops);
       setCropOffset(crops.length);
       setHasMoreCrops(crops.length === CROP_PAGE_SIZE);
@@ -258,7 +257,8 @@ export default function ManageFieldCropsScreen() {
   }, [loading, recommendedCropName, searchFao]);
 
   useEffect(() => {
-    if (!showCropForm || (editingCropId === null && !recommendedCropName)) return;
+    if (!showCropForm || (editingCropId === null && !recommendedCropName))
+      return;
     requestAnimationFrame(() => {
       scrollRef.current?.scrollTo({
         y: Math.max(0, cropEditorY.current - 16),
@@ -362,13 +362,14 @@ export default function ManageFieldCropsScreen() {
       const occupiedZoneIds = new Set(
         existingCrops.map((item) => String(item.zone_id)),
       );
-      const firstAvailableZone = zones.find(
-        (zone) =>
-          !zone.is_virtual && !occupiedZoneIds.has(String(zone.id)),
-      ) ?? zones.find((zone) => !occupiedZoneIds.has(String(zone.id)));
-      const assignedZoneId =
-        selectedZoneId ??
-        firstAvailableZone?.id;
+      const firstAvailableZone =
+        zones.find(
+          (zone) => !zone.is_virtual && !occupiedZoneIds.has(String(zone.id)),
+        );
+      const selectedZone = zones.find(
+        (zone) => zone.id === selectedZoneId && !zone.is_virtual,
+      );
+      const assignedZoneId = selectedZone?.id ?? firstAvailableZone?.id;
 
       if (zones.length > 0 && assignedZoneId === undefined) {
         setErrorMessage(t('settings.manageCrops.noFreeZone'));
@@ -518,6 +519,9 @@ export default function ManageFieldCropsScreen() {
                   const crop = availableCrops.find(
                     (item) => String(item.id) === String(fieldCrop.crop_id),
                   );
+                  const assignedZone = zones.find(
+                    (zone) => String(zone.id) === String(fieldCrop.zone_id),
+                  );
                   return (
                     <View key={String(fieldCrop.id)} style={styles.cropRow}>
                       <View style={styles.cropRowDetails}>
@@ -526,7 +530,7 @@ export default function ManageFieldCropsScreen() {
                             crop?.name ??
                             t('fieldCrops.crop', { id: fieldCrop.crop_id })}
                         </Text>
-                        {fieldCrop.zone_name ? (
+                        {fieldCrop.zone_name && !assignedZone?.is_virtual ? (
                           <Text style={styles.cropZoneName}>
                             {t('settings.manageCrops.zone')}:{' '}
                             {fieldCrop.zone_name}
@@ -542,8 +546,7 @@ export default function ManageFieldCropsScreen() {
                             'settings.manageCrops.editCrop',
                             {
                               crop:
-                                crop?.name ??
-                                t('settings.fieldDetail.crops'),
+                                crop?.name ?? t('settings.fieldDetail.crops'),
                             },
                           )}
                           hitSlop={8}
@@ -561,7 +564,8 @@ export default function ManageFieldCropsScreen() {
                           accessibilityLabel={t(
                             'settings.manageCrops.removeCrop',
                             {
-                              crop: crop?.name ?? t('settings.fieldDetail.crops'),
+                              crop:
+                                crop?.name ?? t('settings.fieldDetail.crops'),
                             },
                           )}
                           hitSlop={8}

@@ -85,15 +85,7 @@ describe('CropsScreen', () => {
 
     expect(mockedUseInfiniteCrops).toHaveBeenCalledWith(7);
     expect(screen.getByText('field-3d:7')).toBeTruthy();
-  });
-
-  it('opens recommendations even when the field has no crop assignment', () => {
-    render(<CropsScreen />);
-    fireEvent.press(screen.getByText('recommendations.view'));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recommendations/[fieldId]',
-      params: { fieldId: '7', fieldName: 'Hort' },
-    });
+    expect(screen.queryByText('recommendations.view')).toBeNull();
   });
 
   it('routes to add and detail screens for the selected field', () => {

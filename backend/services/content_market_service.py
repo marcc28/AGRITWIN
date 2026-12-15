@@ -93,7 +93,7 @@ class ConteMercatService:
             left_units=left_units,
             is_hidden=is_hidden,
             image_urls=image_urls or [],
-            created_by=created_by
+            created_by=created_by,
         )
         if id is not None:
             # The photos are uploaded first under this id, so the row is
@@ -117,11 +117,19 @@ class ConteMercatService:
                 detail="Conte mercat not found",
             )
 
-        conte_mercat.image_urls = [image_urls]
+        conte_mercat.image_urls = list(image_urls)
 
         await self._db.commit()
         await self._db.refresh(conte_mercat)
         return conte_mercat
+
+    async def update_image_url(
+        self,
+        conte_mercat_id: UUID,
+        image_url: str,
+    ):
+        """Keep the former single-image service call working for integrations."""
+        return await self.update_image_urls(conte_mercat_id, [image_url])
 
     async def delete_conte_mercat(
         self,

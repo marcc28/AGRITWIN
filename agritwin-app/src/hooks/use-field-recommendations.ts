@@ -60,11 +60,7 @@ export function useFieldRecommendations(
         zoneId ?? undefined,
       );
       queryClient.setQueryData(
-        recommendationsQuery(
-          fieldId,
-          language,
-          zoneId ?? undefined,
-        ).queryKey,
+        recommendationsQuery(fieldId, language, zoneId ?? undefined).queryKey,
         recommendations,
       );
     } finally {

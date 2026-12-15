@@ -155,15 +155,12 @@ export default function RecommendationsScreen() {
     zoneName?: string;
   }>();
 
-  const recommendationArgs: [string | null, string] | [
-    string | null,
-    string,
-    string,
-  ] = zoneId
-    ? [fieldId ?? null, i18n.resolvedLanguage || i18n.language, zoneId]
-    : [fieldId ?? null, i18n.resolvedLanguage || i18n.language];
   const { status, data, retry, refresh, refreshing } =
-    useFieldRecommendations(...recommendationArgs);
+    useFieldRecommendations(
+      fieldId ?? null,
+      i18n.resolvedLanguage || i18n.language,
+      zoneId,
+    );
 
   async function handleRefresh() {
     try {
@@ -249,7 +246,11 @@ export default function RecommendationsScreen() {
                   {refreshing ? (
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
-                    <Ionicons name="refresh-outline" size={17} color="#FFFFFF" />
+                    <Ionicons
+                      name="refresh-outline"
+                      size={17}
+                      color="#FFFFFF"
+                    />
                   )}
                   <Text style={styles.refreshButtonText}>
                     {t(

@@ -275,7 +275,6 @@ async def get_conte_mercat_by_id(
     return translated[0]
 
 
-
 @router.post(
     "",
     response_model=ConteMercatRead,
@@ -290,19 +289,14 @@ async def create_conte_mercat(
     description: Annotated[str | None, Form(max_length=DESCRIPTION_MAX_LENGTH)] = None,
     is_hidden: Annotated[bool, Form()] = False,
     images: Annotated[list[UploadFile] | None, File()] = None,
+    image: Annotated[UploadFile | None, File()] = None,
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
 ):
-    # 1. Comprovar permisos
-    if not await service.is_product_manager(user.id):
-        raise HTTPException(
-            status_code=403,
-            detail="Només els product managers poden crear productes",
-        )
-    # 2. Validar producte
     # 1. Only a provider or a client-provider can create a product
     await _require_product_manager(provider_service, user)
+    images = [*(images or []), *([image] if image is not None else [])]
 
     # 2. Required name
     product = product.strip()
@@ -310,6 +304,12 @@ async def create_conte_mercat(
         raise HTTPException(
             status_code=422,
             detail="El nom del producte és obligatori",
+        )
+
+    if not images:
+        raise HTTPException(
+            status_code=422,
+            detail=PRODUCT_PHOTO_REQUIRED,
         )
 
     # 3. Validar nom tècnic
@@ -335,7 +335,7 @@ async def create_conte_mercat(
         if image.content_type not in allowed_types:
             raise HTTPException(
                 status_code=415,
-                detail=f"Format no permès: {image.filename}",
+                detail=f"Format no permès: {getattr(image, 'filename', 'imatge')}",
             )
 
         content = await image.read()
@@ -343,66 +343,50 @@ async def create_conte_mercat(
         if not content:
             raise HTTPException(
                 status_code=400,
-                detail=f"La imatge {image.filename} està buida",
+                detail=f"La imatge {getattr(image, 'filename', 'imatge')} està buida",
             )
 
         if len(content) > max_size:
             raise HTTPException(
                 status_code=413,
-                detail=f"La imatge {image.filename} supera els 5 MB",
+                detail=f"La imatge {getattr(image, 'filename', 'imatge')} supera els 5 MB",
             )
 
         await image.seek(0)
 
-    # 5. Crear producte
-    conte_mercat = await service.create_conte_mercat(
-        product=product,
-        tecnical_name=tecnical_name,
-        price=price,
-        price_per_kg=price_per_kg,
-        left_units=left_units,
-        is_hidden=is_hidden,
-        created_by=user.id,
-    )
+    # Upload first so a failed photo never leaves an incomplete product row.
+    product_id = uuid4()
+    storage = SupabaseService()
+    uploaded_paths: list[str] = []
+    try:
+        image_urls = []
+        for image_file in images:
+            path = await storage.upload_product_image(file=image_file, product_id=product_id)
+            uploaded_paths.append(path)
+            image_urls.append(storage.get_product_image_url(path))
+    except Exception as exc:
+        await _remove_product_images(storage, uploaded_paths)
+        raise HTTPException(
+            status_code=500,
+            detail="Error en pujar o guardar la imatge del producte",
+        ) from exc
 
-    # 6. Pujar totes les imatges a Supabase
-    uploaded_paths = []
-
-    if images:
-        storage = SupabaseService()
-
-        try:
-            image_urls = []
-
-            for image in images:
-                path = await storage.upload_product_image(
-                    file=image,
-                    product_id=conte_mercat.id,
-                )
-
-                uploaded_paths.append(path)
-
-                image_url = storage.get_product_image_url(path)
-                image_urls.append(image_url)
-
-            conte_mercat.image_urls = image_urls
-
-            await service._db.commit()
-            await service._db.refresh(conte_mercat)
-
-        except Exception as exc:
-            await service._db.rollback()
-            # Netejar les imatges pujades si falla el procés
-            try:
-                for path in uploaded_paths:
-                    await storage.delete_product_image(path)
-            except Exception:
-                pass
-            raise HTTPException(
-                status_code=500,
-                detail="Error en pujar o guardar les imatges del producte",
-            ) from exc
-    return conte_mercat
+    try:
+        return await service.create_conte_mercat(
+            id=product_id,
+            product=product,
+            tecnical_name=tecnical_name,
+            description=_optional_text(description),
+            price=price,
+            price_per_kg=price_per_kg,
+            left_units=left_units,
+            is_hidden=is_hidden,
+            image_urls=image_urls,
+            created_by=user.id,
+        )
+    except Exception:
+        await _remove_product_images(storage, uploaded_paths)
+        raise
 
 
 @router.patch(
@@ -420,6 +404,9 @@ async def update_conte_mercat(
     is_hidden: bool | None = Form(None),
     images: Annotated[list[UploadFile] | None, File()] = None,
     remove_images: bool = Form(False),
+    image: Annotated[UploadFile | None, File()] = None,
+    keep_image_urls: str | None = Form(None),
+    remove_image: bool = Form(False),
     user=Depends(get_current_user),
     service: ConteMercatService = Depends(get_conte_mercat_service),
     provider_service: ProviderService = Depends(get_provider),
@@ -427,6 +414,19 @@ async def update_conte_mercat(
     # 1. Only the owner (a provider or a client-provider) can edit it
     await _require_product_manager(provider_service, user)
     owned_product = await _get_owned_product(service, conte_mercat_id, user)
+    images = [*(images or []), *([image] if image is not None else [])]
+    remove_images = remove_images or remove_image
+
+    kept_image_urls = None
+    if keep_image_urls is not None:
+        try:
+            kept_image_urls = json.loads(keep_image_urls)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=422, detail="Invalid image list") from exc
+        if not isinstance(kept_image_urls, list) or any(
+            not isinstance(url, str) for url in kept_image_urls
+        ):
+            raise HTTPException(status_code=422, detail="Invalid image list")
 
     # 2. Construir els canvis dels camps normals
     changes = {}
@@ -497,6 +497,15 @@ async def update_conte_mercat(
     # Si remove_images és True, buidem la llista.
     if remove_images:
         changes["image_urls"] = []
+    elif kept_image_urls is not None:
+        current_urls = list(owned_product.image_urls or [])
+        if any(url not in current_urls for url in kept_image_urls):
+            raise HTTPException(status_code=422, detail="Invalid image list")
+        changes["image_urls"] = kept_image_urls
+
+    resulting_urls = changes.get("image_urls", list(owned_product.image_urls or []))
+    if not resulting_urls and not images:
+        raise HTTPException(status_code=422, detail=PRODUCT_PHOTO_REQUIRED)
 
     # 4. Validar les imatges noves
     if images:
@@ -504,7 +513,7 @@ async def update_conte_mercat(
             if image.content_type not in allowed_types:
                 raise HTTPException(
                     status_code=415,
-                    detail=f"Format no permès: {image.filename}",
+                    detail=f"Format no permès: {getattr(image, 'filename', 'imatge')}",
                 )
 
             content = await image.read()
@@ -512,13 +521,13 @@ async def update_conte_mercat(
             if not content:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"La imatge {image.filename} està buida",
+                    detail=f"La imatge {getattr(image, 'filename', 'imatge')} està buida",
                 )
 
             if len(content) > max_size:
                 raise HTTPException(
                     status_code=413,
-                    detail=f"La imatge {image.filename} supera els 5 MB",
+                    detail=f"La imatge {getattr(image, 'filename', 'imatge')} supera els 5 MB",
                 )
 
             await image.seek(0)
@@ -551,7 +560,11 @@ async def update_conte_mercat(
                 )
 
             # Conservar les imatges actuals
-            current_image_urls = list(current_product.image_urls or [])
+            current_image_urls = (
+                kept_image_urls
+                if kept_image_urls is not None
+                else list(current_product.image_urls or [])
+            )
 
             new_image_urls = []
 
@@ -583,7 +596,7 @@ async def update_conte_mercat(
                 status_code=500,
                 detail="Error en afegir les noves imatges",
             ) from exc
-    
+
     # 7. Actualitzar el producte a la base de dades
     try:
         conte_mercat = await service.update_conte_mercat(
@@ -623,7 +636,7 @@ async def update_conte_mercat(
             status_code=500,
             detail="Error en actualitzar el producte",
         ) from exc
-    
+
 
 @router.delete("/{conte_mercat_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def withdraw_conte_mercat(
@@ -642,6 +655,7 @@ async def withdraw_conte_mercat(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=PRODUCT_NOT_FOUND,
         )
+
 
 @router.delete(
     "/{conte_mercat_id}/images",
@@ -699,10 +713,7 @@ async def delete_conte_mercat_image(
         ) from exc
 
     # 6. Eliminar la URL de la base de dades
-    updated_image_urls = [
-        url for url in current_image_urls
-        if url != image_url
-    ]
+    updated_image_urls = [url for url in current_image_urls if url != image_url]
 
     updated_product = await service.update_conte_mercat(
         conte_mercat_id=conte_mercat_id,

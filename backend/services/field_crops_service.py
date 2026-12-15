@@ -65,12 +65,7 @@ class FieldCropService:
             query = query.where(FieldCrop.status == status)
         if name is not None:
             query = query.where(Crop.name.ilike(f"%{name.strip()}%"))
-        query = (
-            query
-            .order_by(FieldCrop.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+        query = query.order_by(FieldCrop.created_at.desc()).offset(offset).limit(limit)
         result = await self._db.execute(query)
         return list(result.scalars().all())
 

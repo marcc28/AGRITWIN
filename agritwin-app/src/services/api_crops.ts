@@ -92,7 +92,6 @@ function getHeaders(token: string, contentType = false) {
 // GET CROPS (PAGINATION)
 // --------------------------------------------------
 
-
 export async function getCrops(
   offset: number,
   limit: number,

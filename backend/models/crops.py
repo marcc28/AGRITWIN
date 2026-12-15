@@ -33,4 +33,3 @@ class FaoCropSuggestion(BaseModel):
     fao_id: str
     name: str
     scientific_name: str | None
-

@@ -208,9 +208,7 @@ export function FieldCropForm({
                     <View style={styles.zoneOptionIcon}>
                       <Ionicons
                         name={
-                          zone.is_virtual
-                            ? 'grid-outline'
-                            : 'location-outline'
+                          zone.is_virtual ? 'grid-outline' : 'location-outline'
                         }
                         size={18}
                         color={
