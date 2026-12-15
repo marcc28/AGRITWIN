@@ -31,6 +31,7 @@ import {
   getBasket,
   subscribeBasketCount,
 } from '@/services/api_basket';
+import { CLIENT_PROVIDER_PRODUCTS_ROUTE } from '@/services/accountType';
 import { getAuth } from '@/services/auth';
 
 import {
@@ -1135,6 +1136,21 @@ export function MarketScreen({ canBuy = true }: MarketScreenProps) {
           )}
         </View>
 
+        {canBuy && productManager && productManagerUsername === username ? (
+          <Pressable
+            testID="header-my-products"
+            accessibilityRole="button"
+            accessibilityLabel={t('tabs.myProducts')}
+            onPress={() => router.push(CLIENT_PROVIDER_PRODUCTS_ROUTE)}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.searchBasketButton,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
+          >
+            <Ionicons name="cube-outline" size={27} color="#000" />
+          </Pressable>
+        ) : null}
         {canBuy ? (
           <Pressable
             testID="header-market-basket"

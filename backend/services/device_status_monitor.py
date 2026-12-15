@@ -11,11 +11,13 @@ status, so the backend decides it from the telemetry it receives:
 
 The MQTT subscriber calls register_message() for every message received and
 a background thread runs check_devices() every CHECK_INTERVAL_SECONDS.
-The database is only written when the status of a device changes.
+The database is only written when the status of a device changes, and
+on_stopped is called when a board changes from True to False.
 """
 
 import threading
 import time
+from collections.abc import Callable
 
 from db.database import get_devices_status, set_device_battery_status
 
@@ -33,11 +35,13 @@ class DeviceStatusMonitor:
         timeout: float = OFFLINE_TIMEOUT_SECONDS,
         check_interval: float = CHECK_INTERVAL_SECONDS,
         clock=time.monotonic,
+        on_stopped: Callable[[str], None] | None = None,
     ):
         self._timeout = timeout
         self._check_interval = check_interval
         # Injectable clock so the tests do not have to wait real seconds
         self._clock = clock
+        self._on_stopped = on_stopped
         self._started_at = clock()
         # device_id -> clock() value of the last message received
         self._last_seen: dict[str, float] = {}
@@ -85,8 +89,19 @@ class DeviceStatusMonitor:
                 changes[device_id] = online
                 label = "ONLINE" if online else "OFFLINE (battery empty or no Internet)"
                 print(f"[DEVICE-STATUS] {device_id} -> {label}")
+                if not online:
+                    self._board_stopped(device_id)
 
         return changes
+
+    def _board_stopped(self, device_id: str) -> None:
+        if self._on_stopped is None:
+            return
+        try:
+            self._on_stopped(device_id)
+        except Exception as e:
+            # A failed notification must not stop the check of the other devices
+            print(f"[DEVICE-STATUS-ERROR] Error notifying {device_id}: {e}")
 
     def run(self) -> None:
         """Checks the devices every check_interval seconds until stop() is called."""

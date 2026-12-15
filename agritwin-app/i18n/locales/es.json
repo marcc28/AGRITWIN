@@ -9,6 +9,10 @@
     "titleSecond": "cada día mejor.",
     "subtitle": "Tareas, tiempo y cultivos adaptados a tu huerto.",
     "workingOn": "Trabajaremos en el campo",
+    "todayTasks": "Tareas de hoy",
+    "todayTasksHint": "Ver las tareas programadas para hoy",
+    "addCrop": "Añadir un cultivo",
+    "addCropHint": "Registra un cultivo en este campo",
     "devices": {
       "title": "Dispositivos",
       "none": "Ninguno",
@@ -939,6 +943,28 @@
     "weekdays": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
     "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
+  "field3d": {
+    "title": "Vista 3D del campo",
+    "illustrative": "Las plantas identifican la especie registrada; su posición y aspecto son ilustrativos, no datos de crecimiento real.",
+    "loading": "Cargando vista del campo",
+    "loadError": "No se pudo cargar la geometría del campo",
+    "noGeometry": "Este campo no tiene límites registrados. Añádelos para ver su forma real.",
+    "fallback": "El 3D no está disponible en este dispositivo. Se muestra la geometría registrada en 2D.",
+    "rotateLeft": "Girar a la izquierda",
+    "rotateRight": "Girar a la derecha",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "wind": "Viento",
+    "on": "Sí",
+    "off": "No",
+    "quality": "Calidad",
+    "zones": "Zonas",
+    "unknown": "Cultivo actual no registrado",
+    "generic": "marcador genérico",
+    "plant": "Planta ilustrativa",
+    "legend": "Verde: campo o zona registrada · Rojo: área excluida. Las recomendaciones no cambian los cultivos plantados.",
+    "openDetail": "Abrir vista ampliada del campo"
+  },
   "recommendations": {
     "screenTitle": "Recomendaciones",
     "title": "Recomendaciones del campo",
@@ -1128,5 +1154,8 @@
       "checkoutFailed": "No se pudo iniciar la compra.",
       "removeFailed": "Error al eliminar el producto."
     }
+  },
+  "notifications": {
+    "channel": "Avisos del huerto"
   }
 }

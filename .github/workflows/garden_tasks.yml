@@ -1,7 +1,8 @@
 name: Garden tasks
 
 # Every day at 08:00 and 20:00 (Spain) the backend asks Gemini to review the
-# tasks of every garden. It can also be started by hand from the Actions tab.
+# tasks of every garden and then sends the phone notifications of the weather
+# alerts and the tasks of today. It can also be started by hand from the Actions tab.
 on:
   workflow_dispatch:
   schedule:
@@ -33,4 +34,15 @@ jobs:
             --request POST \
             --header "x-cron-secret: ${TASKS_CRON_SECRET}" \
             "https://backend-web-ur8z.onrender.com/api/v1/tasks/generate"
+          echo
+
+      - name: Send the phone notifications
+        env:
+          TASKS_CRON_SECRET: ${{ secrets.TASKS_CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 300 --retry 2 --retry-delay 30 --retry-all-errors \
+            --request POST \
+            --header "x-cron-secret: ${TASKS_CRON_SECRET}" \
+            "https://backend-web-ur8z.onrender.com/api/v1/notifications/send"
           echo

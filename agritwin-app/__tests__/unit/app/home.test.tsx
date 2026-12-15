@@ -11,6 +11,7 @@ import { useFieldWeather } from '../../../src/hooks/use-field-weather';
 import { useWeatherAlertsEnabled } from '../../../src/hooks/use-weather-alerts-enabled';
 import type { FieldWeather } from '../../../src/services/api';
 import { markAlertSeen } from '../../../src/services/seenWeatherAlerts';
+import { isoDate } from '../../../src/utils/tasks';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -247,6 +248,28 @@ describe('HomeScreen', () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/weather',
+      params: { id: '2' },
+    });
+  });
+
+  it('opens today tasks from the dashboard', () => {
+    render(<HomeScreen />);
+
+    fireEvent.press(screen.getByTestId('home-today-tasks'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/task-day',
+      params: { date: isoDate(new Date()) },
+    });
+  });
+
+  it('opens add crop from the dashboard', () => {
+    render(<HomeScreen />);
+
+    fireEvent.press(screen.getByTestId('home-add-crop'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/editar_crops',
       params: { id: '2' },
     });
   });
