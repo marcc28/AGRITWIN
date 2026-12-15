@@ -9,6 +9,10 @@
     "titleSecond": "ogni giorno migliore.",
     "subtitle": "Attività, meteo e colture per il tuo orto.",
     "workingOn": "Lavoreremo nel campo",
+    "todayTasks": "Attività di oggi",
+    "todayTasksHint": "Vedi le attività programmate per oggi",
+    "addCrop": "Aggiungi una coltura",
+    "addCropHint": "Registra una coltura in questo campo",
     "devices": {
       "title": "Dispositivi",
       "none": "Nessuno",
@@ -907,6 +911,32 @@
       "missingId": "Nessun prodotto indicato.",
       "loadFailed": "Non è stato possibile caricare il prodotto.",
       "saveFailed": "Non è stato possibile salvare le modifiche."
+    },
+    "promotion": {
+      "title": "Promozione",
+      "hint": "Scegli un'offerta e le date in cui appare nel mercato. Ogni prodotto può avere una sola promozione.",
+      "startsOn": "Data di inizio",
+      "endsOn": "Data di fine",
+      "remove": "Rimuovi la promozione",
+      "types": {
+        "two_for_one": "2x1",
+        "three_for_one": "3x1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "Offerta 2x1",
+        "three_for_one": "Offerta 3x1",
+        "percent_20": "20% di sconto",
+        "percent_50": "50% di sconto"
+      },
+      "errors": {
+        "typeRequired": "Scegli il tipo di promozione.",
+        "datesRequired": "Indica la data di inizio e quella di fine.",
+        "datesInvalid": "La data di fine non può essere precedente a quella di inizio.",
+        "alreadyExists": "Questo prodotto ha già una promozione.",
+        "notFound": "Questo prodotto non ha nessuna promozione."
+      }
     }
   },
   "weather": {
@@ -1163,5 +1193,8 @@
       "checkoutFailed": "Impossibile avviare il pagamento.",
       "removeFailed": "Errore durante la rimozione del prodotto."
     }
+  },
+  "notifications": {
+    "channel": "Avvisi dell'orto"
   }
 }

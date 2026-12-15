@@ -9,6 +9,10 @@
     "titleSecond": "cada dia millor.",
     "subtitle": "Tasques, temps i cultius adaptats al teu hort.",
     "workingOn": "Treballarem al camp",
+    "todayTasks": "Tasques d'avui",
+    "todayTasksHint": "Veure les tasques programades per avui",
+    "addCrop": "Afegir un cultiu",
+    "addCropHint": "Registra un cultiu en aquest camp",
     "devices": {
       "title": "Dispositius",
       "none": "Cap",
@@ -908,6 +912,32 @@
       "missingId": "No s’ha indicat cap producte.",
       "loadFailed": "No s’ha pogut carregar el producte.",
       "saveFailed": "No s’han pogut desar els canvis."
+    },
+    "promotion": {
+      "title": "Promoció",
+      "hint": "Tria una oferta i les dates en què es mostra al mercat. Només pot haver-hi una promoció per producte.",
+      "startsOn": "Data d’inici",
+      "endsOn": "Data de fi",
+      "remove": "Treure la promoció",
+      "types": {
+        "two_for_one": "2x1",
+        "three_for_one": "3x1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "Oferta 2x1",
+        "three_for_one": "Oferta 3x1",
+        "percent_20": "20% de descompte",
+        "percent_50": "50% de descompte"
+      },
+      "errors": {
+        "typeRequired": "Tria el tipus de promoció.",
+        "datesRequired": "Indica la data d’inici i la de fi.",
+        "datesInvalid": "La data de fi no pot ser anterior a la d’inici.",
+        "alreadyExists": "Aquest producte ja té una promoció.",
+        "notFound": "Aquest producte no té cap promoció."
+      }
     }
   },
   "weather": {
@@ -1164,5 +1194,8 @@
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
       "removeFailed": "Error eliminant el producte."
     }
+  },
+  "notifications": {
+    "channel": "Avisos de l'hort"
   }
 }

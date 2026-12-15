@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.content_market import ConteMercatRead
+from models.promotion import PromotionWrite
 from services.content_market_service import ConteMercatService
 from services.provider_service import ProviderService
 from services.supabase_storage_service import SupabaseService
@@ -90,6 +91,8 @@ PRODUCT_PHOTO_REQUIRED = "PRODUCT_PHOTO_REQUIRED"
 PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
 PRODUCT_NOT_OWNED = "PRODUCT_NOT_OWNED"
 PRODUCT_MANAGER_REQUIRED = "PRODUCT_MANAGER_REQUIRED"
+PROMOTION_ALREADY_EXISTS = "PROMOTION_ALREADY_EXISTS"
+PROMOTION_NOT_FOUND = "PROMOTION_NOT_FOUND"
 
 DESCRIPTION_MAX_LENGTH = 2000
 
@@ -316,6 +319,62 @@ async def get_my_conte_mercat_by_id(
     await _require_product_manager(provider_service, user)
 
     return await _get_owned_product(service, conte_mercat_id, user)
+
+
+@router.post(
+    "/mine/{conte_mercat_id}/promotion",
+    response_model=ConteMercatRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_promotion(
+    conte_mercat_id: UUID,
+    promotion: PromotionWrite,
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+    provider_service: ProviderService = Depends(get_provider),
+):
+    # Only the owner (a provider or a client-provider) and only one per product.
+    await _require_product_manager(provider_service, user)
+    product = await _get_owned_product(service, conte_mercat_id, user)
+
+    saved = await service.create_promotion(product, promotion.model_dump())
+    if saved is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=PROMOTION_ALREADY_EXISTS)
+    return saved
+
+
+@router.put("/mine/{conte_mercat_id}/promotion", response_model=ConteMercatRead)
+async def update_promotion(
+    conte_mercat_id: UUID,
+    promotion: PromotionWrite,
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+    provider_service: ProviderService = Depends(get_provider),
+):
+    await _require_product_manager(provider_service, user)
+    product = await _get_owned_product(service, conte_mercat_id, user)
+
+    saved = await service.update_promotion(product, promotion.model_dump())
+    if saved is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PROMOTION_NOT_FOUND)
+    return saved
+
+
+@router.delete("/mine/{conte_mercat_id}/promotion", response_model=ConteMercatRead)
+async def delete_promotion(
+    conte_mercat_id: UUID,
+    user=Depends(get_current_user),
+    service: ConteMercatService = Depends(get_conte_mercat_service),
+    provider_service: ProviderService = Depends(get_provider),
+):
+    # The product stays on sale with its normal price.
+    await _require_product_manager(provider_service, user)
+    product = await _get_owned_product(service, conte_mercat_id, user)
+
+    saved = await service.delete_promotion(product)
+    if saved is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PROMOTION_NOT_FOUND)
+    return saved
 
 
 @router.get(

@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { WeatherAlertBanner } from '@/components/WeatherAlerts';
 import { WeatherCard } from '@/components/WeatherCard';
-import { FieldCropsCard } from '@/components/FieldCropsCard';
 import { FieldDevicesCard } from '@/components/FieldDevicesCard';
 
 import { WeatherAlert } from '@/services/api';
 import { activeAlerts } from '@/constants/weather';
+import { Colors } from '@/constants/theme';
 import { useCurrentField } from '@/hooks/use-current-field';
 import { useFieldWeather } from '@/hooks/use-field-weather';
-import { useFieldCrops } from '@/hooks/use-field-crops';
 import { useFieldDevices } from '@/hooks/use-field-devices';
 import { getSeenAlerts, markAlertSeen } from '@/services/seenWeatherAlerts';
 import { createAddCropHandler } from '@/services/fieldCropNavigation';
 import { useWeatherAlertsEnabled } from '@/hooks/use-weather-alerts-enabled';
+import { isoDate } from '@/utils/tasks';
 
 import { styles } from '@/styles/home.styles';
 import { DASHBOARD_PHONE, getPageFrame } from '@/styles/responsive';
@@ -46,7 +53,6 @@ export default function HomeScreen() {
 
   const devices = useFieldDevices(field ? field.id : null);
 
-  const crops = useFieldCrops(field ? Number(field.id) : null);
   const openAddCrop = createAddCropHandler(field, router.push);
 
   const weather =
@@ -76,6 +82,13 @@ export default function HomeScreen() {
         params: { id: String(field.id) },
       });
     }
+  }
+
+  function openTodayTasks() {
+    router.push({
+      pathname: '/task-day',
+      params: { date: isoDate(new Date()) },
+    });
   }
 
   const queue: { key: string; alert: WeatherAlert; now: boolean }[] = [];
@@ -153,6 +166,64 @@ export default function HomeScreen() {
           ) : null}
 
           <WeatherCard state={weather} onPress={openWeather} onRetry={retry} />
+
+          <View style={styles.dashboardActions}>
+            <Pressable
+              testID="home-today-tasks"
+              accessibilityRole="button"
+              onPress={openTodayTasks}
+              style={styles.dashboardAction}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={22}
+                color={Colors.light.primaryDark}
+              />
+              <View style={styles.dashboardActionCopy}>
+                <Text style={styles.dashboardActionTitle}>
+                  {t('home.todayTasks')}
+                </Text>
+                <Text style={styles.dashboardActionHint}>
+                  {t('home.todayTasksHint')}
+                </Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={Colors.light.textMuted}
+              />
+            </Pressable>
+
+            <Pressable
+              testID="home-add-crop"
+              accessibilityRole="button"
+              onPress={openAddCrop}
+              disabled={!field}
+              style={[
+                styles.dashboardAction,
+                !field && styles.dashboardActionDisabled,
+              ]}
+            >
+              <Ionicons
+                name="leaf-outline"
+                size={22}
+                color={Colors.light.primaryDark}
+              />
+              <View style={styles.dashboardActionCopy}>
+                <Text style={styles.dashboardActionTitle}>
+                  {t('home.addCrop')}
+                </Text>
+                <Text style={styles.dashboardActionHint}>
+                  {t('home.addCropHint')}
+                </Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={Colors.light.textMuted}
+              />
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
 

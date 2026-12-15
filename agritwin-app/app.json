@@ -23,7 +23,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.AgriTwin.app"
+      "package": "com.AgriTwin.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundle": "metro",
@@ -58,6 +59,7 @@
         }
       ],
       "expo-web-browser",
+      "expo-notifications",
       [
         "react-native-ble-plx",
         {

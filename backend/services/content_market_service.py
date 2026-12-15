@@ -2,9 +2,10 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.schema import ConteMercat
+from db.schema import ConteMercat, ProductPromotion
 
 
 class ConteMercatService:
@@ -218,3 +219,36 @@ class ConteMercatService:
         await self._db.commit()
         await self._db.refresh(conte_mercat)
         return conte_mercat
+
+    async def create_promotion(self, product: ConteMercat, data: dict) -> ConteMercat | None:
+        """Save the promotion of a product. Returns None if it already has one."""
+        if product.promotion is not None:
+            return None
+        product.promotion = ProductPromotion(**data)
+        try:
+            await self._db.commit()
+        except IntegrityError:
+            # Another request saved a promotion for this product first.
+            await self._db.rollback()
+            return None
+        await self._db.refresh(product, ["promotion"])
+        return product
+
+    async def update_promotion(self, product: ConteMercat, data: dict) -> ConteMercat | None:
+        """Change the promotion of a product. Returns None if it has none."""
+        if product.promotion is None:
+            return None
+        for field, value in data.items():
+            setattr(product.promotion, field, value)
+        await self._db.commit()
+        await self._db.refresh(product, ["promotion"])
+        return product
+
+    async def delete_promotion(self, product: ConteMercat) -> ConteMercat | None:
+        """Remove the promotion and keep the product. Returns None if it has none."""
+        if product.promotion is None:
+            return None
+        await self._db.delete(product.promotion)
+        await self._db.commit()
+        await self._db.refresh(product, ["promotion"])
+        return product

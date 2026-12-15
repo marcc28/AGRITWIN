@@ -39,6 +39,19 @@ export type MarketProduct = {
   created_at?: string;
   image_url?: string | null;
   image_urls?: string[] | null;
+  promotion?: MarketPromotion | null;
+};
+
+export type PromotionType =
+  'two_for_one' | 'three_for_one' | 'percent_20' | 'percent_50';
+
+/** The product's only promotion, as the backend describes it today. */
+export type MarketPromotion = {
+  type: PromotionType;
+  starts_on: string;
+  ends_on: string;
+  is_active: boolean;
+  offer_price: number | string;
 };
 
 type CreateMarketProductData = {
@@ -553,4 +566,34 @@ export async function withdrawMarketProduct(
   });
   // A withdrawn product must leave the market at once.
   invalidateMarket();
+}
+
+export type PromotionData = {
+  type: PromotionType;
+  starts_on: string;
+  ends_on: string;
+};
+
+/**
+ * Saves the product's only promotion: creates it, changes the one it has
+ * or, with null, removes it.
+ */
+export async function saveProductPromotion(
+  id: string | number,
+  promotion: PromotionData | null,
+  hasPromotion: boolean,
+): Promise<MarketProduct | null> {
+  if (!promotion && !hasPromotion) return null;
+
+  const path = `/mine/${encodeURIComponent(id)}/promotion`;
+  const product = promotion
+    ? await managerRequest<MarketProduct>(path, {
+        method: hasPromotion ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(promotion),
+      })
+    : await managerRequest<MarketProduct>(path, { method: 'DELETE' });
+  // The market shows the offer, so it must see the change at once.
+  invalidateMarket();
+  return product;
 }
