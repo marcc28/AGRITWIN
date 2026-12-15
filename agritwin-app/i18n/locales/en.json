@@ -9,6 +9,10 @@
     "titleSecond": "growing better every day.",
     "subtitle": "Tasks, weather and crops tailored to your garden.",
     "workingOn": "We will work on the field",
+    "todayTasks": "Today's tasks",
+    "todayTasksHint": "See the tasks scheduled for today",
+    "addCrop": "Add a crop",
+    "addCropHint": "Register a crop in this field",
     "devices": {
       "title": "Devices",
       "none": "None",

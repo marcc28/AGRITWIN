@@ -9,6 +9,10 @@
     "titleSecond": "cada dia millor.",
     "subtitle": "Tasques, temps i cultius adaptats al teu hort.",
     "workingOn": "Treballarem al camp",
+    "todayTasks": "Tasques d'avui",
+    "todayTasksHint": "Veure les tasques programades per avui",
+    "addCrop": "Afegir un cultiu",
+    "addCropHint": "Registra un cultiu en aquest camp",
     "devices": {
       "title": "Dispositius",
       "none": "Cap",

@@ -9,6 +9,10 @@
     "titleSecond": "ogni giorno migliore.",
     "subtitle": "Attività, meteo e colture per il tuo orto.",
     "workingOn": "Lavoreremo nel campo",
+    "todayTasks": "Attività di oggi",
+    "todayTasksHint": "Vedi le attività programmate per oggi",
+    "addCrop": "Aggiungi una coltura",
+    "addCropHint": "Registra una coltura in questo campo",
     "devices": {
       "title": "Dispositivi",
       "none": "Nessuno",

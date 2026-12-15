@@ -9,6 +9,10 @@
     "titleSecond": "cada día mejor.",
     "subtitle": "Tareas, tiempo y cultivos adaptados a tu huerto.",
     "workingOn": "Trabajaremos en el campo",
+    "todayTasks": "Tareas de hoy",
+    "todayTasksHint": "Ver las tareas programadas para hoy",
+    "addCrop": "Añadir un cultivo",
+    "addCropHint": "Registra un cultivo en este campo",
     "devices": {
       "title": "Dispositivos",
       "none": "Ninguno",
