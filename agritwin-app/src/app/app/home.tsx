@@ -172,10 +172,7 @@ export default function HomeScreen() {
               testID="home-today-tasks"
               accessibilityRole="button"
               onPress={openTodayTasks}
-              style={({ pressed }) => [
-                styles.dashboardAction,
-                pressed && styles.dashboardActionPressed,
-              ]}
+              style={styles.dashboardAction}
             >
               <Ionicons
                 name="calendar-outline"
@@ -202,10 +199,9 @@ export default function HomeScreen() {
               accessibilityRole="button"
               onPress={openAddCrop}
               disabled={!field}
-              style={({ pressed }) => [
+              style={[
                 styles.dashboardAction,
                 !field && styles.dashboardActionDisabled,
-                pressed && field && styles.dashboardActionPressed,
               ]}
             >
               <Ionicons

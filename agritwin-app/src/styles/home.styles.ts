@@ -71,10 +71,6 @@ export const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  dashboardActionPressed: {
-    opacity: 0.75,
-  },
-
   dashboardActionDisabled: {
     opacity: 0.5,
   },
