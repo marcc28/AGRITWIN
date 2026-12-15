@@ -901,7 +901,7 @@ export default function ProductManagerScreen() {
             <View style={styles.topBarLeft}>
               {!isProvider && (
                 <TouchableOpacity
-                  onPress={() => router.push('/app/market')}
+                  onPress={() => router.dismissTo('/app/market')}
                   style={[
                     styles.backIconButton,
                     { borderColor: palette.border },
