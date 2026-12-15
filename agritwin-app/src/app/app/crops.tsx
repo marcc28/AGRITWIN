@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import {
   ScrollView,
+  Pressable,
   Text,
   View,
   useWindowDimensions,
@@ -12,6 +13,7 @@ import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { FieldCropsCard } from '@/components/FieldCropsCard';
+import FieldVisualization from '@/field-visualization/FieldVisualization';
 import { useCurrentField } from '@/hooks/use-current-field';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import { useInfiniteFieldCrops } from '@/hooks/use-infinite-field-crops';
@@ -108,6 +110,43 @@ export default function SettingsScreen() {
         <View style={styles.container}>
           <Text style={styles.date}>{t('settings.eyebrow')}</Text>
           <Text style={styles.title}>{t('settings.title')}</Text>
+
+          {field && (
+            <>
+              <FieldVisualization
+                fieldId={Number(field.id)}
+                height={Math.min(460, Math.max(300, width * 0.42))}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/recommendations/[fieldId]',
+                    params: {
+                      fieldId: String(field.id),
+                      fieldName: field.name,
+                    },
+                  })
+                }
+                style={{
+                  backgroundColor: '#547654',
+                  borderRadius: 9,
+                  padding: 14,
+                  marginBottom: 20,
+                }}
+              >
+                <Text
+                  style={{
+                    color: '#fff',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                  }}
+                >
+                  {t('recommendations.view')}
+                </Text>
+              </Pressable>
+            </>
+          )}
 
           <FieldCropsCard
             state={crops}

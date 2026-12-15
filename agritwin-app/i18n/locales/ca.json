@@ -934,6 +934,28 @@
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
     "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
+  "field3d": {
+    "title": "Vista 3D del camp",
+    "illustrative": "Les plantes identifiquen l'espècie registrada; la posició i l'aspecte són il·lustratius, no dades de creixement real.",
+    "loading": "Carregant la vista del camp",
+    "loadError": "No s'ha pogut carregar la geometria del camp",
+    "noGeometry": "Aquest camp no té límits registrats. Afegeix-los per veure'n la forma real.",
+    "fallback": "El 3D no està disponible en aquest dispositiu. Es mostra la geometria registrada en 2D.",
+    "rotateLeft": "Girar a l'esquerra",
+    "rotateRight": "Girar a la dreta",
+    "zoomIn": "Apropar",
+    "zoomOut": "Allunyar",
+    "wind": "Vent",
+    "on": "Sí",
+    "off": "No",
+    "quality": "Qualitat",
+    "zones": "Zones",
+    "unknown": "Cultiu actual no registrat",
+    "generic": "marcador genèric",
+    "plant": "Planta il·lustrativa",
+    "legend": "Verd: camp o zona registrada · Vermell: àrea exclosa. Les recomanacions no canvien els cultius plantats.",
+    "openDetail": "Obrir la vista ampliada del camp"
+  },
   "recommendations": {
     "screenTitle": "Recomanacions",
     "title": "Recomanacions del camp",

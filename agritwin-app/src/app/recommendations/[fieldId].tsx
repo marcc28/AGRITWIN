@@ -18,6 +18,7 @@ import { useFieldRecommendations } from '@/hooks/use-field-recommendations';
 import { createRecommendationsStyles } from '@/styles/recommendations.styles';
 
 import type { Recommendation } from '@/services/api_recommendations';
+import FieldVisualization from '@/field-visualization/FieldVisualization';
 
 type RecommendationStyles = ReturnType<typeof createRecommendationsStyles>;
 
@@ -176,6 +177,40 @@ export default function RecommendationsScreen() {
               {zoneName ? ` · ${zoneName}` : ''}
             </Text>
           </View>
+
+          {Boolean(fieldId) && Number.isFinite(Number(fieldId)) && (
+            <>
+              <FieldVisualization
+                fieldId={Number(fieldId)}
+                height={Math.min(420, Math.max(260, width * 0.65))}
+              />
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/field-visualization/[fieldId]',
+                    params: { fieldId },
+                  })
+                }
+                accessibilityRole="button"
+                style={{
+                  backgroundColor: '#547654',
+                  borderRadius: 9,
+                  padding: 14,
+                  marginBottom: 20,
+                }}
+              >
+                <Text
+                  style={{
+                    color: '#fff',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                  }}
+                >
+                  {t('field3d.openDetail')}
+                </Text>
+              </Pressable>
+            </>
+          )}
 
           {status === 'loading' && (
             <View style={styles.centerContainer}>

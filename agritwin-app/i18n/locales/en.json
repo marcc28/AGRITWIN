@@ -933,6 +933,28 @@
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
   },
+  "field3d": {
+    "title": "3D field view",
+    "illustrative": "Plants identify the recorded species; positions and appearance are illustrative, not live growth data.",
+    "loading": "Loading field view",
+    "loadError": "Could not load field geometry",
+    "noGeometry": "This field has no recorded boundary. Add a boundary to see its real shape.",
+    "fallback": "3D is unavailable on this device. Showing the recorded geometry in 2D.",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "wind": "Wind",
+    "on": "On",
+    "off": "Off",
+    "quality": "Quality",
+    "zones": "Zones",
+    "unknown": "Current crop not recorded",
+    "generic": "generic marker",
+    "plant": "Illustrative plant",
+    "legend": "Green: recorded field or zone · Red: excluded area. Recommendations do not change planted crops.",
+    "openDetail": "Open full-screen field view"
+  },
   "recommendations": {
     "screenTitle": "Recommendations",
     "title": "Field recommendations",
