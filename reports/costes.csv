@@ -43,7 +43,7 @@ SPRINT 2,Responsive design,4,flaviaserret04 & ainhoaaf & marcc28 & atnic15,2.6,1
 SPRINT 2,"Security of the data, the broker and the API",17,marcc28,17,100%,255,255,255,0,,,,,,,,
 SPRINT 2,Task list for the current garden,22,ainhoaaf,18.5,100%,330,277.5,330,52.5,,,,,,,,
 SPRINT 2,Weather alerts for the current garden,9,atnic15,9.5,100%,135,142.5,135,-7.5,,,,,,,,
-SPRINT 3,3D digital twin,16,ainhoaaf,8,33.333333%,240,120,80,120,,,,,,,,
+SPRINT 3,3D digital twin,16,ainhoaaf,8,100%,240,120,240,120,,,,,,,,
 SPRINT 3,A client-provider opens their products from the market,1,atnic15,1.2,100%,15,18,15,-3,,,,,,,,
 SPRINT 3,A provider manages their own products,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,Ask what happens next on the garden,9,Tigre44,11,40%,135,165,54,-30,,,,,,,,
@@ -69,4 +69,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,170,,125.1,,2550,1876.5,1784,673.5,10168,0.950706,0.699608,-92.5,-766,10695.20852,8818.70852,-527.20852
+SPRINT 3,TOTAL SPRINT 3,170,,125.1,,2550,1876.5,1944,673.5,10168,1.035971,0.762353,67.5,-606,9814.944444,7938.444444,353.055556
