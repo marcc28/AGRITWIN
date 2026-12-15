@@ -1,15 +1,11 @@
 ALTER TABLE conte_mercat
-ADD COLUMN image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
+ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 UPDATE conte_mercat
-SET image_urls = CASE
-    WHEN image_url IS NULL OR TRIM(image_url) = ''
-        THEN '[]'::jsonb
-    ELSE jsonb_build_array(image_url)
-END;
-
-ALTER TABLE conte_mercat
-DROP COLUMN image_url;
+SET image_urls = jsonb_build_array(image_url)
+WHERE (image_urls IS NULL OR image_urls = '[]'::jsonb)
+  AND image_url IS NOT NULL
+  AND TRIM(image_url) <> '';
 
 
 UPDATE conte_mercat
