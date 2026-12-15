@@ -1,6 +1,7 @@
 import type { Field } from '@/services/api';
 import type { FieldCrop, FieldZone } from '@/services/api_fieldCrops';
 import type { Crop } from '@/services/api_crops';
+import { botanicalProfile, type PlantProfile } from './botanicalProfiles';
 
 export type GeoPoint = { lat: number; lon: number };
 export type LocalPoint = { x: number; z: number };
@@ -15,6 +16,7 @@ export type CropKind =
   | 'pumpkin'
   | 'carrot'
   | 'onion'
+  | 'olive'
   | 'eggplant'
   | 'cucumber'
   | 'rice'
@@ -35,6 +37,7 @@ export type VisualZone = {
   ring: LocalPoint[];
   cropName: string | null;
   cropKind: CropKind | null;
+  profile?: PlantProfile;
   status: 'planted' | 'unknown';
 };
 export type FieldSceneData = {
@@ -89,6 +92,20 @@ export function signedArea(ring: LocalPoint[]): number {
 }
 
 export function cropKind(crop: Crop | undefined): CropKind {
+  const botanicalName = `${crop?.scientific_name ?? ''} ${crop?.name ?? ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    /olea europaea|\bolive\b|\bolivo\b|\bolivera\b|\bolivero\b/.test(
+      botanicalName,
+    )
+  )
+    return 'olive';
+  if (
+    /allium cepa|\bonion\b|\bcebolla\b|\bceba\b|\bcipolla\b/.test(botanicalName)
+  )
+    return 'onion';
   const id = crop?.fao_id;
   const known: Record<string, CropKind> = {
     '0356': 'tomato',
@@ -179,6 +196,12 @@ export function adaptField(
       ),
       cropName: assignment?.crop_name ?? crop?.name ?? null,
       cropKind: assignment ? cropKind(crop) : null,
+      profile: botanicalProfile(
+        crop ??
+          (assignment?.crop_name
+            ? { name: assignment.crop_name, scientific_name: '' }
+            : undefined),
+      ),
       status: assignment ? ('planted' as const) : ('unknown' as const),
     };
   });

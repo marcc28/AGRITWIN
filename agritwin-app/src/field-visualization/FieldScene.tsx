@@ -1,11 +1,4 @@
-import {
-  Component,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -19,27 +12,8 @@ import {
   type VisualZone,
 } from './geometry';
 import { makeShape } from './shape';
-import ModelPlants from './ModelPlants';
-import { modelAssets } from './modelAssets';
-
-class CropModelBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: Error) {
-    console.warn(
-      '3D crop model unavailable; using procedural plants:',
-      error.message,
-    );
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
+import { botanicalModel } from './botanical';
+import { createSoilTexture } from './soil';
 
 type Species = {
   leaf: string;
@@ -54,6 +28,13 @@ type Species = {
 };
 
 const SPECIES: Record<CropKind, Species> = {
+  olive: {
+    leaf: '#718363',
+    fruit: '#788044',
+    height: 3,
+    radius: 0.7,
+    form: 'tree',
+  },
   tomato: {
     leaf: '#397c3b',
     fruit: '#db4735',
@@ -310,150 +291,83 @@ function Plants({
   onSelectPlant,
   wind,
   budget,
+  quality,
 }: {
   zone: VisualZone;
   field: FieldSceneData;
   onSelectPlant: (zone: VisualZone, index: number) => void;
   wind: boolean;
   budget: number;
+  quality: 'low' | 'high';
 }) {
   const positions = useMemo(
-    () =>
-      plantPositions(
-        field.id,
-        zone,
-        field.excluded,
-        SPECIES[zone.cropKind ?? 'generic'].form === 'tree'
-          ? Math.max(12, Math.floor(budget / 3))
-          : budget,
-      ),
+    () => plantPositions(field.id, zone, field.excluded, budget),
     [field, zone, budget],
   );
   const kind = zone.cropKind ?? 'generic';
-  const species = SPECIES[kind];
+  const lod = quality === 'high' ? 1 : 2;
   const scale = visualPlantScale(field);
-  const foliageY =
-    species.form === 'tree'
-      ? species.height * 0.75
-      : species.form === 'vine'
-        ? species.height * 0.65
-        : species.height * 0.8;
-  const fruitY = species.fruitY ?? species.height * 0.85;
-  const fruitOffset = species.fruitOffset ?? species.radius * 0.7;
-  const stems = useRef<THREE.InstancedMesh>(null);
-  const foliage = useRef<THREE.InstancedMesh>(null);
-  const fruit = useRef<THREE.InstancedMesh>(null);
+  const model = useMemo(
+    () => botanicalModel(kind, lod, 0, zone.profile),
+    [kind, lod, zone.profile],
+  );
+  useEffect(() => {
+    if (__DEV__) {
+      console.debug('[botanical]', {
+        zone: zone.id,
+        species: kind,
+        generator: model.generator,
+        lod,
+        vertices: model.geometry.getAttribute('position').count,
+      });
+    }
+  }, [zone.id, kind, model, lod]);
+  const ref = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => {
     positions.forEach((point, index) => {
-      dummy.position.set(point.x, (species.height * scale) / 2, point.z);
-      dummy.scale.set(scale, species.height * scale, scale);
+      dummy.position.set(point.x, 0, point.z);
+      dummy.rotation.set(0, index * 2.39996, 0);
+      dummy.scale.setScalar(scale * (0.9 + (index % 7) * 0.03));
       dummy.updateMatrix();
-      stems.current?.setMatrixAt(index, dummy.matrix);
-      dummy.position.set(point.x, foliageY * scale, point.z);
-      dummy.scale.setScalar(scale);
-      dummy.updateMatrix();
-      foliage.current?.setMatrixAt(index, dummy.matrix);
-      dummy.position.set(
-        point.x + fruitOffset * scale,
-        fruitY * scale,
-        point.z,
-      );
-      dummy.updateMatrix();
-      fruit.current?.setMatrixAt(index, dummy.matrix);
+      ref.current?.setMatrixAt(index, dummy.matrix);
     });
-    for (const mesh of [stems.current, foliage.current, fruit.current]) {
-      if (mesh) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
+    if (ref.current) {
+      ref.current.instanceMatrix.needsUpdate = true;
+      ref.current.computeBoundingSphere();
     }
-  }, [positions, species, dummy, foliageY, fruitY, fruitOffset, scale]);
+  }, [positions, dummy, scale]);
   useFrame(({ clock }) => {
-    if (!wind || !foliage.current) return;
+    if (!wind || !ref.current) return;
     positions.forEach((point, index) => {
-      const sway =
-        Math.sin(clock.elapsedTime * 1.5 + index * 0.31) *
-        Math.min(0.09, species.height * 0.06);
-      dummy.position.set(point.x + sway * scale, foliageY * scale, point.z);
-      dummy.scale.setScalar(scale);
+      dummy.position.set(point.x, 0, point.z);
+      dummy.rotation.set(
+        0,
+        index * 2.39996,
+        Math.sin(clock.elapsedTime * 1.4 + index * 0.3) * 0.018,
+      );
+      dummy.scale.setScalar(scale * (0.9 + (index % 7) * 0.03));
       dummy.updateMatrix();
-      foliage.current?.setMatrixAt(index, dummy.matrix);
-      if (fruit.current) {
-        dummy.position.set(
-          point.x + (sway + fruitOffset) * scale,
-          fruitY * scale,
-          point.z,
-        );
-        dummy.updateMatrix();
-        fruit.current.setMatrixAt(index, dummy.matrix);
-      }
+      ref.current?.setMatrixAt(index, dummy.matrix);
     });
-    foliage.current.instanceMatrix.needsUpdate = true;
-    if (fruit.current) fruit.current.instanceMatrix.needsUpdate = true;
+    ref.current.instanceMatrix.needsUpdate = true;
   });
   if (!positions.length) return null;
-  const pick = (event: {
-    stopPropagation: () => void;
-    instanceId?: number;
-  }) => {
-    event.stopPropagation();
-    onSelectPlant(zone, event.instanceId ?? 0);
-  };
   return (
-    <group>
-      <instancedMesh
-        ref={stems}
-        args={[undefined, undefined, positions.length]}
-        onClick={pick}
-      >
-        <cylinderGeometry
-          args={[
-            species.form === 'tree' ? 0.12 : 0.035,
-            species.form === 'tree' ? 0.16 : 0.045,
-            1,
-            5,
-          ]}
-        />
-        <meshStandardMaterial
-          color={species.form === 'tree' ? '#805c40' : '#59793d'}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={foliage}
-        args={[undefined, undefined, positions.length]}
-        onClick={pick}
-      >
-        {species.form === 'grain' || kind === 'carrot' || kind === 'onion' ? (
-          <coneGeometry args={[species.radius, species.height * 0.5, 5]} />
-        ) : (
-          <sphereGeometry args={[species.radius * 1.8, 6, 4]} />
-        )}
-        <meshStandardMaterial color={species.leaf} />
-      </instancedMesh>
-      {!species.noFruit && (
-        <instancedMesh
-          ref={fruit}
-          args={[undefined, undefined, positions.length]}
-          onClick={pick}
-        >
-          {kind === 'carrot' || kind === 'pepper' || kind === 'cucumber' ? (
-            <coneGeometry
-              args={[
-                species.fruitSize ?? species.radius * 0.55,
-                (species.fruitSize ?? species.radius * 0.55) * 2.2,
-                6,
-              ]}
-            />
-          ) : (
-            <sphereGeometry
-              args={[species.fruitSize ?? species.radius * 0.55, 6, 4]}
-            />
-          )}
-          <meshStandardMaterial color={species.fruit} />
-        </instancedMesh>
-      )}
-    </group>
+    <instancedMesh
+      ref={ref}
+      args={[model.geometry, undefined, positions.length]}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelectPlant(zone, event.instanceId ?? 0);
+      }}
+    >
+      <meshStandardMaterial
+        vertexColors
+        side={THREE.DoubleSide}
+        roughness={0.78}
+      />
+    </instancedMesh>
   );
 }
 
@@ -478,6 +392,8 @@ export function FieldScene({
     geometry.rotateX(Math.PI / 2);
     return geometry;
   }, [field]);
+  const soil = useMemo(createSoilTexture, []);
+  useEffect(() => () => soil.dispose(), [soil]);
   useEffect(() => () => surface.dispose(), [surface]);
   const plantedCount = Math.max(
     1,
@@ -487,16 +403,16 @@ export function FieldScene({
     600,
     Math.max(80, Math.floor((quality === 'high' ? 2200 : 800) / plantedCount)),
   );
-  const modelBudget = Math.min(
-    250,
-    Math.max(15, Math.floor(500 / plantedCount)),
-  );
   return (
     <>
       <ambientLight intensity={0.9} />
       <directionalLight position={[30, 60, 25]} intensity={1.2} />
       <mesh geometry={surface} receiveShadow>
-        <meshStandardMaterial color="#a18a62" side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          map={soil}
+          roughness={1}
+          side={THREE.DoubleSide}
+        />
       </mesh>
       <Outline points={field.boundary} color="#386446" y={0.04} />
       {field.excluded.map((ring, index) => (
@@ -510,6 +426,7 @@ export function FieldScene({
         const selected = zone.id === selectedZoneId;
         const procedural = (
           <Plants
+            quality={quality}
             zone={zone}
             field={field}
             onSelectPlant={onSelectPlant}
@@ -537,7 +454,7 @@ export function FieldScene({
                       : '#aaa992'
                 }
                 transparent
-                opacity={0.88}
+                opacity={0.22}
                 side={THREE.DoubleSide}
                 depthWrite={false}
                 polygonOffset
@@ -550,22 +467,7 @@ export function FieldScene({
               color={selected ? '#f5d365' : '#547654'}
               y={0.07}
             />
-            {zone.status === 'planted' &&
-              (quality === 'high' && modelAssets[zone.cropKind ?? 'generic'] ? (
-                <CropModelBoundary fallback={procedural}>
-                  <Suspense fallback={procedural}>
-                    <ModelPlants
-                      zone={zone}
-                      field={field}
-                      onSelectPlant={onSelectPlant}
-                      wind={wind}
-                      budget={modelBudget}
-                    />
-                  </Suspense>
-                </CropModelBoundary>
-              ) : (
-                procedural
-              ))}
+            {zone.status === 'planted' ? procedural : null}
           </group>
         );
       })}
