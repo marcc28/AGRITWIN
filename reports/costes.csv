@@ -64,9 +64,9 @@ SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0
 SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
-SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,3.5,40%,75,52.5,30,22.5,,,,,,,,
+SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,166.8,,131.2,,2502,1968,1980.375,534,10168,1.006288,0.791517,12.375,-521.625,10104.462034,8136.462034,63.537966
+SPRINT 3,TOTAL SPRINT 3,166.8,,132.7,,2502,1990.5,2025.375,511.5,10168,1.017521,0.809502,34.875,-476.625,9992.916867,8002.416867,175.083133
