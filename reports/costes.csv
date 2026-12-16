@@ -58,15 +58,15 @@ SPRINT 3,Garden tasks in the user's language,6,ainhoaaf,4.5,100%,90,67.5,90,22.5
 SPRINT 3,"Loading, language and back navigation",7,atnic15,5.9,100%,105,88.5,105,16.5,,,,,,,,
 SPRINT 3,Market basket and admin panel,10,flaviaserret04,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,One promotion on a provider's product,8.5,atnic15,7.3,100%,127.5,109.5,127.5,18,,,,,,,,
-SPRINT 3,Phone notifications,9.5,atnic15,8.5,50%,142.5,127.5,71.25,15,,,,,,,,
+SPRINT 3,Phone notifications,9.5,atnic15,8.5,75%,142.5,127.5,106.875,15,,,,,,,,
 SPRINT 3,Photo diagnosis history,7.2,atnic15,6.7,100%,108,100.5,108,7.5,,,,,,,,
 SPRINT 3,Project manager - Plan and track the Sprint 3 commitment,6,ainhoaaf,0,0%,90,0,0,90,,,,,,,,
 SPRINT 3,Save MQTT readings on Render,5,Tigre44,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Scrum master - Facilitate the Sprint 3,4,ainhoaaf,0,0%,60,0,0,60,,,,,,,,
 SPRINT 3,Security audit,8,marcc28,0,0%,120,0,0,120,,,,,,,,
-SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,3,40%,75,45,30,30,,,,,,,,
+SPRINT 3,"Security of the API, the broker and the code",5,ainhoaaf,3.5,40%,75,52.5,30,22.5,,,,,,,,
 SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
 SPRINT 3,UI and UX improvements,0,,0,0%,0,0,0,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,166.8,,130.7,,2502,1960.5,1944.75,541.5,10168,0.991966,0.777278,-15.75,-557.25,10250.34786,8289.84786,-82.34786
+SPRINT 3,TOTAL SPRINT 3,166.8,,131.2,,2502,1968,1980.375,534,10168,1.006288,0.791517,12.375,-521.625,10104.462034,8136.462034,63.537966
