@@ -23,6 +23,7 @@ MAX_PRODUCT_IMAGES = 10
 ALLOWED_PRODUCT_IMAGE_TYPES = frozenset(
     {"image/jpeg", "image/png", "image/webp"}
 )
+INVALID_IMAGE_LIST = "Invalid image list"
 
 
 def _normalize_language(language: str) -> str:
@@ -481,11 +482,11 @@ async def update_conte_mercat(
         try:
             kept_image_urls = json.loads(keep_image_urls)
         except (TypeError, json.JSONDecodeError) as exc:
-            raise HTTPException(status_code=422, detail="Invalid image list") from exc
+            raise HTTPException(status_code=422, detail=INVALID_IMAGE_LIST) from exc
         if not isinstance(kept_image_urls, list) or any(
             not isinstance(url, str) for url in kept_image_urls
         ):
-            raise HTTPException(status_code=422, detail="Invalid image list")
+            raise HTTPException(status_code=422, detail=INVALID_IMAGE_LIST)
 
     # 2. Construir els canvis dels camps normals
     changes = {}
@@ -551,7 +552,7 @@ async def update_conte_mercat(
     elif kept_image_urls is not None:
         current_urls = list(owned_product.image_urls or [])
         if any(url not in current_urls for url in kept_image_urls):
-            raise HTTPException(status_code=422, detail="Invalid image list")
+            raise HTTPException(status_code=422, detail=INVALID_IMAGE_LIST)
         changes["image_urls"] = kept_image_urls
 
     resulting_urls = changes.get("image_urls", list(owned_product.image_urls or []))
