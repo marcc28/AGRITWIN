@@ -210,7 +210,9 @@ describe('auth refresh and authenticated requests', () => {
       };
     }) as jest.Mock;
 
-    await expect(refreshAuth()).rejects.toThrow('Session changed during refresh');
+    await expect(refreshAuth()).rejects.toThrow(
+      'Session changed during refresh',
+    );
     expect(await getAuth()).toMatchObject({
       token: 'other-access',
       refreshToken: 'other-refresh',
