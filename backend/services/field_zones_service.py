@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db.schema import Crop, FieldCrop, Zone
 from services.fao_crop_catalog import FaoCrop, fao_crop_catalog, normalize_query
 
+WHOLE_FIELD = "Whole field"
+
 
 async def resolve_fao_crop(session: AsyncSession, fao_id: str | None, name: str) -> Crop:
     catalog = await fao_crop_catalog.all()
@@ -115,7 +117,7 @@ async def save_field_zones(
             await session.delete(zone)
     if kept:
         for zone in existing:
-            if zone.is_virtual and zone.name == "Whole field":
+            if zone.is_virtual and zone.name == WHOLE_FIELD:
                 result = await session.execute(
                     select(FieldCrop.id).where(FieldCrop.zone_id == zone.id)
                 )
@@ -123,11 +125,11 @@ async def save_field_zones(
                     await session.delete(zone)
     if not kept:
         virtual = next(
-            (zone for zone in existing if zone.is_virtual and zone.name == "Whole field"), None
+            (zone for zone in existing if zone.is_virtual and zone.name == WHOLE_FIELD), None
         )
         if virtual is None:
             virtual = Zone(
-                field_id=field_id, name="Whole field", points=boundary or [], is_virtual=True
+                field_id=field_id, name=WHOLE_FIELD, points=boundary or [], is_virtual=True
             )
             session.add(virtual)
             await session.flush()

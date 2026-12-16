@@ -4,9 +4,11 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from api.v1 import anunces
+from api.v1.auth import get_current_user
 
 
 @pytest.fixture
@@ -127,6 +129,43 @@ async def test_create_anunce_rolls_back_when_image_upload_fails(service, monkeyp
     assert exc.value.status_code == 500
     assert exc.value.detail == "Error en pujar o guardar la imatge de l'anunci"
     service._db.rollback.assert_awaited_once()
+
+
+def test_creating_or_deleting_news_requires_login(service):
+    app = FastAPI()
+    app.include_router(anunces.router, prefix="/api/v1")
+
+    async def override_service():
+        yield service
+
+    app.dependency_overrides[anunces.get_anunce_service] = override_service
+    client = TestClient(app)
+
+    created = client.post("/api/v1/anunces", data={"title": "News"})
+    deleted = client.delete(f"/api/v1/anunces/{uuid4()}")
+
+    assert created.status_code == 401
+    assert deleted.status_code == 401
+    service.create_anunce.assert_not_awaited()
+    service.delete_anunce.assert_not_awaited()
+
+
+def test_a_logged_in_user_can_delete_news(service):
+    app = FastAPI()
+    app.include_router(anunces.router, prefix="/api/v1")
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=uuid4())
+
+    async def override_service():
+        yield service
+
+    app.dependency_overrides[anunces.get_anunce_service] = override_service
+    client = TestClient(app)
+    item_id = uuid4()
+
+    response = client.delete(f"/api/v1/anunces/{item_id}")
+
+    assert response.status_code == 204
+    service.delete_anunce.assert_awaited_once_with(item_id)
 
 
 @pytest.mark.asyncio

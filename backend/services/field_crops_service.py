@@ -214,9 +214,8 @@ class FieldCropService:
 
         previous_crop_id = field_crop.crop_id
 
-        if "field_id" in data:
-            if data["field_id"] != field_crop.field_id:
-                raise ValueError("Moving a crop to another field is not supported")
+        if "field_id" in data and data["field_id"] != field_crop.field_id:
+            raise ValueError("Moving a crop to another field is not supported")
 
         if "zone_id" in data and data["zone_id"] != field_crop.zone_id:
             raise ValueError("Moving a crop to another zone is not supported")

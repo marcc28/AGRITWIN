@@ -21,6 +21,8 @@ router = APIRouter(
     dependencies=[Depends(get_current_user)],
 )
 
+LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+
 
 async def get_field_recommendation_service():
     async with AsyncSessionLocal() as session:
@@ -45,7 +47,7 @@ async def get_zone_recommendations(
         None,
         min_length=2,
         max_length=35,
-        pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+        pattern=LANGUAGE_PATTERN,
     ),
 ):
     options = dict(
@@ -84,7 +86,7 @@ async def get_field_recommendations(
         None,
         min_length=2,
         max_length=35,
-        pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+        pattern=LANGUAGE_PATTERN,
     ),
 ):
     options = dict(
@@ -122,7 +124,7 @@ async def refresh_field_recommendations(
         None,
         min_length=2,
         max_length=35,
-        pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+        pattern=LANGUAGE_PATTERN,
     ),
 ):
     recommendations = await _force_refresh_recommendations(
@@ -158,7 +160,7 @@ async def refresh_zone_recommendations(
         None,
         min_length=2,
         max_length=35,
-        pattern=r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+        pattern=LANGUAGE_PATTERN,
     ),
 ):
     recommendations = await _force_refresh_recommendations(

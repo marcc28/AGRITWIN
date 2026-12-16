@@ -801,7 +801,7 @@ export function MarketScreen({ canBuy = true }: MarketScreenProps) {
       }
     }
 
-    loadData();
+    void loadData();
 
     return () => {
       active = false;
