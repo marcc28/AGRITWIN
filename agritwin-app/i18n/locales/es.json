@@ -118,16 +118,18 @@
   },
   "login": {
     "title": "Iniciar sesión",
-    "username": "Nombre de usuario",
+    "username": "Nombre de usuario o correo",
     "password": "Contraseña",
+    "forgotPassword": "¿Has olvidado la contraseña?",
     "socialLogin": "O inicia sesión con",
     "signUp": "Crear cuenta",
     "logIn": "Iniciar sesión",
     "loggingIn": "Iniciando sesión...",
     "errors": {
-      "usernameAndPassword": "Introduce el nombre de usuario y la contraseña",
-      "username": "Introduce el nombre de usuario",
+      "usernameAndPassword": "Introduce el nombre de usuario o el correo y la contraseña",
+      "username": "Introduce el nombre de usuario o el correo",
       "password": "Introduce la contraseña",
+      "socialEmailExists": "Este correo ya tiene una cuenta de AgriTwin. Inicia sesión para entrar.",
       "invalidCredentials": "Contraseña incorrecta. Regístrate si no tienes una cuenta."
     },
     "noAccount": "¿No tienes una cuenta?"
@@ -140,7 +142,7 @@
     "passwordConfirmation": "Repetir contraseña",
     "acceptPrivacy": "Acepto el Aviso de privacidad",
     "acceptSecurity": "Acepto la Política de seguridad",
-    "socialLogin": "O inicia sesión con",
+    "socialLogin": "O crea una cuenta con",
     "logIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
     "createProviderAccount": "Regístrate como proveedor",
@@ -153,7 +155,7 @@
       "invalidEmail": "Formato de correo electrónico incorrecto",
       "passwordMismatch": "Las contraseñas no coinciden",
       "createFailed": "No se ha podido crear la cuenta",
-      "legalRequired": "Debes aceptar la Privacy Notice y la Security Policy para crear una cuenta."
+      "legalRequired": "Debes aceptar el aviso de privacidad y la política de seguridad para crear una cuenta."
     },
     "legal": {
       "privacy": "Aviso de privacidad",
@@ -435,7 +437,7 @@
       },
       "areaLabel": "Superficie",
       "areaUnitLabel": "Unidad de superficie",
-      "automaticArea": "Superficie calculada a partir de los límites. Cambia la unidad o elimina los límites para introducirla a mano.",
+      "automaticArea": "Superficie calculada a partir de los límites.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -445,7 +447,9 @@
       },
       "boundary": {
         "section": "Límites del campo",
-        "optional": "Opcional: marca las esquinas para calcular la superficie.",
+        "optional": "Opcional. Dibuja una forma aproximada o escribe la superficie.",
+        "required": "Marca las esquinas. La superficie se calcula al aceptar.",
+        "addPoint": "Añadir punto",
         "draw": "Selecciona las esquinas",
         "edit": "Edita los límites",
         "remove": "Elimina los límites e introduce la superficie a mano",
@@ -555,6 +559,14 @@
       "zoneEditorHint": "El contorno verde y las zonas excluidas rojas permanecen fijos. Marca los puntos de la zona en azul.",
       "zoneArea": "Superficie de la zona: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Toca el mapa. Con tres puntos confirma la zona y sigue con la siguiente.",
+      "needShape": "Dibuja el campo en el paso anterior si quieres añadir zonas.",
+      "confirm": "Confirmar zona",
+      "save": "Guardar zona",
+      "corners": "{{count}} puntos",
+      "empty": "Todavía no hay zonas. Puedes seguir sin ellas."
+    },
     "fieldZonePreview": {
       "legend": "Verde: límite del campo · Rojo: zona excluida · Morado: zona dibujada"
     },
@@ -568,6 +580,9 @@
       "allZones": "Todas las zonas",
       "addCrop": "Añadir otro cultivo",
       "selectFaoCrop": "Selecciona un cultivo de las sugerencias de la FAO.",
+      "noMatches": "Ningún cultivo coincide con la búsqueda.",
+      "searchFailed": "No se ha podido buscar. Inténtalo de nuevo.",
+      "pickFromList": "Elige un cultivo de la lista para guardarlo.",
       "zoneAlreadyHasCrop": "Cada zona solo puede tener un cultivo actual. Elige zonas distintas para cultivos distintos.",
       "sectionOutside": "La zona debe quedar completamente dentro del campo.",
       "sectionOverlap": "La zona no puede solaparse con áreas excluidas ni con otras zonas."
@@ -587,18 +602,22 @@
         },
         "characteristics": {
           "title": "Tu campo, al detalle",
-          "hint": "Indica el tipo, el suelo y la superficie. Dibuja su contorno si lo necesitas."
+          "hint": "Elige el tipo y el suelo. En campo abierto, invernadero y frutales marca las esquinas."
+        },
+        "zones": {
+          "title": "Zonas del campo",
+          "hint": "Opcional. Con tres puntos confirma la zona y dibuja la siguiente."
         },
         "crops": {
           "title": "¿Qué estás cultivando?",
-          "hint": "Añade tantos cultivos como quieras e indica las zonas donde los tienes o los tenías."
+          "hint": "Opcional. Un cultivo por zona, o uno solo si no hay zonas."
         },
         "devices": {
           "title": "Conecta con tu campo",
           "hint": "Gestiona tus dispositivos y termina cuando lo tengas todo."
         }
       },
-      "requiredHint": "El nombre, la ubicación, el tipo y la superficie son obligatorios. El suelo, los cultivos y los dispositivos son opcionales.",
+      "requiredHint": "Obligatorios: nombre, ubicación, tipo y superficie.",
       "unknownSoil": "No lo sé",
       "errors": {
         "nameTooLong": "Utiliza un máximo de 100 caracteres.",

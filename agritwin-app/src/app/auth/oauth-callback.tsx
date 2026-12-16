@@ -15,10 +15,12 @@ import { completeSocialLogin } from '../../services/complete_social_login';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SocialOAuthCallbackScreen() {
-  const { provider, ticket } = useLocalSearchParams<{
+  const { provider, ticket, intent } = useLocalSearchParams<{
     provider: string;
     ticket: string;
+    intent?: string;
   }>();
+  const socialIntent = intent === 'signup' ? 'signup' : 'login';
   const processedTicket = useRef<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const label =
@@ -45,7 +47,7 @@ export default function SocialOAuthCallbackScreen() {
           throw new Error('Proveïdor social no vàlid.');
         }
 
-        await completeSocialLogin(provider, ticket);
+        await completeSocialLogin(provider, ticket, socialIntent);
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -56,7 +58,7 @@ export default function SocialOAuthCallbackScreen() {
     }
 
     void finishLogin();
-  }, [provider, ticket]);
+  }, [provider, ticket, socialIntent]);
 
   return (
     <View

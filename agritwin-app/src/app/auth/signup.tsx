@@ -104,7 +104,11 @@ export default function SignupScreen() {
     setLegalVersion('');
 
     // Mostrem el títol immediatament
-    setLegalTitle(type === 'privacy' ? 'Privacy Notice' : 'Security Policy');
+    setLegalTitle(
+      type === 'privacy'
+        ? t('signup.legal.privacy')
+        : t('signup.legal.security'),
+    );
 
     try {
       const document =
@@ -120,7 +124,7 @@ export default function SignupScreen() {
       setLegalError(
         error instanceof Error
           ? error.message
-          : 'No s’ha pogut carregar el document',
+          : t('signup.legal.loadError'),
       );
     } finally {
       setLegalLoading(false);
@@ -385,7 +389,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-username"
           style={styles.input}
-          placeholder="Nom d'usuari"
+          placeholder={t('signup.username')}
           placeholderTextColor="#aaa"
           value={username}
           onChangeText={handleUsernameChange}
@@ -396,7 +400,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-password"
           style={styles.input}
-          placeholder="Contrasenya"
+          placeholder={t('signup.password')}
           placeholderTextColor="#aaa"
           value={password}
           onChangeText={handlePasswordChange}
@@ -406,7 +410,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-password-confirm"
           style={styles.input}
-          placeholder="Repetir contrasenya"
+          placeholder={t('signup.passwordConfirmation')}
           placeholderTextColor="#aaa"
           value={passwordconfirm}
           onChangeText={handlePasswordConfirmChange}
@@ -416,7 +420,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-email"
           style={styles.input}
-          placeholder="Email"
+          placeholder={t('signup.email')}
           placeholderTextColor="#aaa"
           value={email}
           onChangeText={handleEmailChange}
@@ -433,7 +437,7 @@ export default function SignupScreen() {
               onPress={() => setLegalAccepted((current) => !current)}
               disabled={loading}
               accessibilityRole="checkbox"
-              accessibilityLabel="Acceptar Privacy Notice i Security Policy"
+              accessibilityLabel={t('providerSignup.legal.accessibility')}
               accessibilityState={{
                 checked: legalAccepted,
                 disabled: loading,
@@ -449,23 +453,23 @@ export default function SignupScreen() {
               </View>
             </Pressable>
             <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
+              {t('providerSignup.legal.acceptPrefix')}{' '}
               <Text
                 testID="privacy-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('privacy')}
                 accessibilityRole="link"
               >
-                Privacy Notice
+                {t('signup.legal.privacy')}
               </Text>{' '}
-              <Text>&</Text>{' '}
+              {t('providerSignup.legal.acceptJoin')}{' '}
               <Text
                 testID="security-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('security')}
                 accessibilityRole="link"
               >
-                Security Policy
+                {t('signup.legal.security')}
               </Text>
               .
             </Text>
@@ -916,7 +920,7 @@ export default function SignupScreen() {
                 <Text style={styles.modalTitle}>{legalTitle}</Text>
                 {legalVersion !== '' && (
                   <Text style={styles.modalVersion}>
-                    Version {legalVersion}
+                    {t('signup.legal.version')} {legalVersion}
                   </Text>
                 )}
               </View>
@@ -948,7 +952,9 @@ export default function SignupScreen() {
               </ScrollView>
             )}
             <Pressable style={styles.modalButton} onPress={closeLegalDocument}>
-              <Text style={styles.modalButtonText}>Tancar</Text>
+              <Text style={styles.modalButtonText}>
+                {t('signup.legal.close')}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -1011,7 +1017,8 @@ export default function SignupScreen() {
           loading={loading}
           onLoadingChange={setLoading}
           onError={setErrorMessage}
-          title={t('login.socialLogin')}
+          mode="signup"
+          title={t('signup.socialLogin')}
         />
 
         {/* Enllaç per iniciar sessió */}

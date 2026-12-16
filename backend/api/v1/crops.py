@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.crops import CropCreate, CropRead, CropUpdate, FaoCropSuggestion
+from services.crop_names import localize_crop_names, localize_stored_crops, requested_language
 from services.crops_service import CropService
 from services.fao_crop_catalog import fao_crop_catalog
 
@@ -58,17 +59,36 @@ async def get_crop_service():
         yield CropService(session=session)
 
 
+async def _present_crops(rows, language: str | None):
+    """Keep the stored Spanish name unless the app asked for another language."""
+    base = requested_language(language)
+    if not rows or base in (None, "es"):
+        return rows
+    models = [CropRead.model_validate(row) for row in rows]
+    labels = await localize_stored_crops(
+        [(item.fao_id, item.name) for item in models],
+        base,
+    )
+    return [
+        item.model_copy(update={"name": label}) for item, label in zip(models, labels, strict=True)
+    ]
+
+
 @router.get("", response_model=list[CropRead])
 async def get_crops(
     offset: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
     name: str | None = Query(None, min_length=1),
     service: CropService = Depends(get_crop_service),
+    language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ):
-    return await service.list_crops(
-        offset=offset,
-        limit=limit,
-        name=name,
+    return await _present_crops(
+        await service.list_crops(
+            offset=offset,
+            limit=limit,
+            name=name,
+        ),
+        language,
     )
 
 
@@ -83,8 +103,9 @@ async def count_crops(
 async def search_crops(
     name: str,
     service: CropService = Depends(get_crop_service),
+    language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ):
-    return await service.search_crops(name)
+    return await _present_crops(await service.search_crops(name), language)
 
 
 @router.get("/suggest", response_model=list[FaoCropSuggestion])
@@ -114,13 +135,20 @@ async def suggest_crops(
                 status_code=404,
                 detail=f"No crops found for '{q}'",
             )
+        labels = await localize_crop_names(
+            [
+                (crop.fao_id, crop.name, getattr(crop, "english_name", None))
+                for crop in crops
+            ],
+            language,
+        )
         return [
             FaoCropSuggestion(
                 fao_id=crop.fao_id,
-                name=crop.name,
+                name=label,
                 scientific_name=crop.scientific_name,
             )
-            for crop in crops
+            for crop, label in zip(crops, labels, strict=True)
         ]
     except ValueError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
@@ -130,13 +158,15 @@ async def suggest_crops(
 async def get_crop_by_id(
     crop_id: int,
     service: CropService = Depends(get_crop_service),
+    language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ):
     crop = await service.get_crop_by_id(crop_id)
 
     if crop is None:
         raise HTTPException(404, detail="Crop not found")
 
-    return crop
+    presented = await _present_crops([crop], language)
+    return presented[0]
 
 
 @router.post("", response_model=CropRead, status_code=201)

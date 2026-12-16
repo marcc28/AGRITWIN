@@ -49,9 +49,9 @@ export function invalidateFieldCrops(fieldId?: number) {
   });
 }
 
-/** The catalogue of crop types changed. */
+/** The catalogue of crop types changed, in every language already loaded. */
 export function invalidateCropCatalog() {
-  refresh(queryKeys.cropCatalog);
+  refresh(['crops', 'catalog']);
 }
 
 type Listener = () => void;

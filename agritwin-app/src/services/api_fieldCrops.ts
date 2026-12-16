@@ -1,3 +1,4 @@
+import { requestLanguage } from './appLanguage';
 import { authenticatedFetch } from './auth';
 import { invalidateField, invalidateFieldCrops } from './cacheInvalidation';
 
@@ -106,10 +107,11 @@ export type CountResponse = {
 // HELPER: AUTH HEADERS
 // --------------------------------------------------
 
-function getHeaders(token: string, contentType = false) {
+function getHeaders(token: string, contentType = false, language = false) {
   return {
     Accept: 'application/json',
     Authorization: `Bearer ${token}`,
+    ...(language ? { 'Accept-Language': requestLanguage() } : {}),
     ...(contentType ? { 'Content-Type': 'application/json' } : {}),
   };
 }
@@ -149,7 +151,7 @@ export async function getFieldCrops(
     `${API_URL}/api/v1/crops/field-crops?${params.toString()}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 
@@ -204,7 +206,7 @@ export async function getFieldCropById(
     `${API_URL}/api/v1/crops/field-crops/${encodeURIComponent(id)}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 

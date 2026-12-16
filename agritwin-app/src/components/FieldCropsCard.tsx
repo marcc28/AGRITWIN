@@ -255,14 +255,14 @@ export function FieldCropsCard({
 
       {groupedByZone ? (
         <View style={styles.zonesHeading}>
-          <View>
+          <View style={styles.zonesHeadingCopy}>
             <Text style={styles.zonesTitle}>{t('fieldCrops.byZoneTitle')}</Text>
             <Text style={styles.zonesSubtitle}>
               {t('fieldCrops.byZoneDescription')}
             </Text>
           </View>
           {resolvedZonesState.status === 'success' ? (
-            <Text style={styles.zoneCount}>
+            <Text style={styles.zoneCount} numberOfLines={1}>
               {t('fieldCrops.zoneCount', { count: zones.length })}
             </Text>
           ) : null}

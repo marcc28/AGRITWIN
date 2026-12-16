@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getField } from '@/services/api';
 import { getCropById, type Crop } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
+import { requestLanguage } from '@/services/appLanguage';
 import { getAuth } from '@/services/auth';
 
 import FieldCanvas from './FieldCanvas';
@@ -125,7 +126,7 @@ export default function FieldVisualization({
     return () => {
       active = false;
     };
-  }, [fieldId]);
+  }, [fieldId, requestLanguage()]);
 
   const selectedZone = useMemo(
     () => field?.zones.find((zone) => zone.id === selectedZoneId),

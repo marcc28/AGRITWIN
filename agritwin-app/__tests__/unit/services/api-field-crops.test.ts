@@ -1,3 +1,4 @@
+import { requestLanguage } from '@/services/appLanguage';
 import {
   createFieldCrop,
   deleteFieldZone,
@@ -58,6 +59,7 @@ describe('field crops api', () => {
         headers: {
           Accept: 'application/json',
           Authorization: 'Bearer token',
+          'Accept-Language': requestLanguage(),
         },
       },
     );

@@ -118,16 +118,18 @@
   },
   "login": {
     "title": "Log in",
-    "username": "Username",
+    "username": "Username or email",
     "password": "Password",
+    "forgotPassword": "Forgot your password?",
     "socialLogin": "Or log in with",
     "signUp": "Create account",
     "logIn": "Log in",
     "loggingIn": "Logging in...",
     "errors": {
-      "usernameAndPassword": "Enter your username and password",
-      "username": "Enter your username",
+      "usernameAndPassword": "Enter your username or email and your password",
+      "username": "Enter your username or email",
       "password": "Enter your password",
+      "socialEmailExists": "This email already belongs to an AgriTwin account. Sign in to continue.",
       "invalidCredentials": "Incorrect password. Sign up if you don't have an account."
     },
     "noAccount": "Don't have an account?"
@@ -435,7 +437,7 @@
       },
       "areaLabel": "Area",
       "areaUnitLabel": "Area unit",
-      "automaticArea": "Calculated from the boundary. Change the unit or remove the boundary to enter the area manually.",
+      "automaticArea": "Area calculated from the boundary.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -445,7 +447,9 @@
       },
       "boundary": {
         "section": "Field boundary",
-        "optional": "Optional: mark the corners to calculate the area.",
+        "optional": "Optional. Draw an approximate shape or type the area.",
+        "required": "Mark the corners. The area is calculated when you accept.",
+        "addPoint": "Add point",
         "draw": "Select field corners",
         "edit": "Edit boundary",
         "remove": "Remove boundary and enter area manually",
@@ -555,6 +559,14 @@
       "zoneEditorHint": "The green field boundary and red excluded areas stay fixed. Mark the zone points in blue.",
       "zoneArea": "Zone area: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Tap the map. With three points, confirm the zone and draw the next one.",
+      "needShape": "Draw the field in the previous step if you want to add zones.",
+      "confirm": "Confirm zone",
+      "save": "Save zone",
+      "corners": "{{count}} points",
+      "empty": "No zones yet. You can continue without them."
+    },
     "fieldZonePreview": {
       "legend": "Green: field boundary · Red: excluded area · Purple: drawn zone"
     },
@@ -568,6 +580,9 @@
       "allZones": "All zones",
       "addCrop": "Add another crop",
       "selectFaoCrop": "Select a crop from the FAO suggestions.",
+      "noMatches": "No crops match this search.",
+      "searchFailed": "The search failed. Try again.",
+      "pickFromList": "Choose a crop from the list to save it.",
       "zoneAlreadyHasCrop": "Each zone can have only one current crop. Choose different zones for different crops.",
       "sectionOutside": "The zone must stay entirely inside the field.",
       "sectionOverlap": "The zone cannot overlap excluded areas or other zones."
@@ -587,18 +602,22 @@
         },
         "characteristics": {
           "title": "Your field, in detail",
-          "hint": "Set the field type, soil and area. Draw its boundary if needed."
+          "hint": "Choose the type and soil. Open fields, greenhouses and orchards need corners."
+        },
+        "zones": {
+          "title": "Field zones",
+          "hint": "Optional. With three points, confirm the zone and draw the next one."
         },
         "crops": {
           "title": "What are you growing?",
-          "hint": "Add as many crops as you need and select where each one is or was planted."
+          "hint": "Optional. One crop per zone, or a single crop if there are no zones."
         },
         "devices": {
           "title": "Connected to your field",
           "hint": "Manage your devices and finish when you are ready."
         }
       },
-      "requiredHint": "Name, location, field type and area are required. Soil, crops and devices are optional.",
+      "requiredHint": "Required: name, location, type and area.",
       "unknownSoil": "I don’t know",
       "errors": {
         "nameTooLong": "Use 100 characters or fewer.",

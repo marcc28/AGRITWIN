@@ -38,6 +38,9 @@ class GoogleAuthService:
             "scope": "openid email profile",
             "state": state,
             "access_type": "online",
+            # Always show the account chooser so a wrong Google account
+            # can be replaced on the next attempt.
+            "prompt": "select_account",
         }
         return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)
 

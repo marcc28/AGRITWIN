@@ -42,48 +42,29 @@ function Editor({
   );
 }
 
-it('allows several crops, specific zones and all zones at once', () => {
-  render(<Editor />);
+it('keeps one crop field for each zone', () => {
+  const onDraftsChange = jest.fn();
+  render(<Editor onDraftsChange={onDraftsChange} />);
+  expect(screen.getByText('Zona 1')).toBeTruthy();
+  expect(screen.getByText('Zona 2')).toBeTruthy();
   fireEvent.changeText(
     screen.getByLabelText('settings.fieldPlanting.cropNumber 1'),
     'Tomàquet',
   );
-  fireEvent.press(screen.getByText('settings.fieldPlanting.addCrop'));
   fireEvent.changeText(
     screen.getByLabelText('settings.fieldPlanting.cropNumber 2'),
     'Enciam',
   );
-
-  const secondZone = screen.getAllByRole('button', { name: 'Zona 2' })[1];
-  fireEvent.press(secondZone);
-  expect(
-    screen.getAllByRole('button', { name: 'Zona 2' })[1].props
-      .accessibilityState.selected,
-  ).toBe(true);
-  expect(
-    screen.getAllByRole('button', { name: 'Zona 1' })[1].props
-      .accessibilityState.selected,
-  ).toBe(false);
-
-  fireEvent.press(
-    screen.getAllByRole('button', {
-      name: 'settings.fieldPlanting.allZones',
-    })[1],
-  );
-  expect(
-    screen.getAllByRole('button', { name: 'Zona 1' })[1].props
-      .accessibilityState.selected,
-  ).toBe(true);
-  expect(
-    screen.getAllByRole('button', { name: 'Zona 2' })[1].props
-      .accessibilityState.selected,
-  ).toBe(true);
-  expect(
-    screen.getByLabelText('settings.fieldPlanting.cropNumber 1').props.value,
-  ).toBe('Tomàquet');
-  expect(
-    screen.getByLabelText('settings.fieldPlanting.cropNumber 2').props.value,
-  ).toBe('Enciam');
+  expect(onDraftsChange).toHaveBeenLastCalledWith([
+    expect.objectContaining({
+      crop: 'Tomàquet',
+      sections: ['Zona 1'],
+    }),
+    expect.objectContaining({
+      crop: 'Enciam',
+      sections: ['Zona 2'],
+    }),
+  ]);
 });
 
 it('accepts a crop only after choosing a FAO suggestion', async () => {
@@ -106,14 +87,24 @@ it('accepts a crop only after choosing a FAO suggestion', async () => {
     'Toma',
   );
   expect(onDraftsChange).toHaveBeenLastCalledWith([
-    expect.objectContaining({ crop: 'Toma', fao_id: null }),
+    expect.objectContaining({
+      crop: 'Toma',
+      fao_id: null,
+      sections: ['Zona 1'],
+    }),
+    expect.objectContaining({ sections: ['Zona 2'] }),
   ]);
   fireEvent.press(
     await screen.findByRole('button', { name: 'Tomate (FAO 0356)' }),
   );
   await waitFor(() =>
     expect(onDraftsChange).toHaveBeenLastCalledWith([
-      expect.objectContaining({ crop: 'Tomate', fao_id: '0356' }),
+      expect.objectContaining({
+        crop: 'Tomate',
+        fao_id: '0356',
+        sections: ['Zona 1'],
+      }),
+      expect.objectContaining({ sections: ['Zona 2'] }),
     ]),
   );
 });

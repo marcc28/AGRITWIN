@@ -532,10 +532,10 @@ describe('SignupScreen', () => {
 
       render(<SignupScreen />);
 
-      fireEvent.press(screen.getByText('Privacy Notice'));
+      fireEvent.press(screen.getByText('signup.legal.privacy'));
 
       expect(await screen.findByText('Privacy policy content')).toBeTruthy();
-      expect(screen.getByText('Version 1.0')).toBeTruthy();
+      expect(screen.getByText('signup.legal.version 1.0')).toBeTruthy();
       expect(mockedGetPrivacyPolicy).toHaveBeenCalledTimes(1);
     });
 
@@ -548,10 +548,10 @@ describe('SignupScreen', () => {
 
       render(<SignupScreen />);
 
-      fireEvent.press(screen.getByText('Security Policy'));
+      fireEvent.press(screen.getByText('signup.legal.security'));
 
       expect(await screen.findByText('Security policy content')).toBeTruthy();
-      expect(screen.getByText('Version 2.0')).toBeTruthy();
+      expect(screen.getByText('signup.legal.version 2.0')).toBeTruthy();
       expect(mockedGetSecurityPolicy).toHaveBeenCalledTimes(1);
     });
 
@@ -565,7 +565,7 @@ describe('SignupScreen', () => {
       fireEvent.press(screen.getByTestId('privacy-checkbox-open'));
 
       expect(
-        await screen.findByText('No s’ha pogut carregar el document'),
+        await screen.findByText('signup.legal.loadError'),
       ).toBeTruthy();
       consoleErrorSpy.mockRestore();
     });
@@ -601,11 +601,11 @@ describe('SignupScreen', () => {
 
       render(<SignupScreen />);
 
-      fireEvent.press(screen.getByText('Privacy Notice'));
+      fireEvent.press(screen.getByText('signup.legal.privacy'));
 
       expect(await screen.findByText('Privacy policy content')).toBeTruthy();
 
-      fireEvent.press(screen.getByText('Tancar'));
+      fireEvent.press(screen.getByText('signup.legal.close'));
 
       await waitFor(() => {
         expect(screen.queryByText('Privacy policy content')).toBeNull();
@@ -1179,7 +1179,7 @@ describe('provider signup wizard', () => {
 
     expect(await screen.findByText('Provider privacy content')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Tancar'));
+    fireEvent.press(screen.getByText('signup.legal.close'));
 
     await waitFor(() => {
       expect(screen.queryByText('Provider privacy content')).toBeNull();

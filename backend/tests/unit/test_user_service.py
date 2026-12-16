@@ -254,6 +254,22 @@ async def test_get_user_by_email():
 
 
 @pytest.mark.asyncio
+async def test_get_user_by_login_matches_email_ignoring_case():
+    db = MagicMock()
+    user = MagicMock(spec=User)
+    db.execute = AsyncMock(
+        side_effect=[mock_result(), mock_result(scalar=user)]
+    )
+
+    service = UserService(db)
+
+    result = await service.get_user_by_login("Joan@Test.com")
+
+    assert result == user
+    assert db.execute.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_get_user_by_username():
     db = MagicMock()
     user = MagicMock(spec=User)

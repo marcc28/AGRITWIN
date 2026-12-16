@@ -118,16 +118,18 @@
   },
   "login": {
     "title": "Inicia sessió",
-    "username": "Nom d'usuari",
+    "username": "Nom d'usuari o correu",
     "password": "Contrasenya",
+    "forgotPassword": "Has oblidat la contrasenya?",
     "socialLogin": "O inicia sessió amb",
     "signUp": "Crear compte",
     "logIn": "Iniciar sessió",
     "loggingIn": "Iniciant sessió...",
     "errors": {
-      "usernameAndPassword": "Introdueix el nom d'usuari i la contrasenya",
-      "username": "Introdueix el nom d'usuari",
+      "usernameAndPassword": "Introdueix el nom d'usuari o el correu i la contrasenya",
+      "username": "Introdueix el nom d'usuari o el correu",
       "password": "Introdueix la contrasenya",
+      "socialEmailExists": "Aquest correu ja té un compte d'AgriTwin. Inicia la sessió per entrar.",
       "invalidCredentials": "Contrasenya incorrecta. Fes sign up si no tens compte."
     },
     "noAccount": "Encara no tens compte?"
@@ -138,9 +140,9 @@
     "email": "Correu electrònic",
     "password": "Contrasenya",
     "passwordConfirmation": "Repetir contrasenya",
-    "acceptPrivacy": "Accepto la Privacy Notice",
-    "acceptSecurity": "Accepto la Security Policy",
-    "socialLogin": "O inicia sessió amb",
+    "acceptPrivacy": "Accepto l'avís de privacitat",
+    "acceptSecurity": "Accepto la política de seguretat",
+    "socialLogin": "O crea un compte amb",
     "logIn": "Iniciar sessió",
     "signUp": "Crear compte",
     "creatingAccount": "Creant compte...",
@@ -152,14 +154,14 @@
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",
       "passwordMismatch": "Les contrasenyes no coincideixen",
-      "privacyRequired": "Has d'acceptar la Privacy Notice",
-      "securityRequired": "Has d'acceptar la Security Policy",
-      "legalRequired": "Has d'acceptar la Privacy Notice i la Security Policy per crear un compte.",
+      "privacyRequired": "Has d'acceptar l'avís de privacitat",
+      "securityRequired": "Has d'acceptar la política de seguretat",
+      "legalRequired": "Has d'acceptar l'avís de privacitat i la política de seguretat per crear un compte.",
       "createFailed": "No s'ha pogut crear el compte"
     },
     "legal": {
-      "privacy": "Privacy Notice",
-      "security": "Security Policy",
+      "privacy": "Avís de privacitat",
+      "security": "Política de seguretat",
       "version": "Versió",
       "loading": "Carregant document...",
       "close": "Tancar",
@@ -436,7 +438,7 @@
       },
       "areaLabel": "Superfície",
       "areaUnitLabel": "Unitat de superfície",
-      "automaticArea": "Superfície calculada a partir dels límits. Canvia la unitat o elimina els límits per introduir-la a mà.",
+      "automaticArea": "Superfície calculada a partir dels límits.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -446,7 +448,9 @@
       },
       "boundary": {
         "section": "Límits del camp",
-        "optional": "Opcional: marca les cantonades per calcular la superfície.",
+        "optional": "Opcional. Dibuixa una forma aproximada o escriu la superfície.",
+        "required": "Marca les cantonades. La superfície es calcula en acceptar.",
+        "addPoint": "Afegir punt",
         "draw": "Selecciona les cantonades",
         "edit": "Edita els límits",
         "remove": "Elimina els límits i introdueix la superfície a mà",
@@ -556,6 +560,14 @@
       "zoneEditorHint": "El contorn verd i les zones excloses vermelles són fixos. Marca els punts de la zona en blau.",
       "zoneArea": "Superfície de la zona: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Toca el mapa. Amb tres punts confirma la zona i segueix amb la següent.",
+      "needShape": "Dibuixa el camp al pas anterior si vols afegir zones.",
+      "confirm": "Confirmar zona",
+      "save": "Desar zona",
+      "corners": "{{count}} punts",
+      "empty": "Encara no hi ha zones. Pots continuar sense."
+    },
     "fieldZonePreview": {
       "legend": "Verd: límit del camp · Vermell: zona exclosa · Lila: zona dibuixada"
     },
@@ -569,6 +581,9 @@
       "allZones": "Totes les zones",
       "addCrop": "Afegeix un altre cultiu",
       "selectFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "noMatches": "Cap cultiu coincideix amb la cerca.",
+      "searchFailed": "No s'ha pogut cercar. Torna-ho a provar.",
+      "pickFromList": "Tria un cultiu de la llista per desar-lo.",
       "zoneAlreadyHasCrop": "Cada zona només pot tenir un cultiu actual. Tria zones diferents per a cultius diferents.",
       "sectionOutside": "La zona ha de quedar completament dins del camp.",
       "sectionOverlap": "La zona no pot solapar zones excloses ni altres zones."
@@ -588,18 +603,22 @@
         },
         "characteristics": {
           "title": "El teu camp, al detall",
-          "hint": "Indica el tipus, el sòl i la superfície. Dibuixa el contorn si cal."
+          "hint": "Tria el tipus i el sòl. En camp obert, hivernacle i fruiters marca les cantonades."
+        },
+        "zones": {
+          "title": "Zones del camp",
+          "hint": "Opcional. Amb tres punts confirma la zona i dibuixa la següent."
         },
         "crops": {
           "title": "Què estàs cultivant?",
-          "hint": "Afegeix tants cultius com vulguis i indica les zones on els tens o els tenies."
+          "hint": "Opcional. Un cultiu per zona, o un de sol si no n'hi ha."
         },
         "devices": {
           "title": "Connecta amb el teu camp",
           "hint": "Gestiona els dispositius i acaba quan ho tinguis tot."
         }
       },
-      "requiredHint": "El nom, la ubicació, el tipus i la superfície són obligatoris. El sòl, els cultius i els dispositius són opcionals.",
+      "requiredHint": "Obligatoris: nom, ubicació, tipus i superfície.",
       "unknownSoil": "No ho sé",
       "errors": {
         "nameTooLong": "Fes servir un màxim de 100 caràcters.",

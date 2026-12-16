@@ -1,3 +1,4 @@
+import { requestLanguage } from './appLanguage';
 import { authenticatedFetch } from './auth';
 import { invalidateCropCatalog } from './cacheInvalidation';
 
@@ -28,7 +29,7 @@ export type FaoCropSuggestion = {
 export async function suggestFaoCrops(
   query: string,
   token: string,
-  language = 'ca',
+  language = requestLanguage(),
 ): Promise<FaoCropSuggestion[]> {
   if (query.trim().length < 2) return [];
   const response = await authenticatedFetch(
@@ -41,9 +42,10 @@ export async function suggestFaoCrops(
     },
   );
   const data = await response.json();
+  if (response.status === 404) return [];
   if (!response.ok)
     throw new Error(data.detail || 'FAO crop suggestions are unavailable');
-  return data as FaoCropSuggestion[];
+  return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
 }
 
 export async function resolveFaoCrop(
@@ -80,10 +82,11 @@ export type CountResponse = {
 // HELPER: AUTH HEADERS
 // --------------------------------------------------
 
-function getHeaders(token: string, contentType = false) {
+function getHeaders(token: string, contentType = false, language = false) {
   return {
     Accept: 'application/json',
     Authorization: `Bearer ${token}`,
+    ...(language ? { 'Accept-Language': requestLanguage() } : {}),
     ...(contentType ? { 'Content-Type': 'application/json' } : {}),
   };
 }
@@ -111,7 +114,7 @@ export async function getCrops(
     `${API_URL}/api/v1/crops?${params.toString()}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 
@@ -139,7 +142,7 @@ export async function getCropById(
     `${API_URL}/api/v1/crops/${encodeURIComponent(id)}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 
@@ -168,7 +171,7 @@ export async function searchCrops(
     `${API_URL}/api/v1/crops/search?name=${encodeURIComponent(name)}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 

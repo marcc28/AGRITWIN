@@ -118,16 +118,18 @@
   },
   "login": {
     "title": "Accedi",
-    "username": "Nome utente",
+    "username": "Nome utente o email",
     "password": "Password",
+    "forgotPassword": "Hai dimenticato la password?",
     "socialLogin": "Oppure accedi con",
     "signUp": "Crea account",
     "logIn": "Accedi",
     "loggingIn": "Accesso in corso...",
     "errors": {
-      "usernameAndPassword": "Inserisci il nome utente e la password",
-      "username": "Inserisci il nome utente",
+      "usernameAndPassword": "Inserisci il nome utente o l'email e la password",
+      "username": "Inserisci il nome utente o l'email",
       "password": "Inserisci la password",
+      "socialEmailExists": "Questa email appartiene già a un account AgriTwin. Accedi per entrare.",
       "invalidCredentials": "Password errata. Registrati se non hai un account."
     },
     "noAccount": "Non hai un account?"
@@ -152,7 +154,7 @@
       "requiredFields": "Compila tutti i campi",
       "invalidEmail": "Formato email non valido",
       "passwordMismatch": "Le password non coincidono",
-      "legalRequired": "Devi accettare la Privacy Notice e la Security Policy per creare un account.",
+      "legalRequired": "Devi accettare l'informativa sulla privacy e la politica di sicurezza per creare un account.",
       "createFailed": "Non è stato possibile creare l'account"
     },
     "legal": {
@@ -435,7 +437,7 @@
       },
       "areaLabel": "Superficie",
       "areaUnitLabel": "Unità di superficie",
-      "automaticArea": "Superficie calcolata dai confini. Cambia unità o rimuovi i confini per inserirla manualmente.",
+      "automaticArea": "Superficie calcolata dai confini.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -445,7 +447,9 @@
       },
       "boundary": {
         "section": "Confini del campo",
-        "optional": "Facoltativo: segna gli angoli per calcolare la superficie.",
+        "optional": "Facoltativo. Disegna una forma approssimativa o scrivi la superficie.",
+        "required": "Segna gli angoli. La superficie si calcola quando confermi.",
+        "addPoint": "Aggiungi punto",
         "draw": "Seleziona gli angoli",
         "edit": "Modifica confini",
         "remove": "Rimuovi i confini e inserisci la superficie manualmente",
@@ -555,6 +559,14 @@
       "zoneEditorHint": "Il confine verde e le aree escluse rosse restano fissi. Segna i punti della zona in blu.",
       "zoneArea": "Superficie della zona: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Tocca la mappa. Con tre punti conferma la zona e disegna la successiva.",
+      "needShape": "Disegna il campo nel passaggio precedente se vuoi aggiungere zone.",
+      "confirm": "Conferma zona",
+      "save": "Salva zona",
+      "corners": "{{count}} punti",
+      "empty": "Non ci sono ancora zone. Puoi continuare senza."
+    },
     "fieldZonePreview": {
       "legend": "Verde: confine del campo · Rosso: area esclusa · Viola: zona disegnata"
     },
@@ -568,6 +580,9 @@
       "allZones": "Tutte le zone",
       "addCrop": "Aggiungi un'altra coltura",
       "selectFaoCrop": "Seleziona una coltura dai suggerimenti della FAO.",
+      "noMatches": "Nessuna coltura corrisponde alla ricerca.",
+      "searchFailed": "Ricerca non riuscita. Riprova.",
+      "pickFromList": "Scegli una coltura dall'elenco per salvarla.",
       "zoneAlreadyHasCrop": "Ogni zona può avere una sola coltura attuale. Scegli zone diverse per colture diverse.",
       "sectionOutside": "La zona deve restare completamente all'interno del campo.",
       "sectionOverlap": "La zona non può sovrapporsi alle aree escluse o ad altre zone."
@@ -587,18 +602,22 @@
         },
         "characteristics": {
           "title": "Il tuo campo, in dettaglio",
-          "hint": "Indica il tipo, il terreno e la superficie. Disegna il perimetro se necessario."
+          "hint": "Scegli il tipo e il terreno. Campo aperto, serra e frutteto richiedono gli angoli."
+        },
+        "zones": {
+          "title": "Zone del campo",
+          "hint": "Facoltativo. Con tre punti conferma la zona e disegna la successiva."
         },
         "crops": {
           "title": "Cosa stai coltivando?",
-          "hint": "Aggiungi tutte le colture che vuoi e indica le zone in cui si trovano o si trovavano."
+          "hint": "Facoltativo. Una coltura per zona, o una sola se non ci sono zone."
         },
         "devices": {
           "title": "Connettiti al tuo campo",
           "hint": "Gestisci i dispositivi e termina quando sei pronto."
         }
       },
-      "requiredHint": "Nome, posizione, tipo e superficie sono obbligatori. Terreno, colture e dispositivi sono facoltativi.",
+      "requiredHint": "Obbligatori: nome, posizione, tipo e superficie.",
       "unknownSoil": "Non lo so",
       "errors": {
         "nameTooLong": "Usa un massimo di 100 caratteri.",

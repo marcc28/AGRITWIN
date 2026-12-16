@@ -194,11 +194,15 @@ export function getFieldCropsStyles(width: number, height: number) {
     },
     zonesHeading: {
       flexDirection: 'row',
-      alignItems: 'flex-end',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: 12,
       marginTop: 16,
       marginBottom: 16,
+    },
+    zonesHeadingCopy: {
+      flex: 1,
+      minWidth: 0,
     },
     zonesTitle: {
       color: Colors.light.text,
@@ -211,10 +215,13 @@ export function getFieldCropsStyles(width: number, height: number) {
       marginTop: 4,
     },
     zoneCount: {
+      flexShrink: 0,
+      maxWidth: '38%',
       color: Colors.light.textSecondary,
       fontWeight: '600',
       fontSize: 13,
       paddingBottom: 2,
+      textAlign: 'right',
     },
     zoneCard: {
       width: '100%',

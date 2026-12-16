@@ -207,7 +207,7 @@ describe('SocialLoginButtons', () => {
       );
 
       expect(Linking.createURL).toHaveBeenCalledWith('auth/oauth-callback', {
-        queryParams: { provider },
+        queryParams: { provider, intent: 'login' },
       });
     },
   );
@@ -267,7 +267,7 @@ describe('SocialLoginButtons', () => {
     });
 
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
-    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
     expect(setAuth).toHaveBeenCalledWith(
       'joan',
       'access-token',
@@ -291,7 +291,7 @@ describe('SocialLoginButtons', () => {
     });
 
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
-    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
     expect(setAuth).toHaveBeenCalledWith(
       'joan',
       'access-token',
@@ -336,7 +336,7 @@ describe('SocialLoginButtons', () => {
     fireEvent.press(screen.getByTestId('google-button'));
 
     await waitFor(() => {
-      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
     });
 
     await waitFor(() => {
@@ -368,6 +368,7 @@ describe('SocialLoginButtons', () => {
     await waitFor(() => {
       expect(exchangeFacebookLoginTicket).toHaveBeenCalledWith(
         'facebook-ticket',
+        'login',
       );
 
       expect(setAuth).toHaveBeenCalledWith(
@@ -393,7 +394,7 @@ describe('SocialLoginButtons', () => {
     fireEvent.press(screen.getByTestId('x-button'));
 
     await waitFor(() => {
-      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket');
+      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket', 'login');
 
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
@@ -514,6 +515,39 @@ describe('SocialLoginButtons', () => {
   // ---------------------------------------------------------------
   // Errors
   // ---------------------------------------------------------------
+
+  it('sends signup with an existing email to the login screen', async () => {
+    mockWebOAuthSuccess();
+    (exchangeGoogleLoginTicket as jest.Mock).mockRejectedValue(
+      new Error(
+        'This email already belongs to an AgriTwin account. Sign in with that account before linking this provider.',
+      ),
+    );
+
+    render(
+      <SocialLoginButtons
+        styles={styles}
+        loading={false}
+        onLoadingChange={jest.fn()}
+        onError={jest.fn()}
+        title="Crear compte"
+        mode="signup"
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId('google-button'));
+
+    await waitFor(() => {
+      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+        'ticket-123',
+        'signup',
+      );
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/auth/login',
+        params: { notice: 'socialEmailExists' },
+      });
+    });
+  });
 
   it('shows an error when Google ticket exchange fails', async () => {
     mockWebOAuthSuccess();

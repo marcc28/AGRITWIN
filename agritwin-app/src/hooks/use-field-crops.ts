@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { type FieldCrop } from '@/services/api_fieldCrops';
 import { NOT_AUTHENTICATED, fieldCropsQuery } from '@/services/queries';
@@ -15,6 +16,7 @@ type State = {
  * in the background; it is reloaded right after a crop is added or removed.
  */
 export function useFieldCrops(fieldId: number | null) {
+  useTranslation();
   const { data, error, isError, isFetching, refetch } = useCachedQuery({
     ...fieldCropsQuery(fieldId ?? -1),
     enabled: !!fieldId,

@@ -52,13 +52,16 @@ export type FacebookSignupRequired = {
 export type FacebookLoginResponse =
   FacebookLoginSuccess | FacebookSignupRequired;
 
+export type SocialIntent = 'login' | 'signup';
+
 export async function exchangeGoogleLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<XLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/google/exchange`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -137,13 +140,14 @@ export async function completeSocialSignup(
 }
 export async function exchangeXLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<XLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/x/exchange`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
 
   const data = await response.json();
@@ -157,13 +161,14 @@ export async function exchangeXLoginTicket(
 
 export async function exchangeFacebookLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<FacebookLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/facebook/exchange`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
 
   const data = await response.json();

@@ -209,7 +209,10 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+        'ticket-123',
+        'login',
+      );
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
         'access-token',
@@ -234,6 +237,7 @@ describe('SocialOAuthCallbackScreen', () => {
     await waitFor(() => {
       expect(exchangeFacebookLoginTicket).toHaveBeenCalledWith(
         'facebook-ticket',
+        'login',
       );
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
@@ -255,7 +259,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket');
+      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket', 'login');
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
         'access-token',

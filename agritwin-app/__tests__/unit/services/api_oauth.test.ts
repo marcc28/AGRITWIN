@@ -40,7 +40,7 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'google-ticket' }),
+          body: JSON.stringify({ ticket: 'google-ticket', intent: 'login' }),
         },
       );
 
@@ -281,7 +281,7 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'x-ticket' }),
+          body: JSON.stringify({ ticket: 'x-ticket', intent: 'login' }),
         },
       );
 
@@ -340,7 +340,10 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'facebook-ticket' }),
+          body: JSON.stringify({
+            ticket: 'facebook-ticket',
+            intent: 'login',
+          }),
         },
       );
 

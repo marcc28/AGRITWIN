@@ -90,9 +90,15 @@ export function FieldBoundaryPicker({
                 accessibilityRole="button"
                 accessibilityState={{ selected: active === null }}
                 onPress={() => setActive(null)}
-                style={[styles.cancel, active === null && styles.selected]}
+                style={active === null ? styles.addPoint : styles.cancel}
               >
-                <Text style={styles.cancelText}>{label('outer')}</Text>
+                <Text
+                  style={
+                    active === null ? styles.addPointText : styles.cancelText
+                  }
+                >
+                  {label('addPoint')}
+                </Text>
               </Pressable>
               {zones.map((_, i) => (
                 <Pressable
@@ -200,11 +206,11 @@ export function FieldBoundaryPicker({
                     setActive(zones.length);
                   }}
                   style={[
-                    styles.cancel,
+                    styles.exclude,
                     (!geometry || zones.length >= 20) && styles.disabled,
                   ]}
                 >
-                  <Text style={styles.cancelText}>{label('addExclusion')}</Text>
+                  <Text style={styles.excludeText}>{label('addExclusion')}</Text>
                 </Pressable>
               ) : null}
             </>

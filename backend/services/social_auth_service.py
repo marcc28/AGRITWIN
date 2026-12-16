@@ -149,22 +149,32 @@ def _token_pair(username: str) -> dict[str, str]:
     }
 
 
-async def complete_social_login(provider: str, identity: dict) -> dict:
+async def complete_social_login(
+    provider: str,
+    identity: dict,
+    *,
+    link_existing: bool = False,
+) -> dict:
     async with AsyncSessionLocal() as db:
         service = UserService(db)
-        user = await service.get_user_by_auth_provider(provider, str(identity["sub"]))
+        provider_user_id = str(identity["sub"])
+        user = await service.get_user_by_auth_provider(provider, provider_user_id)
         if user:
             return _token_pair(user.username)
 
         email = (identity.get("email") or "").strip().lower()
-        if email and await service.get_user_by_email(email):
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    "This email already belongs to an AgriTwin account. "
-                    "Sign in with that account before linking this provider."
-                ),
-            )
+        existing = await service.get_user_by_email(email) if email else None
+        if existing:
+            if not link_existing:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "This email already belongs to an AgriTwin account. "
+                        "Sign in with that account before linking this provider."
+                    ),
+                )
+            linked = await service.link_auth_provider(existing, provider, provider_user_id)
+            return _token_pair(linked.username)
 
     identity = {**identity, "sub": str(identity["sub"]), "email": email or None}
     return {

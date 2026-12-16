@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { getAuth } from '@/services/auth';
 import { getFieldCrops, type FieldCrop } from '@/services/api_fieldCrops';
@@ -11,9 +12,14 @@ const PAGE_SIZE = 20;
 
 /** Paginated crop list for the crops screen. */
 export function useInfiniteFieldCrops(fieldId: number | null) {
+  useTranslation();
   const query = useInfiniteQuery(
     {
-      queryKey: [...queryKeys.fieldCrops(fieldId ?? -1), 'infinite', PAGE_SIZE],
+      queryKey: [
+        ...queryKeys.fieldCrops(fieldId ?? -1),
+        'infinite',
+        PAGE_SIZE,
+      ],
       enabled: fieldId != null && Number.isFinite(fieldId),
       initialPageParam: 0,
       queryFn: async ({ pageParam }) => {

@@ -38,8 +38,7 @@ export default function SocialSignupScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [privacyAccepted, setPrivacyAccepted] = useState(false);
-  const [securityAccepted, setSecurityAccepted] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
 
   // -----------------------------
   // Legal document modal
@@ -114,13 +113,8 @@ export default function SocialSignupScreen() {
       return;
     }
 
-    if (!privacyAccepted) {
-      setErrorMessage('Has d’acceptar la política de privacitat.');
-      return;
-    }
-
-    if (!securityAccepted) {
-      setErrorMessage('Has d’acceptar les condicions de seguretat.');
+    if (!legalAccepted) {
+      setErrorMessage(t('signup.errors.legalRequired'));
       return;
     }
 
@@ -130,8 +124,8 @@ export default function SocialSignupScreen() {
       const result = await completeSocialSignup(
         signupToken,
         trimmedUsername,
-        privacyAccepted,
-        securityAccepted,
+        legalAccepted,
+        legalAccepted,
         signupEmail.trim() || undefined,
       );
 
@@ -231,74 +225,43 @@ export default function SocialSignupScreen() {
         {/* Legal */}
 
         <View style={styles.legalContainer}>
-          {/* Privacy */}
-
           <View style={styles.checkboxRow}>
             <Pressable
-              testID="privacy-checkbox-press"
-              onPress={() => setPrivacyAccepted(!privacyAccepted)}
+              testID="legal-checkbox"
+              onPress={() => setLegalAccepted((current) => !current)}
               disabled={loading}
               accessibilityRole="checkbox"
-              accessibilityLabel="Accept privacy notice"
+              accessibilityLabel={t('providerSignup.legal.accessibility')}
               accessibilityState={{
-                checked: privacyAccepted,
+                checked: legalAccepted,
                 disabled: loading,
               }}
             >
               <View
                 style={[
                   styles.checkbox,
-                  privacyAccepted && styles.checkboxChecked,
+                  legalAccepted && styles.checkboxChecked,
                 ]}
               >
-                {privacyAccepted && <Text style={styles.checkmark}>✓</Text>}
+                {legalAccepted && <Text style={styles.checkmark}>✓</Text>}
               </View>
             </Pressable>
-
             <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
+              {t('providerSignup.legal.acceptPrefix')}{' '}
               <Text
                 testID="privacy-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('privacy')}
               >
-                Privacy Notice
-              </Text>
-              .
-            </Text>
-          </View>
-
-          {/* Security */}
-
-          <View style={styles.checkboxRow}>
-            <Pressable
-              testID="security-checkbox-press"
-              onPress={() => setSecurityAccepted(!securityAccepted)}
-              disabled={loading}
-              accessibilityRole="checkbox"
-              accessibilityLabel="Accept security policy"
-              accessibilityState={{
-                checked: securityAccepted,
-                disabled: loading,
-              }}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  securityAccepted && styles.checkboxChecked,
-                ]}
-              >
-                {securityAccepted && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-            </Pressable>
-
-            <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
+                {t('signup.legal.privacy')}
+              </Text>{' '}
+              {t('providerSignup.legal.acceptJoin')}{' '}
               <Text
+                testID="security-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('security')}
               >
-                Security Policy
+                {t('signup.legal.security')}
               </Text>
               .
             </Text>
