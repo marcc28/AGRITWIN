@@ -27,6 +27,7 @@ from api.v1 import (
     provider,
     social_auth,
     tasks,
+    twin,
     user,
     weather,
     xauth,
@@ -103,6 +104,7 @@ app.include_router(weather.router, prefix="/api/v1")
 app.include_router(diagnosis.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(twin.router, prefix="/api/v1")
 app.include_router(
     payments.router,
     prefix="/api/v1/payments",

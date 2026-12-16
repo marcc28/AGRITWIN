@@ -8,15 +8,26 @@ Only crops with current `planted` status generate plants. Planned and harvested 
 
 ## Rendering and performance
 
-- Procedural plants use three instanced meshes per species. A high-quality zone has at most 600 instances, with a global target budget of 2,200 across planted zones. Low quality uses a global target of 800.
-- Tomato, corn, wheat, strawberry and sunflower use locally bundled, instanced GLB models at high quality. Each zone has at most 250 model instances and the global target is 500. A model-load error falls back to procedural plants. The two representations are never drawn together in one zone.
+- Every crop is one generated plant (`botanicalModel`), instanced across the zone. High quality uses a finer mesh; low quality uses a coarser one. A high-quality garden targets at most 2,200 plants, and a low-quality garden 800, with at most 600 in one zone.
+- The plant comes from a local botanical profile (`botanicalProfiles.ts`): scientific name first, then the common name. Known crops such as tomato, corn, wheat, lettuce and onion have a detailed shape. Any other matched profile uses its growth form, size and colours. A crop with no profile uses a generic broadleaf. Nothing is downloaded at runtime.
+- Selecting a zone in the list under the map outlines that same zone on the field. The old separate zone list inside the 3D card is gone.
+- A board is drawn only when it has a saved latitude and longitude. A board without a position stays in the device list and is not given a guessed point.
+- A home garden with no drawn boundary shows a short message instead of an invented field, both here and on the digital twin. Any other garden without a boundary asks for the outline.
 - Web rendering is on demand while wind is off. Device pixel ratio is capped at 1.5, antialiasing is disabled and the renderer requests a high-performance GPU. Wind is off by default. When enabled at high quality, a frame monitor can lower quality after sustained slow rendering.
-- The budgets cap instance counts, not guaranteed frame time. Performance still depends on the device GPU, browser and field shape. The renderer does not have multiple mesh LODs or measured cross-device benchmarks.
+- The budgets cap instance counts, not guaranteed frame time. Performance still depends on the device GPU, browser and field shape.
 
-The five GLBs are from the [Grab3D catalog](https://grab3d.com/developers/) with CC0 recorded in source metadata. Their respective sizes are 1.33, 1.19, 1.40, 1.30 and 1.72 MB. They load from the app bundle through Expo's asset resolver; no third-party model request occurs at runtime. Procedural profiles cover 25 FAO identifiers; unsupported crops use a visibly named generic profile. Add a new verified FAO mapping in `cropKind()` and a matching graphical profile in `FieldScene.tsx`.
+## Digital twin
+
+The dashboard shows the same garden live, between the devices card and the weather card. Soil colour is a brown scale from dry to wet. Plants are the same generated models as Crops, scaled by how far the crop has grown. Wind bends them; calm air leaves them still. Thirst leans a plant. The button under the map, "the next 3 days", opens `/twin-forecast`, which plays today and the next three days on its own.
+
+The forecast prefers `GET /api/v1/fields/{id}/twin-forecast`. If that route is missing, the app estimates the same soil balance locally. A reading older than 72 hours is ignored.
+
+Placing a board is a step after Wi-Fi and before saving it. The tap must fall inside the boundary and outside holes. A home garden without a boundary skips the map and saves the board with no position.
+
+Existing databases need the two columns in `backend/migrations/20261215_device_position.sql`. New installs already create them in `migrations.sql`.
 
 ## Verification
 
-`geometry.test.ts` checks GPS projection, irregular boundaries, assignments, deterministic and denser placement, excluded areas, scale bounds, FAO matching and non-planted statuses. The Crops screen test checks that the current field visualization appears and that recommendations remain reachable. An authenticated browser check showed the selected real field on Crops. That real field had no current crop, so it correctly displayed bare ground. A synthetic local fixture showed densely planted tomato and corn zones without changing Supabase. These visual checks do not prove a specific frame rate on every device.
+`geometry.test.ts` checks GPS projection, irregular boundaries, assignments, deterministic placement, excluded areas, scale bounds, FAO matching, non-planted statuses and a sensor with or without coordinates. The Crops screen test checks the current field, the shared zone highlight and that recommendations stay on the crop card. Twin tests cover the live card, the forecast screen, wind, soil colour, a home garden and a placed sensor. Backend tests cover the soil balance, the forecast route and rejecting a board placed outside the field.
 
-No backend schema change or Supabase migration is required for this visualization.
+Drawing the crops does not need a schema change. Saving where a board sits does: `devices.lat` and `devices.lon`.

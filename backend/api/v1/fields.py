@@ -15,6 +15,7 @@ from db import AsyncSessionLocal, User
 from db.schema import Field, Zone
 from models.fields import (
     DeviceCreate,
+    DevicePosition,
     FieldCreate,
     FieldDetailRead,
     FieldDeviceRead,
@@ -26,6 +27,7 @@ from services.field_geometry_service import (
     BORDER_FIELD_TYPES,
     MAX_AREA,
     field_geometry,
+    require_device_point,
     validate_sections,
 )
 from services.field_zones_service import read_field_zones, save_field_zones
@@ -152,6 +154,41 @@ def _require_field_data(body, size_m2, lat, lon):
         raise ValueError("Area is required")
     if body.soil_type not in {None, "loam", "clay", "sandy"}:
         raise ValueError("Invalid soil type")
+
+
+def _device_read(row) -> FieldDeviceRead:
+    return FieldDeviceRead(
+        id=row.id,
+        battery_status=bool(row.battery_status),
+        brand=row.brand,
+        serial_number=row.serial_number,
+        lat=getattr(row, "lat", None),
+        lon=getattr(row, "lon", None),
+    )
+
+
+async def _place_device(session, field_id: int, lat: float | None, lon: float | None):
+    """Checks a board position. No coordinates means the board is not placed."""
+    if lat is None and lon is None:
+        return None, None
+    try:
+        lat, lon = _clean_coords(lat, lon)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from None
+    result = await session.execute(
+        text("SELECT boundary, excluded_zones FROM fields WHERE id = :field_id"),
+        {"field_id": field_id},
+    )
+    row = result.one()
+    try:
+        require_device_point(
+            {"lat": lat, "lon": lon},
+            _read_boundary(row.boundary),
+            _read_boundary(row.excluded_zones) or [],
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from None
+    return lat, lon
 
 
 def _clean_coords(
@@ -337,7 +374,7 @@ async def get_field(
 
         devices_result = await session.execute(
             text(
-                SELECT_PREFIX + "id, battery_status, brand, serial_number "
+                SELECT_PREFIX + "id, battery_status, brand, serial_number, lat, lon "
                 "FROM devices WHERE field_id = :field_id AND " + REAL_DEVICE + " ORDER BY id"
             ),
             {"field_id": field_id},
@@ -362,15 +399,7 @@ async def get_field(
         photo_data=getattr(row, "photo_data", None),
         devices_online=sum(1 for device in devices if device.battery_status),
         simulated_data=not devices,
-        devices=[
-            FieldDeviceRead(
-                id=device.id,
-                battery_status=bool(device.battery_status),
-                brand=device.brand,
-                serial_number=device.serial_number,
-            )
-            for device in devices
-        ],
+        devices=[_device_read(device) for device in devices],
     )
 
 
@@ -476,17 +505,21 @@ async def create_device(
             await _require_owned_field(session, field_id, current_user.id)
         except FieldAccessError:
             raise HTTPException(status_code=404, detail=FIELD_NOT_FOUND) from None
+        lat, lon = await _place_device(session, field_id, body.lat, body.lon)
         try:
             await session.execute(
                 text(
-                    "INSERT INTO devices (id, field_id, brand, serial_number) "
-                    "VALUES (:id, :field_id, :brand, :serial_number)"
+                    "INSERT INTO devices "
+                    "(id, field_id, brand, serial_number, lat, lon) "
+                    "VALUES (:id, :field_id, :brand, :serial_number, :lat, :lon)"
                 ),
                 {
                     "id": device_id,
                     "field_id": field_id,
                     "brand": brand,
                     "serial_number": serial,
+                    "lat": lat,
+                    "lon": lon,
                 },
             )
             # The first real device replaces the simulated data of the garden.
@@ -505,6 +538,8 @@ async def create_device(
         battery_status=False,
         brand=brand,
         serial_number=serial,
+        lat=lat,
+        lon=lon,
     )
 
 
@@ -562,12 +597,39 @@ async def update_device(
                 detail=DEVICE_CONFLICT,
             ) from None
 
-    return FieldDeviceRead(
-        id=row.id,
-        battery_status=bool(row.battery_status),
-        brand=row.brand,
-        serial_number=row.serial_number,
-    )
+    return _device_read(row)
+
+
+@router.put(
+    "/fields/{field_id}/devices/{device_id}/position",
+    responses=HTTP_400 | HTTP_404,
+)
+async def place_device(
+    field_id: int,
+    device_id: str,
+    body: DevicePosition,
+    current_user: User = Depends(get_current_user),
+) -> FieldDeviceRead:
+    """Saves where a board already linked to this field sits on the map."""
+    async with AsyncSessionLocal() as session:
+        try:
+            await _require_owned_field(session, field_id, current_user.id)
+        except FieldAccessError:
+            raise HTTPException(status_code=404, detail=FIELD_NOT_FOUND) from None
+        lat, lon = await _place_device(session, field_id, body.lat, body.lon)
+        result = await session.execute(
+            text(
+                "UPDATE devices SET lat = :lat, lon = :lon "
+                "WHERE id = :id AND field_id = :field_id AND " + REAL_DEVICE + " "
+                "RETURNING id, battery_status, brand, serial_number, lat, lon"
+            ),
+            {"lat": lat, "lon": lon, "id": device_id, "field_id": field_id},
+        )
+        row = result.one_or_none()
+        if not row:
+            raise HTTPException(status_code=404, detail=DEVICE_NOT_FOUND)
+        await session.commit()
+    return _device_read(row)
 
 
 @router.delete(

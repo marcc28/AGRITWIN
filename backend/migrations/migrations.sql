@@ -193,6 +193,10 @@ CREATE TABLE devices (
     -- its readings, when the first real device is registered.
     is_simulated BOOLEAN NOT NULL DEFAULT FALSE,
 
+    -- Where the board sits inside the field. Empty until it is placed.
+    lat DOUBLE PRECISION,
+    lon DOUBLE PRECISION,
+
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_devices_field

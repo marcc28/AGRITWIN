@@ -26,6 +26,16 @@ jest.mock('@/hooks/use-cached-query', () => ({
   useCachedQuery: jest.fn(() => mockZonesResult),
 }));
 
+jest.mock('@/digital-twin/TwinZonesCard', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    TwinZonesCard: ({ fieldId }: { fieldId: number }) => (
+      <Text>{`twin-zones:${fieldId}`}</Text>
+    ),
+  };
+});
+
 jest.mock('@/field-visualization/FieldVisualization', () => {
   const { Text } =
     jest.requireActual<typeof import('react-native')>('react-native');
@@ -114,6 +124,7 @@ describe('CropsScreen', () => {
 
     expect(mockedUseInfiniteCrops).toHaveBeenCalledWith(7);
     expect(screen.getByText('field-3d:7')).toBeTruthy();
+    expect(screen.getByText('twin-zones:7')).toBeTruthy();
     expect(screen.queryByText('recommendations.view')).toBeNull();
   });
 

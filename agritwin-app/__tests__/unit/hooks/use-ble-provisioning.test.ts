@@ -11,6 +11,7 @@ import { createFakeBleManager } from '../helpers/fakeBleManager';
 jest.mock('@/services/api', () => ({
   getField: jest.fn(),
   createDevice: jest.fn(),
+  updateDevicePosition: jest.fn(),
 }));
 jest.mock('@/services/bleManager', () => ({ getBleManager: jest.fn() }));
 jest.mock('@/services/blePermissions', () => ({
@@ -72,11 +73,20 @@ async function selectBoard(result: Hook) {
   await flush();
 }
 
+const SPOT = { lat: 41.6, lon: 0.62 };
+
 async function submitWifi(result: Hook, ssid = 'Home', password = 'pw') {
   await act(async () => {
     void result.current.submitWifi(ssid, password);
   });
   await flush(10);
+}
+
+async function confirmPlace(result: Hook, point: typeof SPOT | null = SPOT) {
+  await act(async () => {
+    void result.current.confirmPlace(point);
+  });
+  await flush();
 }
 
 describe('useBleProvisioning', () => {
@@ -128,6 +138,8 @@ describe('useBleProvisioning', () => {
     expect(result.current.boardInfo?.deviceId).toBe('esp32_A1B2C3D4E5F6');
 
     await submitWifi(result, 'Casa', 'secret');
+    expect(result.current.step).toBe('place');
+    await confirmPlace(result);
     expect(result.current.step).toBe('success');
     expect(result.current.registration).toBe('created');
     expect(result.current.boardStatus).toBe('connected');
@@ -135,6 +147,8 @@ describe('useBleProvisioning', () => {
       id: 'esp32_A1B2C3D4E5F6',
       brand: 'AgriTwin',
       serial_number: 'A1B2C3D4E5F6',
+      lat: SPOT.lat,
+      lon: SPOT.lon,
     });
     expect(fake.manager.cancelDeviceConnection).toHaveBeenCalledWith(BOARD.id);
   });
@@ -236,6 +250,8 @@ describe('useBleProvisioning', () => {
 
     fake.setAnswerToConnect(['connected']);
     await submitWifi(result);
+    expect(result.current.step).toBe('place');
+    await confirmPlace(result, null);
     expect(result.current.step).toBe('success');
   });
 
@@ -248,6 +264,8 @@ describe('useBleProvisioning', () => {
     await submitWifi(result);
 
     expect(fake.manager.connectToDevice).toHaveBeenCalledTimes(2);
+    expect(result.current.step).toBe('place');
+    await confirmPlace(result, null);
     expect(result.current.step).toBe('success');
   });
 
@@ -258,6 +276,8 @@ describe('useBleProvisioning', () => {
     await selectBoard(result);
 
     await submitWifi(result);
+    expect(result.current.step).toBe('place');
+    await confirmPlace(result);
     expect(result.current.errorCode).toBe('registration_failed');
     const writes =
       fake.manager.writeCharacteristicWithResponseForDevice.mock.calls.length;
@@ -279,6 +299,8 @@ describe('useBleProvisioning', () => {
     await selectBoard(result);
 
     await submitWifi(result);
+    expect(result.current.step).toBe('place');
+    await confirmPlace(result);
 
     expect(result.current.step).toBe('success');
     expect(result.current.registration).toBe('already_linked');

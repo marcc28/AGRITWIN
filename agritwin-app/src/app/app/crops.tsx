@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   ScrollView,
   Text,
@@ -12,6 +12,7 @@ import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { FieldCropsCard } from '@/components/FieldCropsCard';
+import { TwinZonesCard } from '@/digital-twin/TwinZonesCard';
 import FieldVisualization from '@/field-visualization/FieldVisualization';
 import { useCurrentField } from '@/hooks/use-current-field';
 import { useCachedQuery } from '@/hooks/use-cached-query';
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
   const { width, height } = useWindowDimensions();
   const styles = getCropsStyles(width, height);
   const field = useCurrentField();
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const openAddCrop = createAddCropHandler(field, router.push);
   const crops = useInfiniteFieldCrops(field ? Number(field.id) : null);
   const zonesQuery = useCachedQuery({
@@ -131,10 +133,19 @@ export default function SettingsScreen() {
           <Text style={styles.title}>{t('settings.title')}</Text>
 
           {field ? (
-            <FieldVisualization
-              fieldId={Number(field.id)}
-              height={Math.min(460, Math.max(300, width * 0.42))}
-            />
+            <>
+              <FieldVisualization
+                fieldId={Number(field.id)}
+                height={Math.min(460, Math.max(300, width * 0.42))}
+                selectedZoneId={selectedZoneId}
+                onSelectZone={setSelectedZoneId}
+              />
+              <TwinZonesCard
+                fieldId={Number(field.id)}
+                selectedZoneId={selectedZoneId}
+                onSelectZone={setSelectedZoneId}
+              />
+            </>
           ) : null}
 
           <FieldCropsCard

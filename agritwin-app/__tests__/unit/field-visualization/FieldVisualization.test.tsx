@@ -33,6 +33,7 @@ jest.mock('@/field-visualization/FieldCanvas', () => {
     field,
     quality,
     wind,
+    selectedZoneId,
     onSelectZone,
     onSelectPlant,
     onSlow,
@@ -40,12 +41,13 @@ jest.mock('@/field-visualization/FieldCanvas', () => {
     field: { name: string; zones: { id: string; name: string }[] };
     quality: string;
     wind: boolean;
+    selectedZoneId: string | null;
     onSelectZone: (zone: unknown) => void;
     onSelectPlant: (zone: unknown, index: number) => void;
     onSlow: () => void;
   }) => (
     <View>
-      <Text testID="scene">{`${field.name}:${quality}:${wind}`}</Text>
+      <Text testID="scene">{`${field.name}:${quality}:${wind}:${selectedZoneId ?? ''}`}</Text>
       <Pressable
         testID="scene-zone"
         onPress={() => onSelectZone(field.zones[0])}
@@ -114,16 +116,19 @@ test('loads only current planted crops and shows their zone and species', async 
     status: 'planted',
   });
   expect(screen.getByText('field3d.title · Hort')).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'North · Tomate' }));
-  expect(screen.getByText('North: Tomate')).toBeTruthy();
+  expect(screen.queryByText('field3d.zones')).toBeNull();
+  fireEvent.press(screen.getByTestId('scene-zone'));
+  expect(screen.getByText('Hort:high:false:11')).toBeTruthy();
   fireEvent.press(
     screen.getByRole('button', { name: 'field3d.wind: field3d.off' }),
   );
-  expect(screen.getByText('Hort:high:true')).toBeTruthy();
+  expect(screen.getByText('Hort:high:true:11')).toBeTruthy();
   fireEvent.press(
-    screen.getByRole('button', { name: 'field3d.quality: high' }),
+    screen.getByRole('button', {
+      name: 'field3d.quality: field3d.qualityHigh',
+    }),
   );
-  expect(screen.getByText('Hort:low:true')).toBeTruthy();
+  expect(screen.getByText('Hort:low:true:11')).toBeTruthy();
 });
 
 test('shows the polygon fallback when WebGL is unavailable', async () => {
@@ -142,6 +147,18 @@ test('shows a loading error rather than a misleading field', async () => {
   expect(screen.queryByTestId('scene')).toBeNull();
 });
 
+test('says a home garden has no 3D view', async () => {
+  (getField as jest.Mock).mockResolvedValue({
+    ...field,
+    field_type: 'home_garden',
+    boundary: null,
+  });
+  render(<FieldVisualization fieldId={8} />);
+  await waitFor(() =>
+    expect(screen.getByText('field3d.homeGarden')).toBeTruthy(),
+  );
+});
+
 test('does not invent a field when no boundary was recorded', async () => {
   (getField as jest.Mock).mockResolvedValue({ ...field, boundary: null });
   render(<FieldVisualization fieldId={8} />);
@@ -154,7 +171,7 @@ test('allows inspecting the current crop and adjusting the scene', async () => {
   render(<FieldVisualization fieldId={8} />);
   await waitFor(() => expect(screen.getByTestId('scene')).toBeTruthy());
   fireEvent.press(screen.getByTestId('scene-zone'));
-  expect(screen.getByText('North: Tomate')).toBeTruthy();
+  expect(screen.getByText('Hort:high:false:11')).toBeTruthy();
   fireEvent.press(screen.getByTestId('scene-plant'));
   expect(screen.getByText(/field3d.plant 3/)).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'field3d.rotateLeft' }));
@@ -162,5 +179,21 @@ test('allows inspecting the current crop and adjusting the scene', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'field3d.zoomIn' }));
   fireEvent.press(screen.getByRole('button', { name: 'field3d.zoomOut' }));
   fireEvent.press(screen.getByTestId('scene-slow'));
-  expect(screen.getByText('Hort:low:false')).toBeTruthy();
+  expect(screen.getByText('Hort:low:false:11')).toBeTruthy();
+});
+
+test('lights the zone chosen from the crops list', async () => {
+  const onSelectZone = jest.fn();
+  render(
+    <FieldVisualization
+      fieldId={8}
+      selectedZoneId="11"
+      onSelectZone={onSelectZone}
+    />,
+  );
+  await waitFor(() =>
+    expect(screen.getByText('Hort:high:false:11')).toBeTruthy(),
+  );
+  fireEvent.press(screen.getByTestId('scene-zone'));
+  expect(onSelectZone).toHaveBeenCalledWith('11');
 });

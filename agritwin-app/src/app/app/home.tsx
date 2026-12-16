@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { WeatherAlertBanner } from '@/components/WeatherAlerts';
 import { WeatherCard } from '@/components/WeatherCard';
 import { FieldDevicesCard } from '@/components/FieldDevicesCard';
+import { DigitalTwinCard } from '@/digital-twin/DigitalTwinCard';
 
 import { WeatherAlert } from '@/services/api';
 import { activeAlerts } from '@/constants/weather';
@@ -162,6 +163,8 @@ export default function HomeScreen() {
                 onPress={openField}
                 onRetry={devices.retry}
               />
+
+              <DigitalTwinCard key={field.id} fieldId={Number(field.id)} />
             </>
           ) : null}
 

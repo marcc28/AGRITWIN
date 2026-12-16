@@ -92,6 +92,29 @@ const field: FieldSceneData = {
   ],
 };
 
+test('draws a sensor only where it was placed', () => {
+  let tree: ReturnType<typeof create>;
+  act(() => {
+    tree = create(
+      <FieldScene
+        field={{
+          ...field,
+          devices: [{ id: 'esp', x: 4, z: 5 }],
+        }}
+        selectedZoneId={null}
+        onSelectZone={jest.fn()}
+        onSelectPlant={jest.fn()}
+        wind={false}
+        quality="high"
+      />,
+    );
+  });
+  expect(
+    tree!.root.findAll((node) => node.props.name === 'device-marker'),
+  ).toHaveLength(1);
+  act(() => tree!.unmount());
+});
+
 test('draws one crop species inside the registered field and its exclusions', () => {
   let tree: ReturnType<typeof create>;
   act(() => {
