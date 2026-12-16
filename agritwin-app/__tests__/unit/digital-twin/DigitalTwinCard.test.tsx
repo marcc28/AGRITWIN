@@ -416,7 +416,7 @@ test('advances the forecast days on its own and then starts again', async () => 
   try {
     fireEvent.press(screen.getByTestId('twin-day-1'));
     for (const expected of ['2:rain', '3:storm', '0:clear', '1:clouds']) {
-      act(() => jest.advanceTimersByTime(1800));
+      act(() => jest.advanceTimersByTime(5000));
       expect(screen.getByTestId('canvas-day').props.children).toBe(expected);
     }
   } finally {

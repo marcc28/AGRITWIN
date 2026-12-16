@@ -160,9 +160,7 @@ export default function FieldVisualization({
         <ActivityIndicator accessibilityLabel={t('field3d.loading')} />
       )}
       {error && (
-        <Text style={{ color: '#a43e3e' }}>
-          {t('field3d.loadError')}: {error}
-        </Text>
+        <Text style={{ color: '#a43e3e' }}>{t('field3d.loadError')}</Text>
       )}
       {!loading && !error && !field && (
         <Text testID="field3d-empty" style={{ color: '#637168' }}>

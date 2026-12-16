@@ -124,6 +124,7 @@ export default function CalendarScreen() {
                   item={item}
                   onSeen={(row) => void garden.seeRecommendation(row)}
                   onConvert={(row) => void garden.makeTask(row)}
+                  onDelete={(row) => void garden.removeRecommendation(row)}
                 />
               ))}
             </View>

@@ -1,4 +1,5 @@
 import { authenticatedFetch, getAuth } from './auth';
+import { checkoutReturnUrls } from '@/utils/checkoutReturn';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 
@@ -17,6 +18,19 @@ function publishBasketCount(count: number) {
 
 export function getCachedBasketCount() {
   return cachedBasketCount;
+}
+
+/** Turns a basket error key into the reader's language. Server text is kept. */
+export function basketErrorText(
+  error: unknown,
+  translate: (key: string) => string,
+  fallbackKey: string,
+): string {
+  const raw = error instanceof Error ? error.message : '';
+  if (raw.startsWith('basket.') || raw.startsWith('market.')) {
+    return translate(raw);
+  }
+  return raw || translate(fallbackKey);
 }
 
 export function subscribeBasketCount(listener: BasketCountListener) {
@@ -94,7 +108,7 @@ export async function getBasketCount(): Promise<number> {
     throw new Error(
       typeof data?.detail === 'string'
         ? data.detail
-        : 'No s’ha pogut carregar la cistella',
+        : 'basket.errors.loadFailed',
     );
   }
 
@@ -175,7 +189,7 @@ async function basketRequest(
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut actualitzar el basket'));
+    throw new Error(errorDetail(data, 'basket.errors.updateFailed'));
   }
 
   return data;
@@ -187,10 +201,10 @@ export async function addBasketItem(
   quantity = 1.5,
 ): Promise<unknown> {
   if (!productId) {
-    throw new Error('El producte no és vàlid');
+    throw new Error('basket.errors.invalidProduct');
   }
   if (!Number.isFinite(quantity) || quantity <= 0) {
-    throw new Error('La quantitat ha de ser superior a zero');
+    throw new Error('basket.errors.invalidQuantity');
   }
 
   return basketRequest('/items', {
@@ -207,7 +221,7 @@ export async function createBasketCheckoutSession(): Promise<string> {
 
   const auth = await getAuth();
   if (!auth?.token) {
-    throw new Error('Inicia sessió per poder comprar');
+    throw new Error('basket.errors.signIn');
   }
 
   const response = await authenticatedFetch(
@@ -218,6 +232,7 @@ export async function createBasketCheckoutSession(): Promise<string> {
         Authorization: `Bearer ${auth.token}`,
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify(checkoutReturnUrls()),
     },
     auth.token,
   );
@@ -227,12 +242,12 @@ export async function createBasketCheckoutSession(): Promise<string> {
     throw new Error(
       errorDetail(
         data,
-        `No s’ha pogut iniciar la compra (HTTP ${response.status})`,
+        'basket.errors.checkoutFailed',
       ),
     );
   }
   if (typeof data?.url !== 'string' || !data.url) {
-    throw new Error("El servidor no ha retornat l'URL de Stripe");
+    throw new Error('basket.errors.noStripeUrl');
   }
 
   return data.url;
@@ -264,10 +279,10 @@ export async function updateBasketItem(
   quantity: number,
 ): Promise<unknown> {
   if (!productId) {
-    throw new Error('L’identificador del producte no és vàlid');
+    throw new Error('basket.errors.invalidId');
   }
   if (!Number.isFinite(quantity) || quantity <= 0) {
-    throw new Error('La quantitat ha de ser superior a zero');
+    throw new Error('basket.errors.invalidQuantity');
   }
 
   return basketRequest(`/items/${encodeURIComponent(productId)}`, {
@@ -279,7 +294,7 @@ export async function updateBasketItem(
 /** DELETE /api/v1/payments/basket/items/{productId} */
 export async function deleteBasketItem(productId: string): Promise<void> {
   if (!productId) {
-    throw new Error('L’identificador del producte no és vàlid');
+    throw new Error('basket.errors.invalidId');
   }
 
   await basketRequest(`/items/${encodeURIComponent(productId)}`, {

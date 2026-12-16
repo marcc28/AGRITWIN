@@ -8,10 +8,11 @@ type Props = {
   item: GardenRecommendation;
   onSeen: (item: GardenRecommendation) => void;
   onConvert: (item: GardenRecommendation) => void;
+  onDelete: (item: GardenRecommendation) => void;
 };
 
-/** A short notice. The gardener can dismiss it or turn it into a task. */
-export function RecommendationCard({ item, onSeen, onConvert }: Props) {
+/** A short notice. The gardener can dismiss it, delete it or turn it into a task. */
+export function RecommendationCard({ item, onSeen, onConvert, onDelete }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -44,6 +45,14 @@ export function RecommendationCard({ item, onSeen, onConvert }: Props) {
           onPress={() => onConvert(item)}
         >
           <Text style={styles.quietText}>{t('tasks.convert')}</Text>
+        </Pressable>
+        <Pressable
+          testID={`recommendation-delete-${item.id}`}
+          accessibilityRole="button"
+          style={styles.quietButton}
+          onPress={() => onDelete(item)}
+        >
+          <Text style={styles.quietText}>{t('tasks.delete')}</Text>
         </Pressable>
       </View>
     </View>

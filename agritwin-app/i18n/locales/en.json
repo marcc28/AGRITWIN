@@ -7,7 +7,6 @@
   "home": {
     "titleFirst": "Your garden,",
     "titleSecond": "growing better every day.",
-    "subtitle": "Tasks, weather and crops tailored to your garden.",
     "workingOn": "We will work on the field",
     "todayTasks": "Today's tasks",
     "todayTasksHint": "See the tasks scheduled for today",
@@ -57,7 +56,7 @@
       "update": "Could not update the task",
       "delete": "The task could not be deleted"
     },
-    "recommendations": "Notices",
+    "recommendations": "Recommendations",
     "done": "Done",
     "edit": "Edit task",
     "aiBadge": "AI",
@@ -109,6 +108,14 @@
     "planted": "Planted",
     "noDate": "Date unavailable",
     "expectedHarvest": "Expected harvest",
+    "harvestedAsk": "Has this planting already been harvested?",
+    "searchCrop": "Search for a crop",
+    "searchHint": "Type at least two letters.",
+    "noCropMatch": "No crop matches that search.",
+    "saveZone": "Save",
+    "savingZone": "Saving…",
+    "saveFailed": "The crop could not be saved.",
+    "harvestFailed": "The crop could not be removed from the zone.",
     "status": "Status",
     "statuses": {
       "planned": "Planned",
@@ -794,6 +801,10 @@
       "addToBasket": "Add to basket",
       "addingToBasket": "Adding to basket…",
       "checkingBasket": "Checking basket…",
+      "addedTitle": "Product added",
+      "addedMessage": "{{quantity}} kg of {{product}} added to the basket.",
+      "addFailed": "The product could not be added to the basket.",
+      "removeFailed": "The product could not be removed from the basket.",
       "addedTapToRemove": "Added to basket · Tap to remove",
       "removeFromBasket": "Remove product from basket",
       "removingFromBasket": "Removing from basket…",
@@ -809,7 +820,18 @@
       "paymentConfirmation": "Stripe completed the payment flow. The server will send the final order confirmation.",
       "startFailed": "Could not start the payment.",
       "preparing": "Preparing payment…",
-      "buy": "Buy"
+      "buy": "Buy",
+      "signIn": "Sign in to buy.",
+      "noStripeUrl": "The server did not return the Stripe URL.",
+      "completedTitle": "Payment completed",
+      "completedBody": "The payment was accepted. You can go back to the market.",
+      "backToMarket": "Back to the market"
+    },
+    "photos": {
+      "image": "Image {{index}} of {{name}}",
+      "previous": "Previous image",
+      "next": "Next image",
+      "show": "Show image {{index}}"
     },
     "come_to_merkat": "Back to the market",
     "addProduct": {
@@ -890,7 +912,7 @@
       "emptyDescription": "Add your first product to start managing your catalogue.",
       "legalDescription": "Manage the market’s legal information.",
       "termsAndConditions": "Terms and conditions",
-      "termsDescription": "Here you can create, edit, and publish the market’s terms of use.",
+      "termsDescription": "Read the privacy notice and the security policy that apply to the market.",
       "comingSoon": "Module pending backend connection",
       "loading": "Loading the management center...",
       "loadFailed": "Could not load",
@@ -1008,7 +1030,7 @@
   },
   "field3d": {
     "title": "3D field view",
-    "illustrative": "Plants identify the recorded species; positions and appearance are illustrative, not live growth data.",
+    "illustrative": "Each plant is the crop recorded in that zone. Shape and place are a guide, not a live measurement.",
     "loading": "Loading field view",
     "loadError": "Could not load field geometry",
     "noGeometry": "This field has no recorded boundary. Add a boundary to see its real shape.",
@@ -1186,6 +1208,23 @@
   "startup": {
     "loading": "Getting your data ready…"
   },
+  "readings": {
+    "subtitleField": "Field data · {{count}} sensors",
+    "subtitleSensor": "Sensor data · {{id}}",
+    "latest": "Latest reading",
+    "maxMin": "Max {{max}} · Min {{min}}",
+    "evolution": "Trend",
+    "recent": "Last {{count}} readings",
+    "first": "First {{time}}",
+    "last": "Last {{time}}",
+    "soilDry": "The soil is dry",
+    "soilOk": "Soil moisture is fine",
+    "soilDryAdvice": "Soil moisture is low. Check the watering, preferably early in the morning or in the evening.",
+    "soilOkAdvice": "No need to water right now. Check again tomorrow.",
+    "realOne": "Real readings from device {{id}}.",
+    "realMany": "Average of {{count}} sensors in the field.",
+    "noWeather": "Weather forecast is not included."
+  },
   "simulatedData": {
     "badge": "Simulated data",
     "sensorHint": "Connect a board to see the real readings of your field.",
@@ -1224,7 +1263,16 @@
     "cancel": "Cancel",
     "errors": {
       "checkoutFailed": "Could not start checkout.",
-      "removeFailed": "Error removing the product."
+      "removeFailed": "The product could not be removed from the basket.",
+      "addFailed": "The product could not be added to the basket.",
+      "loadFailed": "The basket could not be loaded.",
+      "updateFailed": "The basket could not be updated.",
+      "invalidProduct": "The product is not valid.",
+      "invalidQuantity": "The quantity must be greater than zero.",
+      "invalidId": "The product identifier is not valid.",
+      "signIn": "Sign in to buy.",
+      "noStripeUrl": "The server did not return the Stripe URL.",
+      "quantityFailed": "The quantity could not be changed."
     }
   },
   "notifications": {

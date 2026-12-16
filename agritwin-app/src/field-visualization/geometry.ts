@@ -52,12 +52,15 @@ export type FieldSceneData = {
   devices?: { id: string; x: number; z: number }[];
 };
 
-/** Illustrative scale for field-wide readability; it is not a measured plant height. */
+/**
+ * Illustrative scale, not a measured plant height. It grows with the field so
+ * a crop keeps the same size on screen when the camera steps back.
+ */
 export function visualPlantScale(
   field: Pick<FieldSceneData, 'width' | 'depth'>,
 ): number {
-  const extent = Math.max(field.width, field.depth);
-  return Math.min(5, Math.max(1.5, (2.5 * extent) / 90));
+  const extent = Math.max(field.width, field.depth, 1);
+  return Math.max(1.5, (2.5 * extent) / 90);
 }
 
 const RADIUS = 6371008.8;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import type { SceneWeather, Sky } from './twinForecast';
@@ -16,8 +16,8 @@ const PUFFS: [number, number, number, number][] = [
   [1.8, -0.1, -0.1, 0.55],
   [-1.75, -0.1, 0.1, 0.5],
 ];
-const MAX_DROPS = { high: 1600, low: 480 };
-const MAX_FLAKES = { high: 900, low: 320 };
+const MAX_DROPS = { high: 880, low: 300 };
+const MAX_FLAKES = { high: 520, low: 200 };
 const STARS = 110;
 const BOLT_SEGMENTS = 12;
 /** Clouds float this high (× garden size), always above the camera. */
@@ -330,7 +330,7 @@ function CloudLayer({
   );
 }
 
-/** Rain or snow falling from the cloud base to the ground. */
+/** Rain or snow across the whole picture, in front of the camera. */
 function Precipitation({
   field,
   extent,
@@ -339,7 +339,6 @@ function Precipitation({
   windSpeed,
   animate,
   quality,
-  base,
 }: {
   field: TwinField;
   extent: number;
@@ -348,40 +347,45 @@ function Precipitation({
   windSpeed: number;
   animate: boolean;
   quality: 'low' | 'high';
-  base: CloudBase;
 }) {
-  const count =
-    kind === 'snow'
-      ? Math.min(MAX_FLAKES[quality], Math.round(700 + amountMm * 80))
-      : Math.min(MAX_DROPS[quality], Math.round(900 + amountMm * 80));
-  // Wide enough to cover the field and the ground around it in the view.
-  const reach = Math.max(field.width, field.depth, extent) * 4;
-  const spreadX = reach;
-  const spreadZ = reach;
+  const count = kind === 'snow' ? MAX_FLAKES[quality] : MAX_DROPS[quality];
+  const camera = useThree((state) => state.camera);
   const drops = useMemo(() => {
     const next = random(field.id * 31 + count);
     return Array.from({ length: count }, () => ({
-      x: (next() - 0.5) * spreadX,
+      // Across and down the whole picture, not only over the garden.
+      across: (next() - 0.5) * 2.15,
       y: next(),
-      z: (next() - 0.5) * spreadZ,
+      depth: 0.72 + next() * 0.5,
       phase: next() * Math.PI * 2,
     }));
-  }, [field.id, spreadX, spreadZ, count]);
+  }, [field.id, count]);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const size = Math.max(0.06, extent / 55);
+  const local = useMemo(() => new THREE.Vector3(), []);
   const slant = kind === 'rain' ? Math.min(0.45, windSpeed / 25) : 0;
 
   const place = (time: number) => {
-    const top = base.current;
+    const perspective = camera as THREE.PerspectiveCamera;
+    const halfHeight = Math.tan(((perspective.fov || 50) / 2) * DEG);
+    const halfWidth = halfHeight * (perspective.aspect || 1);
+    const distance = Math.max(extent * 0.8, camera.position.length() * 0.62);
+    const size = Math.max(0.06, distance / 55);
     drops.forEach((drop, index) => {
+      const dist = distance * drop.depth;
       const sideways =
         kind === 'snow' ? Math.sin(time * 0.8 + drop.phase) * size * 2.5 : 0;
-      // The slant is drawn, not accumulated, so the shower stays over the whole field.
-      const drift = slant * (1 - drop.y) * Math.min(top, extent);
-      dummy.position.set(drop.x + sideways + drift, drop.y * top, drop.z);
-      dummy.rotation.set(0, 0, slant);
-      dummy.scale.setScalar(size);
+      local.set(
+        drop.across * halfWidth * dist + sideways,
+        (drop.y * 2 - 1) * halfHeight * dist,
+        -dist,
+      );
+      local.applyQuaternion(camera.quaternion);
+      dummy.position.copy(camera.position).add(local);
+      dummy.quaternion.copy(camera.quaternion);
+      dummy.rotateZ(slant);
+      if (kind === 'snow') dummy.scale.setScalar(size);
+      else dummy.scale.set(size * 0.45, size * 3.2, size * 0.45);
       dummy.updateMatrix();
       mesh.current?.setMatrixAt(index, dummy.matrix);
     });
@@ -393,13 +397,14 @@ function Precipitation({
     mesh.current?.computeBoundingSphere();
     // place only reads the values listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drops, size, kind, slant]);
+  }, [drops, camera, extent, kind, slant]);
 
   useFrame(({ clock }, delta) => {
     if (!animate) return;
-    // Fraction of the fall per second: rain takes about half a second.
-    const speed = kind === 'snow' ? 0.13 : 1.9;
-    const step = Math.min(delta, 0.1);
+    // Fraction of the fall per second. Rain crosses the view in about a third of a second.
+    const heft = Math.min(1.35, 0.9 + amountMm / 50);
+    const speed = (kind === 'snow' ? 0.28 : 3.4) * heft;
+    const step = Math.min(delta, 0.2);
     for (const drop of drops) {
       drop.y -= speed * step;
       if (drop.y < 0) drop.y += 1;
@@ -623,7 +628,6 @@ export function TwinWeather({
           windSpeed={scene.windSpeed}
           animate={animate}
           quality={quality}
-          base={base}
         />
       )}
     </>

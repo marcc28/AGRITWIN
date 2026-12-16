@@ -1039,6 +1039,17 @@ export async function deleteGardenTask(
   );
 }
 
+export async function deleteRecommendation(
+  fieldId: number,
+  recommendationId: number,
+): Promise<void> {
+  await taskRequest(
+    `/recommendations/${recommendationId}?field_id=${fieldId}`,
+    'No s’ha pogut esborrar la recomanació',
+    { method: 'DELETE' },
+  );
+}
+
 export async function dismissRecommendation(
   fieldId: number,
   recommendationId: number,

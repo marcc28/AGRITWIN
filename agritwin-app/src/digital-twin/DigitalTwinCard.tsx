@@ -30,7 +30,8 @@ import { useTwinField } from './useTwinField';
 import { useTwinForecast } from './useTwinForecast';
 
 const LAST_DAY = TIMELINE_DAYS - 1;
-const PLAY_STEP_MS = 1800;
+/** How long each forecast day stays on screen before the next one. */
+const PLAY_STEP_MS = 5000;
 const CARD_ASPECT = 0.75;
 const START_ZOOM = 1.15;
 
@@ -264,13 +265,13 @@ export function DigitalTwinCard({
     [field, temperatures, today, dayOffset],
   );
   useEffect(() => {
-    if (variant !== 'forecast') return;
+    if (variant !== 'forecast' || forecastState.status === 'loading') return;
     const timer = setTimeout(
       () => setDayOffset((value) => (value >= LAST_DAY ? 0 : value + 1)),
       PLAY_STEP_MS,
     );
     return () => clearTimeout(timer);
-  }, [variant, dayOffset]);
+  }, [variant, dayOffset, forecastState.status]);
 
   const chooseDay = (offset: number) => setDayOffset(offset);
   const selectZone = (id: string | null) => setSelectedId(id);
@@ -364,9 +365,15 @@ export function DigitalTwinCard({
   const renderStage = (height: number, inModal: boolean) => (
     <View
       style={[styles.stage, { height }]}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
+      // The forecast screen must still accept the back swipe. The live card
+      // keeps the touch so the dashboard scroll does not steal it.
+      {...(variant === 'live'
+        ? {
+            onStartShouldSetResponder: () => true,
+            onMoveShouldSetResponder: () => true,
+            onResponderTerminationRequest: () => false,
+          }
+        : {})}
     >
       <SceneBoundary onError={() => setSceneFailed(true)}>
         <TwinCanvas
@@ -379,6 +386,7 @@ export function DigitalTwinCard({
           day={day}
           angle={angle}
           zoom={inModal ? zoom * portraitFit(windowWidth, height) : zoom}
+          allowPageGesture={variant === 'forecast'}
           onSlow={() => setQuality('low')}
         />
       </SceneBoundary>

@@ -142,7 +142,7 @@ test('shows a loading error rather than a misleading field', async () => {
   (getField as jest.Mock).mockRejectedValue(new Error('Network failed'));
   render(<FieldVisualization fieldId={8} />);
   await waitFor(() =>
-    expect(screen.getByText('field3d.loadError: Network failed')).toBeTruthy(),
+    expect(screen.getByText('field3d.loadError')).toBeTruthy(),
   );
   expect(screen.queryByTestId('scene')).toBeNull();
 });

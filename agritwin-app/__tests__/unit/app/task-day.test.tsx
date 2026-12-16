@@ -11,8 +11,9 @@ import TaskDayScreen from '@/app/task-day';
 import type { GardenRecommendation, GardenTask } from '@/services/api';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn(),
+  useNavigation: () => ({ addListener: () => () => undefined }),
 }));
 
 jest.mock('@/components/DateField', () => ({
@@ -291,6 +292,16 @@ describe('task day screen', () => {
     fireEvent.press(screen.getByTestId('task-day-back'));
 
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('returns to the calendar tab when today was opened from home', () => {
+    mockedParams.mockReturnValue({ date: '2026-11-20', from: 'home' });
+    render(<TaskDayScreen />);
+
+    fireEvent.press(screen.getByTestId('task-day-back'));
+
+    expect(router.replace).toHaveBeenCalledWith('/app/calendar');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('shows what went wrong', () => {

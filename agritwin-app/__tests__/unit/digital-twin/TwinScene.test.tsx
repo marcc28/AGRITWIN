@@ -27,7 +27,20 @@ import {
 } from '@/digital-twin/TwinScene';
 
 const mockRotations: number[][] = [];
-jest.mock('@react-three/fiber', () => ({ useFrame: jest.fn() }));
+jest.mock('@react-three/fiber', () => ({
+  useFrame: jest.fn(),
+  useThree: (select?: (state: { camera: object }) => unknown) => {
+    const state = {
+      camera: {
+        fov: 50,
+        aspect: 1,
+        position: { length: () => 12, x: 0, y: 4, z: 10 },
+        quaternion: {},
+      },
+    };
+    return select ? select(state) : state;
+  },
+}));
 jest.mock('@/field-visualization/botanical', () => ({
   botanicalModel: jest.fn((kind: string, lod: number) => ({
     geometry: { kind, lod },
@@ -64,6 +77,9 @@ jest.mock('three', () => {
         Object.assign(this, { x, y, z });
         return this;
       }
+      applyQuaternion() {
+        return this;
+      }
       project() {
         this.x = this.x / 20;
         this.y = 0;
@@ -83,11 +99,21 @@ jest.mock('three', () => {
       }
     },
     Object3D: class {
-      position = { set() {} };
+      position = {
+        set() {},
+        copy() {
+          return this;
+        },
+        add() {
+          return this;
+        },
+      };
+      quaternion = { copy() {} };
       rotation = {
         set: (...values: number[]) => mockRotations.push(values),
       };
       scale = { set() {}, setScalar() {} };
+      rotateZ() {}
       matrix = {};
       updateMatrix() {}
       lookAt() {}

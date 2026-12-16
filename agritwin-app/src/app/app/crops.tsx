@@ -8,7 +8,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { FieldCropsCard } from '@/components/FieldCropsCard';
@@ -17,7 +16,6 @@ import FieldVisualization from '@/field-visualization/FieldVisualization';
 import { useCurrentField } from '@/hooks/use-current-field';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import { useInfiniteFieldCrops } from '@/hooks/use-infinite-field-crops';
-import { createAddCropHandler } from '@/services/fieldCropNavigation';
 import { fieldZonesQuery } from '@/services/queries';
 import type { FieldZone } from '@/services/api_fieldCrops';
 import { getCropsStyles } from '../../styles/crops.styles';
@@ -59,7 +57,6 @@ export default function SettingsScreen() {
   const styles = getCropsStyles(width, height);
   const field = useCurrentField();
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
-  const openAddCrop = createAddCropHandler(field, router.push);
   const crops = useInfiniteFieldCrops(field ? Number(field.id) : null);
   const zonesQuery = useCachedQuery({
     ...fieldZonesQuery(field ? Number(field.id) : -1),
@@ -70,14 +67,6 @@ export default function SettingsScreen() {
     viewportHeight: 0,
     offset: 0,
   });
-  const openCropDetails = () => {
-    if (!field) return;
-    router.push({
-      pathname: '/crop-detail',
-      params: { id: String(field.id) },
-    } as unknown as Href);
-  };
-
   function maybeLoadMore() {
     const { contentHeight, viewportHeight, offset } = scrollMetrics.current;
     if (contentHeight <= 0 || viewportHeight <= 0) return;
@@ -153,9 +142,12 @@ export default function SettingsScreen() {
             zonesState={zonesState}
             fieldName={field?.name ?? ''}
             onRetry={retryLoading}
-            onAdd={openAddCrop}
-            onEdit={openCropDetails}
-            addDisabled={!field}
+            onAdd={() => undefined}
+            showAddAction={false}
+            showEditAction={false}
+            editable={field != null}
+            fieldId={field ? Number(field.id) : undefined}
+            onCropsChanged={retryLoading}
             loadingMore={crops.loadingMore}
           />
         </View>

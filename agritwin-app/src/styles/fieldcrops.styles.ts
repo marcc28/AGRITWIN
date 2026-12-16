@@ -137,7 +137,11 @@ export const styles = StyleSheet.create({
   },
 });
 
-export function getFieldCropsStyles(width: number, height: number) {
+export function getFieldCropsStyles(
+  width: number,
+  height: number,
+  zoneWidth = width,
+) {
   const profile = getResponsiveProfile(width, height);
   const compactLayout = profile.compactPhone || profile.compactLandscape;
   const columns = valueAtWidth(
@@ -164,6 +168,9 @@ export function getFieldCropsStyles(width: number, height: number) {
   const cropInfoFlow = compactLayout
     ? { flexDirection: 'row' as const, flexWrap: 'wrap' as const }
     : { flexDirection: 'column' as const, flexWrap: 'nowrap' as const };
+  // Side by side only when this card is wide. The window can be wide while
+  // the field page stays a narrow column.
+  const sideBySide = zoneWidth >= 560;
 
   return StyleSheet.create({
     card: {
@@ -299,12 +306,15 @@ export function getFieldCropsStyles(width: number, height: number) {
       marginLeft: 2,
     },
     zoneBody: {
-      flexDirection: width >= 760 ? 'row' : 'column',
+      flexDirection: sideBySide ? 'row' : 'column',
+      alignItems: 'stretch',
       borderTopWidth: 1,
       borderTopColor: Colors.light.border,
     },
     zoneMapColumn: {
-      width: width >= 760 ? '36%' : '100%',
+      width: sideBySide ? '36%' : '100%',
+      minWidth: 0,
+      overflow: 'hidden',
       padding: responsiveValue(profile, { compact: 12, default: 18 }),
       backgroundColor: '#F0F3E9',
     },
@@ -314,6 +324,10 @@ export function getFieldCropsStyles(width: number, height: number) {
       justifyContent: 'center',
       padding: responsiveValue(profile, { compact: 14, default: 22 }),
       gap: 12,
+    },
+    zoneMapBlock: {
+      width: '100%',
+      minWidth: 0,
     },
     zoneMap: {
       width: '100%',
@@ -351,9 +365,11 @@ export function getFieldCropsStyles(width: number, height: number) {
       fontWeight: '700',
     },
     zoneMapCaption: {
+      width: '100%',
       color: Colors.light.textMuted,
       fontSize: 12,
-      marginTop: 10,
+      lineHeight: 16,
+      marginTop: 8,
     },
     cropStateRow: {
       flexDirection: 'row',

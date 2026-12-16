@@ -297,7 +297,7 @@ def build_prompt(snapshot: dict) -> str:
         f"- At most {MAX_TASKS} tasks and {MAX_RECOMMENDATIONS} recommendations. "
         "If nothing is needed, return empty lists.\n"
         "- Write title, details and reason in English. Keep them short "
-        "and practical.\n"
+        "and practical. Use each crop name exactly as it is written in crops.\n"
         "- key is a short stable english id in lowercase snake_case: the action, "
         "plus the crop when it is about one crop (water, skip_water, fertilize, "
         "harvest_tomato, protect_frost). The same need must always use the same "

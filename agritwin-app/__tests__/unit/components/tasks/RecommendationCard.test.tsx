@@ -19,8 +19,14 @@ describe('RecommendationCard', () => {
   it('shows the notice and its two actions', () => {
     const onSeen = jest.fn();
     const onConvert = jest.fn();
+    const onDelete = jest.fn();
     render(
-      <RecommendationCard item={item} onSeen={onSeen} onConvert={onConvert} />,
+      <RecommendationCard
+        item={item}
+        onSeen={onSeen}
+        onConvert={onConvert}
+        onDelete={onDelete}
+      />,
     );
 
     expect(screen.getByText('Nit de gelada')).toBeTruthy();
@@ -32,6 +38,9 @@ describe('RecommendationCard', () => {
 
     fireEvent.press(screen.getByTestId('recommendation-convert-6'));
     expect(onConvert).toHaveBeenCalledWith(item);
+
+    fireEvent.press(screen.getByTestId('recommendation-delete-6'));
+    expect(onDelete).toHaveBeenCalledWith(item);
   });
 
   it('works without details', () => {
@@ -40,6 +49,7 @@ describe('RecommendationCard', () => {
         item={{ ...item, details: null }}
         onSeen={jest.fn()}
         onConvert={jest.fn()}
+        onDelete={jest.fn()}
       />,
     );
 

@@ -6,6 +6,7 @@ so a garden does not ask the translator again for a crop it already showed.
 """
 
 import logging
+import re
 
 from services.fao_crop_catalog import fao_crop_catalog
 
@@ -74,6 +75,66 @@ async def localize_crop_names(
     if base == "en":
         return [english or name for _, name, english in rows]
     return await _translate_from_spanish([name for _, name, _ in rows], base)
+
+
+async def crop_name_forms(
+    rows: list[tuple[str | None, str]],
+    language: str,
+) -> list[dict[str, str]]:
+    """Spanish and English names, plus the reader's language when it differs.
+
+    Rows are (fao id, name saved on the crop). The stored Spanish name is
+    always present. Catalan and Italian are asked only for that reader.
+    """
+    if not rows:
+        return []
+    known = await _names_by_fao_id()
+    by_spanish = {
+        spanish.casefold(): (spanish, english) for _, (spanish, english) in known.items()
+    }
+    forms: list[dict[str, str]] = []
+    spanish_names: list[str] = []
+    for fao_id, stored in rows:
+        catalog = known.get(fao_id) if fao_id else None
+        if catalog is None:
+            catalog = by_spanish.get(stored.casefold())
+        spanish, english = catalog if catalog else (stored, None)
+        form = {"es": spanish}
+        if english and english.casefold() != spanish.casefold():
+            form["en"] = english
+        forms.append(form)
+        spanish_names.append(spanish)
+    base = requested_language(language) or "es"
+    if base in ("ca", "it"):
+        labels = await _translate_from_spanish(spanish_names, base)
+        for form, label in zip(forms, labels):
+            if label and label.casefold() != form["es"].casefold():
+                form[base] = label
+    return forms
+
+
+def rename_crops(text: str | None, forms: list[dict[str, str]], language: str) -> str | None:
+    """Put the crop names of a sentence in the reader's language."""
+    if not text or not forms:
+        return text
+    base = requested_language(language) or "es"
+    swaps: list[tuple[str, str]] = []
+    for form in forms:
+        wanted = form.get(base) or form.get("es")
+        if not wanted:
+            continue
+        for name in form.values():
+            if name and name.casefold() != wanted.casefold():
+                swaps.append((name, wanted))
+    swaps.sort(key=lambda item: len(item[0]), reverse=True)
+    result = text
+    for source, wanted in swaps:
+        result = re.sub(
+            rf"(?i)(?<!\w){re.escape(source)}(?!\w)",
+            wanted,
+            result,
+        )
+    return result
 
 
 async def localize_stored_crops(

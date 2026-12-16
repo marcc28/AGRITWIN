@@ -41,7 +41,7 @@ describe('SensorModal', () => {
       />,
     );
     expect(screen.getByText('Hort')).toBeTruthy();
-    expect(screen.getByText('El sòl està sec')).toBeTruthy();
+    expect(screen.getByText('readings.soilDry')).toBeTruthy();
   });
 
   it('closes the overlay modal', () => {
@@ -60,7 +60,7 @@ describe('SensorModal', () => {
     );
     fireEvent.press(screen.getByText('close'));
     expect(onClose).toHaveBeenCalled();
-    expect(screen.getByText('Humitat del sòl correcta')).toBeTruthy();
+    expect(screen.getByText('readings.soilOk')).toBeTruthy();
   });
 
   it('shows compact lux when the reading is large', () => {
@@ -123,8 +123,7 @@ describe('SensorModal', () => {
       />,
     );
     expect(screen.queryByTestId('sensor-modal-simulated')).toBeNull();
-    expect(
-      screen.getByText(/Lectures reals del dispositiu dev-1/),
-    ).toBeTruthy();
+    expect(screen.getByText(/readings\.realOne/)).toBeTruthy();
+    expect(screen.getByText(/readings\.noWeather/)).toBeTruthy();
   });
 });

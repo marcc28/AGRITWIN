@@ -7,7 +7,6 @@
   "home": {
     "titleFirst": "Tu huerto,",
     "titleSecond": "cada día mejor.",
-    "subtitle": "Tareas, tiempo y cultivos adaptados a tu huerto.",
     "workingOn": "Trabajaremos en el campo",
     "todayTasks": "Tareas de hoy",
     "todayTasksHint": "Ver las tareas programadas para hoy",
@@ -57,7 +56,7 @@
       "update": "No se ha podido actualizar la tarea",
       "delete": "No se ha podido borrar la tarea"
     },
-    "recommendations": "Avisos",
+    "recommendations": "Recomendaciones",
     "done": "Hechas",
     "edit": "Editar tarea",
     "aiBadge": "IA",
@@ -109,6 +108,14 @@
     "planted": "Plantado",
     "noDate": "Fecha no disponible",
     "expectedHarvest": "Cosecha prevista",
+    "harvestedAsk": "¿Ya se ha recogido esta plantación?",
+    "searchCrop": "Buscar un cultivo",
+    "searchHint": "Escribe al menos dos letras.",
+    "noCropMatch": "Ningún cultivo coincide con la búsqueda.",
+    "saveZone": "Guardar",
+    "savingZone": "Guardando…",
+    "saveFailed": "No se ha podido guardar el cultivo.",
+    "harvestFailed": "No se ha podido quitar el cultivo de la zona.",
     "status": "Estado",
     "statuses": {
       "planned": "Planificado",
@@ -794,6 +801,10 @@
       "addToBasket": "Añadir a la cesta",
       "addingToBasket": "Añadiendo a la cesta…",
       "checkingBasket": "Comprobando la cesta…",
+      "addedTitle": "Producto añadido",
+      "addedMessage": "Se han añadido {{quantity}} kg de {{product}} a la cesta.",
+      "addFailed": "No se ha podido añadir el producto a la cesta.",
+      "removeFailed": "No se ha podido quitar el producto de la cesta.",
       "addedTapToRemove": "Añadido a la cesta · Toca para quitarlo",
       "removeFromBasket": "Eliminar el producto de la cesta",
       "removingFromBasket": "Eliminando de la cesta…",
@@ -809,7 +820,18 @@
       "paymentConfirmation": "Stripe ha completado el proceso de pago. El servidor enviará la confirmación final del pedido.",
       "startFailed": "No se pudo iniciar el pago.",
       "preparing": "Preparando pago…",
-      "buy": "Comprar"
+      "buy": "Comprar",
+      "signIn": "Inicia sesión para poder comprar.",
+      "noStripeUrl": "El servidor no ha devuelto la URL de Stripe.",
+      "completedTitle": "Pago completado",
+      "completedBody": "El pago se ha aceptado. Ya puedes volver al mercado.",
+      "backToMarket": "Volver al mercado"
+    },
+    "photos": {
+      "image": "Imagen {{index}} de {{name}}",
+      "previous": "Imagen anterior",
+      "next": "Imagen siguiente",
+      "show": "Muestra la imagen {{index}}"
     },
     "come_to_merkat": "Volver al mercado",
     "addProduct": {
@@ -890,7 +912,7 @@
       "emptyDescription": "Añade el primer producto para empezar a gestionar tu catálogo.",
       "legalDescription": "Gestiona la información legal del mercado.",
       "termsAndConditions": "Términos y condiciones",
-      "termsDescription": "En este apartado podrás crear, editar y publicar los términos y condiciones de uso del mercado.",
+      "termsDescription": "Consulta el aviso de privacidad y la política de seguridad del mercado.",
       "comingSoon": "Módulo pendiente de conectar con el backend",
       "loading": "Cargando el centro de gestión...",
       "loadFailed": "No se ha podido cargar",
@@ -1008,7 +1030,7 @@
   },
   "field3d": {
     "title": "Vista 3D del campo",
-    "illustrative": "Las plantas identifican la especie registrada; su posición y aspecto son ilustrativos, no datos de crecimiento real.",
+    "illustrative": "Cada planta es el cultivo registrado en esa zona. La forma y el lugar son una guía, no una medida real.",
     "loading": "Cargando vista del campo",
     "loadError": "No se pudo cargar la geometría del campo",
     "noGeometry": "Este campo no tiene límites registrados. Añádelos para ver su forma real.",
@@ -1186,6 +1208,23 @@
   "startup": {
     "loading": "Preparando tus datos…"
   },
+  "readings": {
+    "subtitleField": "Datos del campo · {{count}} sensores",
+    "subtitleSensor": "Datos del sensor · {{id}}",
+    "latest": "Última lectura",
+    "maxMin": "Máx {{max}} · Mín {{min}}",
+    "evolution": "Evolución",
+    "recent": "Últimas {{count}} lecturas",
+    "first": "Primera {{time}}",
+    "last": "Última {{time}}",
+    "soilDry": "El suelo está seco",
+    "soilOk": "Humedad del suelo correcta",
+    "soilDryAdvice": "La humedad del suelo es baja. Revisa el riego, mejor a primera hora o al atardecer.",
+    "soilOkAdvice": "No hace falta regar ahora. Vuelve a comprobarlo mañana.",
+    "realOne": "Lecturas reales del dispositivo {{id}}.",
+    "realMany": "Media de {{count}} sensores del campo.",
+    "noWeather": "No incluye la previsión meteorológica."
+  },
   "simulatedData": {
     "badge": "Datos simulados",
     "sensorHint": "Conecta una placa para ver las lecturas reales de tu campo.",
@@ -1224,7 +1263,16 @@
     "cancel": "Cancelar",
     "errors": {
       "checkoutFailed": "No se pudo iniciar la compra.",
-      "removeFailed": "Error al eliminar el producto."
+      "removeFailed": "No se ha podido quitar el producto de la cesta.",
+      "addFailed": "No se ha podido añadir el producto a la cesta.",
+      "loadFailed": "No se ha podido cargar la cesta.",
+      "updateFailed": "No se ha podido actualizar la cesta.",
+      "invalidProduct": "El producto no es válido.",
+      "invalidQuantity": "La cantidad debe ser mayor que cero.",
+      "invalidId": "El identificador del producto no es válido.",
+      "signIn": "Inicia sesión para poder comprar.",
+      "noStripeUrl": "El servidor no ha devuelto la URL de Stripe.",
+      "quantityFailed": "No se ha podido cambiar la cantidad."
     }
   },
   "notifications": {

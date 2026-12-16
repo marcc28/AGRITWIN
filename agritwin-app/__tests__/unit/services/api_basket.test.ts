@@ -104,7 +104,7 @@ describe('basket API', () => {
 
     mockAuthenticatedFetch.mockResolvedValueOnce(response({}, { ok: false }));
     await expect(api.getBasketCount()).rejects.toThrow(
-      'No s’ha pogut carregar la cistella',
+      'basket.errors.loadFailed',
     );
   });
 
@@ -119,23 +119,23 @@ describe('basket API', () => {
     api = loadBasketApi();
     mockGetAuth.mockResolvedValueOnce(null);
     await expect(api.createBasketCheckoutSession()).rejects.toThrow(
-      'Inicia sessió per poder comprar',
+      'basket.errors.signIn',
     );
   });
 
   it('validates add and update requests and encodes product identifiers', async () => {
     const api = loadBasketApi();
     await expect(api.addBasketItem('')).rejects.toThrow(
-      'El producte no és vàlid',
+      'basket.errors.invalidProduct',
     );
     await expect(api.addBasketItem('tomato', 0)).rejects.toThrow(
-      'La quantitat ha de ser superior a zero',
+      'basket.errors.invalidQuantity',
     );
     await expect(api.updateBasketItem('', 1)).rejects.toThrow(
-      'L’identificador del producte no és vàlid',
+      'basket.errors.invalidId',
     );
     await expect(api.updateBasketItem('tomato', Number.NaN)).rejects.toThrow(
-      'La quantitat ha de ser superior a zero',
+      'basket.errors.invalidQuantity',
     );
 
     await api.addBasketItem('tomato', 2.5);
@@ -180,7 +180,7 @@ describe('basket API', () => {
     );
 
     await expect(api.deleteBasketItem('')).rejects.toThrow(
-      'L’identificador del producte no és vàlid',
+      'basket.errors.invalidId',
     );
   });
 
@@ -191,7 +191,7 @@ describe('basket API', () => {
     );
 
     await expect(api.getBasket()).rejects.toThrow(
-      'No s’ha pogut actualitzar el basket',
+      'basket.errors.updateFailed',
     );
   });
 
@@ -233,7 +233,7 @@ describe('basket API', () => {
 
     mockAuthenticatedFetch.mockResolvedValueOnce(response({}));
     await expect(api.createBasketCheckoutSession()).rejects.toThrow(
-      "El servidor no ha retornat l'URL de Stripe",
+      'basket.errors.noStripeUrl',
     );
 
     mockAuthenticatedFetch.mockResolvedValueOnce(

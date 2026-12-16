@@ -13,7 +13,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { type MarketProduct } from '@/services/api_market';
-import { activePromotion } from '@/utils/marketPromotion';
+import {
+  activePromotion,
+  isPercentPromotion,
+} from '@/utils/marketPromotion';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import {
   findProductInMarketPages,
@@ -24,6 +27,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   addBasketItem,
   beginBasketCountMutation,
+  basketErrorText,
   deleteBasketItem,
   getBasket,
 } from '@/services/api_basket';
@@ -301,7 +305,12 @@ export default function ProductScreen() {
     : 0;
   const maxQuantity = Math.min(available, 20);
 
-  const unitPrice = Number(product.price_per_kg) || 0;
+  const listPrice = Number(product.price_per_kg) || 0;
+  const percentOffer =
+    offer && isPercentPromotion(offer.type) ? offer : null;
+  const unitPrice = percentOffer
+    ? Number(percentOffer.offer_price) || listPrice
+    : listPrice;
   const total = unitPrice * quantity;
   const outOfStock = maxQuantity < 0.01;
 
@@ -355,16 +364,17 @@ export default function ProductScreen() {
       basketCountMutation.commit();
 
       Alert.alert(
-        'Producte afegit',
-        `${formatQuantity(quantity, language)} kg de ${product.product} s'han afegit a la cistella.`,
+        t('market.detail.addedTitle'),
+        t('market.detail.addedMessage', {
+          quantity: formatQuantity(quantity, language),
+          product: product.product,
+        }),
       );
     } catch (error) {
       basketCountMutation.rollback();
       Alert.alert(
-        'Error',
-        error instanceof Error
-          ? error.message
-          : 'No s’ha pogut afegir el producte a la cistella.',
+        t('common.error'),
+        basketErrorText(error, t, 'market.detail.addFailed'),
       );
     } finally {
       setAddingToBasket(false);
@@ -384,10 +394,8 @@ export default function ProductScreen() {
     } catch (error) {
       basketCountMutation.rollback();
       Alert.alert(
-        'Error',
-        error instanceof Error
-          ? error.message
-          : 'No s’ha pogut eliminar el producte de la cistella.',
+        t('common.error'),
+        basketErrorText(error, t, 'market.detail.removeFailed'),
       );
     } finally {
       setRemovingFromBasket(false);
@@ -442,6 +450,16 @@ export default function ProductScreen() {
             <View style={styles.priceInfo}>
               <Text style={styles.priceLabel}>{t('market.detail.price')}</Text>
 
+              {percentOffer ? (
+                <Text
+                  style={[
+                    styles.priceUnit,
+                    { textDecorationLine: 'line-through' },
+                  ]}
+                >
+                  {formatPrice(listPrice)}
+                </Text>
+              ) : null}
               <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
 
               <Text style={styles.priceUnit}>{t('market.detail.perKg')}</Text>

@@ -1,9 +1,11 @@
 import { Alert } from 'react-native';
 import { useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { authenticatedFetch, getAuth } from '@/services/auth';
+import { checkoutReturnUrls } from '@/utils/checkoutReturn';
 import CheckoutButton from './checkout-button';
 
 type CheckoutFormProps = {
@@ -18,6 +20,7 @@ export default function CheckoutForm({
   disabled = false,
 }: CheckoutFormProps) {
   const { t } = useTranslation();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function openCheckout(): Promise<void> {
@@ -34,7 +37,7 @@ export default function CheckoutForm({
     try {
       const auth = await getAuth();
       if (!auth?.token) {
-        throw new Error('Inicia sessió per poder comprar.');
+        throw new Error(t('market.checkout.signIn'));
       }
 
       const response = await authenticatedFetch(
@@ -47,6 +50,7 @@ export default function CheckoutForm({
           },
           body: JSON.stringify({
             items: [{ productId, quantity }],
+            ...checkoutReturnUrls(),
           }),
         },
         auth.token,
@@ -65,11 +69,14 @@ export default function CheckoutForm({
       }
 
       if (typeof data.url !== 'string' || !data.url) {
-        throw new Error("El servidor no ha retornat l'URL de Stripe.");
+        throw new Error(t('market.checkout.noStripeUrl'));
       }
 
-      // The hosted session uses the same success and cancel pages as web.
-      await WebBrowser.openBrowserAsync(data.url);
+      const { success_url: returnUrl } = checkoutReturnUrls();
+      const result = await WebBrowser.openAuthSessionAsync(data.url, returnUrl);
+      if (result.type === 'success') {
+        router.replace('/payment-complete');
+      }
     } catch (error) {
       Alert.alert(
         t('market.checkout.error'),

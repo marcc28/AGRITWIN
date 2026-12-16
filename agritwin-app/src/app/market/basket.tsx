@@ -2,7 +2,6 @@ import React from 'react';
 import {
   ActivityIndicator,
   Image,
-  Linking,
   Pressable,
   Platform,
   ScrollView,
@@ -17,11 +16,13 @@ import { useTranslation } from 'react-i18next';
 
 import ConfirmDialog from '@/components/ConfirmDialog';
 
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { useBasket } from '@/hooks/use-basket';
 import { createBasketCheckoutSession } from '@/services/api_basket';
+import { checkoutReturnUrls } from '@/utils/checkoutReturn';
 import { getBasketStyles } from '@/styles/basket.styles';
 
 const BASKET_PAGE_SIZE = 12;
@@ -207,7 +208,13 @@ export default function BasketScreen() {
       if (Platform.OS === 'web') {
         window.location.assign(checkoutUrl);
       } else {
-        await Linking.openURL(checkoutUrl);
+        const result = await WebBrowser.openAuthSessionAsync(
+          checkoutUrl,
+          checkoutReturnUrls().success_url,
+        );
+        if (result.type === 'success') {
+          router.replace('/payment-complete');
+        }
       }
     } catch (err) {
       setCheckoutError(
@@ -261,7 +268,11 @@ export default function BasketScreen() {
       {error ? (
         <View style={styles.errorBox}>
           <View style={styles.errorCard}>
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={styles.errorText}>
+              {error.startsWith('basket.') || error.startsWith('market.')
+                ? t(error)
+                : error}
+            </Text>
             <Pressable onPress={() => void reload()}>
               <Text style={styles.retry}>{t('basket.retry')}</Text>
             </Pressable>

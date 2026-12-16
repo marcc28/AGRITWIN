@@ -85,7 +85,7 @@ describe('useBasket', () => {
 
     (getBasket as jest.Mock).mockRejectedValueOnce('network down');
     await act(async () => result.current.refresh());
-    expect(result.current.error).toBe('No s’ha pogut carregar el basket');
+    expect(result.current.error).toBe('basket.errors.loadFailed');
 
     (getBasket as jest.Mock).mockRejectedValueOnce(new Error('reload failed'));
     await act(async () => result.current.reload());

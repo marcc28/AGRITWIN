@@ -1,7 +1,9 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+
+jest.mock('@/components/DateField', () => ({ DateField: () => null }));
 
 import SettingsScreen from '../../../src/app/app/crops';
 
@@ -43,13 +45,10 @@ describe('SettingsScreen', () => {
     expect(screen.queryByText('settings.logout')).toBeNull();
   });
 
-  it('opens crop entry for the current garden', () => {
+  it('keeps crop editing on this screen', () => {
     render(<SettingsScreen />);
 
-    fireEvent.press(screen.getByLabelText('settings.manageCrops.addCrop'));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/editar_crops',
-      params: { id: '3' },
-    });
+    expect(screen.queryByLabelText('settings.manageCrops.addCrop')).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

@@ -173,7 +173,11 @@ describe('field 3D geometry and current crop adapter', () => {
     expect(dense.length).toBeGreaterThan(sparse.length);
     expect(dense.length).toBeLessThanOrEqual(600);
     expect(visualPlantScale(scene)).toBeGreaterThan(1);
-    expect(visualPlantScale({ width: 10000, depth: 10000 })).toBe(5);
+    expect(visualPlantScale({ width: 10, depth: 8 })).toBe(1.5);
+    const near = visualPlantScale({ width: 90, depth: 40 });
+    const far = visualPlantScale({ width: 900, depth: 400 });
+    expect(far / 900).toBeCloseTo(near / 90);
+    expect(far).toBeGreaterThan(near);
   });
 
   it('uses FAO IDs for specific crops and a named generic fallback', () => {

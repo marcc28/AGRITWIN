@@ -1,5 +1,6 @@
 import os
 from decimal import ROUND_HALF_UP, Decimal, DecimalException
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import stripe
@@ -8,7 +9,41 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.basket import BasketItemCreate, BasketItemUpdate
+from models.promotion import offer_price
 from services.content_market_service import ConteMercatService
+
+
+def apply_active_offer(row: dict) -> dict:
+    """Use the reduced unit price when a percent offer is active today."""
+    kind = row.get("promotion_type")
+    if not kind:
+        return row
+    updated = dict(row)
+    updated.pop("promotion_type", None)
+    for key in ("price", "price_per_kg"):
+        if updated.get(key) is not None:
+            updated[key] = offer_price(kind, updated[key])
+    return updated
+
+
+def _return_url(value: str | None, fallback: str | None) -> str:
+    """A payment return address of this app, or the one configured on the server."""
+    if value:
+        parts = urlsplit(value.strip())
+        location = (parts.path or parts.netloc).rstrip("/")
+        if (
+            parts.scheme in {"https", "http", "agritwin", "exp"}
+            and not parts.username
+            and not parts.password
+            and location.endswith(("payment-complete", "market/basket"))
+        ):
+            return value.strip()
+    if not fallback:
+        raise HTTPException(
+            status_code=500,
+            detail="Falten les URLs de retorn de Stripe",
+        )
+    return fallback
 
 
 class PaymentService:
@@ -298,12 +333,17 @@ class PaymentService:
                     cm.price_per_kg,
                     cm.left_units,
                     cm.image_urls,
-                    cm.image_urls ->> 0 AS image_url
+                    cm.image_urls ->> 0 AS image_url,
+                    pp.type AS promotion_type
                 FROM baskets b
                 JOIN basket_items bi
                     ON bi.basket_id = b.id
                 JOIN conte_mercat cm
                     ON cm.id = bi.product_id
+                LEFT JOIN product_promotions pp
+                    ON pp.product_id = cm.id
+                   AND pp.starts_on <= CURRENT_DATE
+                   AND pp.ends_on >= CURRENT_DATE
                 WHERE b.user_id = :user_id
                   AND cm.is_hidden = FALSE
                 ORDER BY cm.created_at DESC
@@ -311,7 +351,7 @@ class PaymentService:
             {"user_id": user_id},
         )
 
-        items = [dict(row) for row in result.mappings().all()]
+        items = [apply_active_offer(dict(row)) for row in result.mappings().all()]
 
         return {"items": items}
 
@@ -347,19 +387,24 @@ class PaymentService:
                     COALESCE(cm.price_per_kg, cm.price) AS price,
                     cm.left_units,
                     cm.is_hidden,
-                    bi.quantity
+                    bi.quantity,
+                    pp.type AS promotion_type
                 FROM baskets b
                 JOIN basket_items bi
                     ON bi.basket_id = b.id
                 JOIN conte_mercat cm
                     ON cm.id = bi.product_id
+                LEFT JOIN product_promotions pp
+                    ON pp.product_id = cm.id
+                   AND pp.starts_on <= CURRENT_DATE
+                   AND pp.ends_on >= CURRENT_DATE
                 WHERE b.user_id = :user_id
                 ORDER BY cm.created_at DESC
             """),
             {"user_id": user_id},
         )
 
-        products = [dict(row) for row in result.mappings().all()]
+        products = [apply_active_offer(dict(row)) for row in result.mappings().all()]
 
         if not products:
             raise HTTPException(
@@ -388,20 +433,27 @@ class PaymentService:
 
         query = text("""
             SELECT
-                id,
-                product,
-                COALESCE(price_per_kg, price) AS price,
-                left_units,
-                is_hidden
-            FROM conte_mercat
-            WHERE id IN :product_ids
+                cm.id,
+                cm.product,
+                COALESCE(cm.price_per_kg, cm.price) AS price,
+                cm.left_units,
+                cm.is_hidden,
+                pp.type AS promotion_type
+            FROM conte_mercat cm
+            LEFT JOIN product_promotions pp
+                ON pp.product_id = cm.id
+               AND pp.starts_on <= CURRENT_DATE
+               AND pp.ends_on >= CURRENT_DATE
+            WHERE cm.id IN :product_ids
         """).bindparams(bindparam("product_ids", expanding=True))
 
         result = await self._session.execute(
             query,
             {"product_ids": list(quantities)},
         )
-        catalog = {row["id"]: dict(row) for row in result.mappings().all()}
+        catalog = {
+            row["id"]: apply_active_offer(dict(row)) for row in result.mappings().all()
+        }
 
         products = []
         for product_id, quantity in quantities.items():
@@ -470,6 +522,8 @@ class PaymentService:
         user_id: UUID,
         requested_items: list[BasketItemCreate] | None = None,
         clear_basket_on_success: bool = False,
+        success_url: str | None = None,
+        cancel_url: str | None = None,
     ) -> dict:
 
         self._require_stripe_key()
@@ -482,14 +536,8 @@ class PaymentService:
         items, total_amount = self._prepare_order(products)
 
         self._validate_minimum_amount(total_amount)
-        success_url = os.getenv("STRIPE_SUCCESS_URL")
-        cancel_url = os.getenv("STRIPE_CANCEL_URL")
-
-        if not success_url or not cancel_url:
-            raise HTTPException(
-                status_code=500,
-                detail="Falten les URLs de retorn de Stripe",
-            )
+        success_url = _return_url(success_url, os.getenv("STRIPE_SUCCESS_URL"))
+        cancel_url = _return_url(cancel_url, os.getenv("STRIPE_CANCEL_URL"))
 
         try:
             line_items = []

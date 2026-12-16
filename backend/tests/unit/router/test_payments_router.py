@@ -65,7 +65,12 @@ async def test_checkout_routes_use_basket_or_requested_items():
     assert await payments.create_checkout_session(requested, user, service) == {
         "url": "https://stripe.test"
     }
-    service.create_checkout_session.assert_awaited_once_with(user.id, requested.items)
+    service.create_checkout_session.assert_awaited_once_with(
+        user.id,
+        requested.items,
+        success_url=None,
+        cancel_url=None,
+    )
 
     service.create_checkout_session.reset_mock()
     assert await payments.checkout_basket(user, service) == {"url": "https://stripe.test"}
@@ -73,6 +78,8 @@ async def test_checkout_routes_use_basket_or_requested_items():
         user_id=user.id,
         requested_items=None,
         clear_basket_on_success=True,
+        success_url=None,
+        cancel_url=None,
     )
 
 

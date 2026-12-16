@@ -7,6 +7,7 @@ import {
   convertRecommendation,
   createGardenTask,
   deleteGardenTask,
+  deleteRecommendation,
   dismissRecommendation,
   getGardenTasks,
   updateGardenTask,
@@ -257,6 +258,24 @@ export function useGardenTasks() {
     [fieldId],
   );
 
+  const removeRecommendation = useCallback(
+    async (item: GardenRecommendation) => {
+      if (fieldId === null) {
+        return;
+      }
+      try {
+        await deleteRecommendation(fieldId, item.id);
+        setRecommendations((current) =>
+          current.filter((row) => row.id !== item.id),
+        );
+        setError(null);
+      } catch {
+        setError('delete');
+      }
+    },
+    [fieldId],
+  );
+
   const makeTask = useCallback(
     async (item: GardenRecommendation) => {
       if (fieldId === null) {
@@ -285,6 +304,7 @@ export function useGardenTasks() {
     removeTask,
     addTask,
     seeRecommendation,
+    removeRecommendation,
     makeTask,
   };
 }

@@ -7,7 +7,6 @@
   "home": {
     "titleFirst": "El teu hort,",
     "titleSecond": "cada dia millor.",
-    "subtitle": "Tasques, temps i cultius adaptats al teu hort.",
     "workingOn": "Treballarem al camp",
     "todayTasks": "Tasques d'avui",
     "todayTasksHint": "Veure les tasques programades per avui",
@@ -57,7 +56,7 @@
       "update": "No s'ha pogut actualitzar la tasca",
       "delete": "No s'ha pogut esborrar la tasca"
     },
-    "recommendations": "Avisos",
+    "recommendations": "Recomanacions",
     "done": "Fetes",
     "edit": "Edita la tasca",
     "aiBadge": "IA",
@@ -109,6 +108,14 @@
     "planted": "Plantat",
     "noDate": "Data no disponible",
     "expectedHarvest": "Collita prevista",
+    "harvestedAsk": "Ja s'ha recollit aquesta plantació?",
+    "searchCrop": "Cercar un cultiu",
+    "searchHint": "Escriu almenys dues lletres.",
+    "noCropMatch": "Cap cultiu coincideix amb la cerca.",
+    "saveZone": "Desar",
+    "savingZone": "Desant…",
+    "saveFailed": "No s'ha pogut desar el cultiu.",
+    "harvestFailed": "No s'ha pogut treure el cultiu de la zona.",
     "status": "Estat",
     "statuses": {
       "planned": "Planificat",
@@ -794,6 +801,10 @@
       "addToBasket": "Afegir a la cistella",
       "addingToBasket": "Afegint a la cistella…",
       "checkingBasket": "Comprovant la cistella…",
+      "addedTitle": "Producte afegit",
+      "addedMessage": "{{quantity}} kg de {{product}} s'han afegit a la cistella.",
+      "addFailed": "No s’ha pogut afegir el producte a la cistella.",
+      "removeFailed": "No s’ha pogut eliminar el producte de la cistella.",
       "addedTapToRemove": "Afegit a la cistella · Toca per eliminar",
       "removeFromBasket": "Eliminar el producte de la cistella",
       "removingFromBasket": "Eliminant de la cistella…",
@@ -809,7 +820,18 @@
       "paymentConfirmation": "Stripe ha completat el flux de pagament. La confirmació definitiva de la comanda arribarà del servidor.",
       "startFailed": "No s’ha pogut iniciar el pagament.",
       "preparing": "Preparant pagament…",
-      "buy": "Comprar"
+      "buy": "Comprar",
+      "signIn": "Inicia sessió per poder comprar.",
+      "noStripeUrl": "El servidor no ha retornat l'URL de Stripe.",
+      "completedTitle": "Pagament completat",
+      "completedBody": "El pagament s'ha acceptat. Ja pots tornar al mercat.",
+      "backToMarket": "Tornar al mercat"
+    },
+    "photos": {
+      "image": "Imatge {{index}} de {{name}}",
+      "previous": "Imatge anterior",
+      "next": "Imatge següent",
+      "show": "Mostra la imatge {{index}}"
     },
     "units": "unitats",
     "come_to_merkat": "Tornar al mercat",
@@ -891,7 +913,7 @@
       "emptyDescription": "Afegeix el primer producte per començar a gestionar el teu catàleg.",
       "legalDescription": "Gestiona la informació legal del mercat.",
       "termsAndConditions": "Termes i condicions",
-      "termsDescription": "En aquest apartat podràs crear, editar i publicar els termes i condicions d’ús del mercat.",
+      "termsDescription": "Consulta l'avís de privacitat i la política de seguretat del mercat.",
       "comingSoon": "Mòdul pendent de connectar amb el backend",
       "loading": "Carregant el centre de gestió...",
       "loadFailed": "No s’ha pogut carregar",
@@ -1009,7 +1031,7 @@
   },
   "field3d": {
     "title": "Vista 3D del camp",
-    "illustrative": "Les plantes identifiquen l'espècie registrada; la posició i l'aspecte són il·lustratius, no dades de creixement real.",
+    "illustrative": "Cada planta és el cultiu registrat en aquella zona. La forma i el lloc són una guia, no una mesura real.",
     "loading": "Carregant la vista del camp",
     "loadError": "No s'ha pogut carregar la geometria del camp",
     "noGeometry": "Aquest camp no té límits registrats. Afegeix-los per veure'n la forma real.",
@@ -1187,6 +1209,23 @@
   "startup": {
     "loading": "Preparant les teves dades…"
   },
+  "readings": {
+    "subtitleField": "Dades del camp · {{count}} sensors",
+    "subtitleSensor": "Dades del sensor · {{id}}",
+    "latest": "Darrera lectura",
+    "maxMin": "Màx {{max}} · Mín {{min}}",
+    "evolution": "Evolució",
+    "recent": "Últimes {{count}} lectures",
+    "first": "Primera {{time}}",
+    "last": "Última {{time}}",
+    "soilDry": "El sòl està sec",
+    "soilOk": "Humitat del sòl correcta",
+    "soilDryAdvice": "La humitat del sòl és baixa. Revisa el reg, millor a primera hora o al capvespre.",
+    "soilOkAdvice": "No cal regar ara mateix. Torna a comprovar-ho demà.",
+    "realOne": "Lectures reals del dispositiu {{id}}.",
+    "realMany": "Mitjana de {{count}} sensors del camp.",
+    "noWeather": "No inclou previsió meteorològica."
+  },
   "simulatedData": {
     "badge": "Dades simulades",
     "sensorHint": "Connecta una placa per veure les lectures reals del teu camp.",
@@ -1225,7 +1264,16 @@
     "cancel": "Cancel·lar",
     "errors": {
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
-      "removeFailed": "Error eliminant el producte."
+      "removeFailed": "No s’ha pogut eliminar el producte de la cistella.",
+      "addFailed": "No s’ha pogut afegir el producte a la cistella.",
+      "loadFailed": "No s’ha pogut carregar la cistella.",
+      "updateFailed": "No s’ha pogut actualitzar la cistella.",
+      "invalidProduct": "El producte no és vàlid.",
+      "invalidQuantity": "La quantitat ha de ser superior a zero.",
+      "invalidId": "L’identificador del producte no és vàlid.",
+      "signIn": "Inicia sessió per poder comprar.",
+      "noStripeUrl": "El servidor no ha retornat l'URL de Stripe.",
+      "quantityFailed": "No s’ha pogut modificar la quantitat."
     }
   },
   "notifications": {

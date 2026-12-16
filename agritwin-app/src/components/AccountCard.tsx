@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -43,6 +43,17 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
   const [emailDraft, setEmailDraft] = useState('');
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  // The chip turns green from this, on the same tap that changes the language.
+  const [pickedLanguage, setPickedLanguage] = useState<string | null>(null);
+  const pickedLanguageRef = useRef<string | null>(null);
+
+  function languageCode(value: string | null | undefined) {
+    return (value ?? '').slice(0, 2).toLowerCase();
+  }
+
+  const activeLanguage = languageCode(
+    pickedLanguage ?? me?.language ?? i18n.language,
+  );
 
   useEffect(() => {
     async function loadMe() {
@@ -51,12 +62,24 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
           ...meQuery(),
           staleTime: 0,
         });
-        rememberMe(data);
-        if (data.language && data.language !== i18n.language) {
+        const picked = pickedLanguageRef.current;
+        const profileLanguage = languageCode(data.language);
+        // A slow profile response must not paint the previous language
+        // over the one the user just chose.
+        rememberMe(
+          picked && profileLanguage !== picked
+            ? { ...data, language: picked }
+            : data,
+        );
+        if (
+          !picked &&
+          data.language &&
+          profileLanguage !== languageCode(i18n.language)
+        ) {
           await i18n.changeLanguage(data.language);
         }
         if (data.language) {
-          await saveLanguage(data.language);
+          await saveLanguage(picked ?? data.language);
         }
       } catch (error) {
         if (isAuthError(error)) {
@@ -107,9 +130,11 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
   }
 
   async function handleLanguageChange(value: string) {
-    if (!me || value === me.language) {
+    if (!me || value === activeLanguage) {
       return;
     }
+    pickedLanguageRef.current = value;
+    setPickedLanguage(value);
     await i18n.changeLanguage(value);
     await saveLanguage(value);
     await savePrefs({ ...me, language: value });
@@ -265,9 +290,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
               <OptionChip
                 key={language.value}
                 label={t(language.labelKey)}
-                selected={(me?.language ?? i18n.language).startsWith(
-                  language.value,
-                )}
+                selected={activeLanguage === language.value}
                 onPress={() => void handleLanguageChange(language.value)}
                 style={styles.chip}
                 selectedStyle={styles.chipSelected}

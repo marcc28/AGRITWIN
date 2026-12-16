@@ -59,6 +59,12 @@ export default function FieldDataScreen() {
   }, [sessionExpired]);
 
   function goToField() {
+    // The field page is already under this screen. Replacing it would leave
+    // a second copy, so the next back press opens the field page again.
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
     router.replace({
       pathname: '/field-detail',
       params: { id: String(fieldId) },

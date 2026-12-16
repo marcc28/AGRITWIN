@@ -39,7 +39,7 @@ export function useBasket() {
       setBasket(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'No s’ha pogut carregar el basket',
+        err instanceof Error ? err.message : 'basket.errors.loadFailed',
       );
     }
   }, []);
@@ -61,7 +61,7 @@ export function useBasket() {
           setError(
             err instanceof Error
               ? err.message
-              : 'No s’ha pogut carregar el basket',
+              : 'basket.errors.loadFailed',
           );
         }
       } finally {
@@ -100,7 +100,7 @@ export function useBasket() {
         setError(
           err instanceof Error
             ? err.message
-            : 'No s’ha pogut modificar la quantitat',
+            : 'basket.errors.quantityFailed',
         );
         throw err;
       } finally {
@@ -131,7 +131,7 @@ export function useBasket() {
         setError(
           err instanceof Error
             ? err.message
-            : 'No s’ha pogut eliminar el producte',
+            : 'basket.errors.removeFailed',
         );
         throw err;
       } finally {
