@@ -398,12 +398,17 @@ export type FieldDevice = {
   battery_status: boolean;
   brand?: string | null;
   serial_number?: string | null;
+  /** Where the board sits. Empty until it is placed on the field. */
+  lat?: number | null;
+  lon?: number | null;
 };
 
 export type DevicePayload = {
   id: string;
   brand: string;
   serial_number: string;
+  lat?: number | null;
+  lon?: number | null;
 };
 
 export type FieldDetail = Field & {
@@ -574,6 +579,35 @@ export async function createDevice(
     throw new Error(errorDetail(data, 'No s’ha pogut enllaçar el dispositiu'));
   }
 
+  invalidateField(fieldId);
+  return data as FieldDevice;
+}
+
+/** Saves the spot of a board that is already linked to the field. */
+export async function updateDevicePosition(
+  fieldId: number,
+  deviceId: string,
+  position: { lat: number; lon: number },
+): Promise<FieldDevice> {
+  const auth = await getAuth();
+  if (!auth?.token) {
+    throw new Error('Not authenticated');
+  }
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/fields/${fieldId}/devices/${encodeURIComponent(deviceId)}/position`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${auth.token}`,
+      },
+      body: JSON.stringify(position),
+    },
+  );
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(errorDetail(data, 'No s’ha pogut guardar la posició'));
+  }
   invalidateField(fieldId);
   return data as FieldDevice;
 }

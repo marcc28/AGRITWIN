@@ -93,8 +93,27 @@ describe('field 3D geometry and current crop adapter', () => {
     expect(scene.excluded).toHaveLength(1);
     expect(scene.zones.map((zone) => zone.name)).toEqual(['North', 'South']);
     expect(scene.zones[0].cropKind).toBe('tomato');
+    expect(scene.zones[0].profile?.id).toBe('Solanum lycopersicum');
     expect(scene.zones[1].status).toBe('unknown');
     expect(signedArea(scene.boundary)).not.toBe(0);
+  });
+
+  it('projects a placed sensor and skips one without coordinates', () => {
+    const scene = adaptField(
+      {
+        ...field,
+        devices: [
+          { id: 'placed', lat: 41.0004, lon: 2.0004 },
+          { id: 'loose', lat: null, lon: null },
+        ],
+      },
+      zones,
+      assignments,
+      crops,
+    )!;
+    expect(scene.devices?.map((device) => device.id)).toEqual(['placed']);
+    expect(Number.isFinite(scene.devices?.[0].x)).toBe(true);
+    expect(Number.isFinite(scene.devices?.[0].z)).toBe(true);
   });
 
   it('places plants deterministically inside their zone and outside exclusions', () => {

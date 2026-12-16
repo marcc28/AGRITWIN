@@ -596,6 +596,10 @@ class Device(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("FALSE")
     )
+    # Where the board sits inside the field. Empty until the person who adds
+    # it marks the spot. A home garden has no outline, so it stays empty.
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

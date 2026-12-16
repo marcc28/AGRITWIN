@@ -36,6 +36,7 @@ function makeSetup(patch: Partial<DeviceSetupState> = {}): DeviceSetup {
     startScan: jest.fn(async () => undefined),
     selectBoard: jest.fn(),
     submitWifi: jest.fn(),
+    confirmPlace: jest.fn(),
     retry: jest.fn(),
     reset: jest.fn(),
     ...patch,
@@ -47,6 +48,7 @@ function renderScreen(setup: DeviceSetup) {
   const onOpenSettings = jest.fn();
   render(
     <DeviceSetupScreen
+      fieldId={3}
       setup={setup}
       onClose={onClose}
       onOpenSettings={onOpenSettings}
@@ -171,6 +173,7 @@ describe('DeviceSetupScreen', () => {
       const wifi = makeSetup({ step: 'wifiForm', selectedBoard: board });
       const { rerender } = render(
         <DeviceSetupScreen
+          fieldId={3}
           setup={wifi}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}
@@ -189,6 +192,7 @@ describe('DeviceSetupScreen', () => {
         makeSetup({ step: 'error', errorCode: code, selectedBoard: board });
       rerender(
         <DeviceSetupScreen
+          fieldId={3}
           setup={failed('wrong_password')}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}
@@ -196,6 +200,7 @@ describe('DeviceSetupScreen', () => {
       );
       rerender(
         <DeviceSetupScreen
+          fieldId={3}
           setup={wifi}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}
@@ -210,6 +215,7 @@ describe('DeviceSetupScreen', () => {
       const wifi = makeSetup({ step: 'wifiForm', selectedBoard: board });
       const { rerender } = render(
         <DeviceSetupScreen
+          fieldId={3}
           setup={wifi}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}
@@ -221,6 +227,7 @@ describe('DeviceSetupScreen', () => {
       );
       rerender(
         <DeviceSetupScreen
+          fieldId={3}
           setup={makeSetup({ step: 'success', registration: 'created' })}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}
@@ -228,6 +235,7 @@ describe('DeviceSetupScreen', () => {
       );
       rerender(
         <DeviceSetupScreen
+          fieldId={3}
           setup={wifi}
           onClose={jest.fn()}
           onOpenSettings={jest.fn()}

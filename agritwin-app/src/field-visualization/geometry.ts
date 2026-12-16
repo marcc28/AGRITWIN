@@ -48,6 +48,8 @@ export type FieldSceneData = {
   zones: VisualZone[];
   width: number;
   depth: number;
+  /** Boards placed on the field, in the same metres as the boundary. */
+  devices?: { id: string; x: number; z: number }[];
 };
 
 /** Illustrative scale for field-wide readability; it is not a measured plant height. */
@@ -65,6 +67,15 @@ export function projectPoint(point: GeoPoint, origin: GeoPoint): LocalPoint {
   return {
     x: (point.lon - origin.lon) * RAD * RADIUS * Math.cos(origin.lat * RAD),
     z: -(point.lat - origin.lat) * RAD * RADIUS,
+  };
+}
+
+/** Inverse of projectPoint, using the same origin the field was drawn with. */
+export function unprojectPoint(point: LocalPoint, origin: GeoPoint): GeoPoint {
+  const cos = Math.cos(origin.lat * RAD);
+  return {
+    lon: origin.lon + point.x / (RAD * RADIUS * cos),
+    lat: origin.lat - point.z / (RAD * RADIUS),
   };
 }
 
@@ -139,7 +150,9 @@ export function cropKind(crop: Crop | undefined): CropKind {
 
 /** Use only the registered geometry and the current zone_crop relation. */
 export function adaptField(
-  field: Field,
+  field: Field & {
+    devices?: { id: string; lat?: number | null; lon?: number | null }[];
+  },
   zones: FieldZone[],
   assignments: FieldCrop[],
   crops: Crop[],
@@ -215,6 +228,15 @@ export function adaptField(
     zones: visualZones,
     width: Math.max(...xs) - Math.min(...xs),
     depth: Math.max(...zs) - Math.min(...zs),
+    devices: (field.devices ?? [])
+      .filter(
+        (device): device is { id: string; lat: number; lon: number } =>
+          typeof device.lat === 'number' && typeof device.lon === 'number',
+      )
+      .map((device) => ({
+        id: device.id,
+        ...projectPoint(device, origin),
+      })),
   };
 }
 

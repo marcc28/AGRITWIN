@@ -55,6 +55,14 @@ jest.mock('../../../src/hooks/use-field-devices', () => ({
   useFieldDevices: jest.fn(),
 }));
 
+jest.mock('../../../src/digital-twin/DigitalTwinCard', () => ({
+  DigitalTwinCard: ({ fieldId }: { fieldId: number }) => {
+    const { Text } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return <Text testID="digital-twin">{`twin-${fieldId}`}</Text>;
+  },
+}));
+
 jest.mock('../../../src/components/WeatherCard', () => ({
   WeatherCard: ({
     state,
@@ -204,6 +212,23 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-working-on')).toBeNull();
     expect(screen.queryByTestId('field-devices-card')).toBeNull();
     expect(screen.queryByTestId('field-devices-loading')).toBeNull();
+    expect(screen.queryByTestId('digital-twin')).toBeNull();
+  });
+
+  it('shows the digital twin between the devices and the weather', () => {
+    render(<HomeScreen />);
+
+    const order = screen.UNSAFE_root.findAll(
+      (node) =>
+        typeof node.type === 'string' &&
+        ['field-devices-card', 'digital-twin', 'card'].includes(
+          node.props.testID,
+        ),
+    )
+      .map((node) => node.props.testID)
+      .filter((id, index, ids) => ids.indexOf(id) === index);
+    expect(order).toEqual(['field-devices-card', 'digital-twin', 'card']);
+    expect(screen.getByText('twin-2')).toBeTruthy();
   });
 
   it('shows the weather of the chosen field', () => {
