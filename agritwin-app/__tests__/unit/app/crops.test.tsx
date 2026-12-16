@@ -5,9 +5,14 @@ import CropsScreen from '@/app/app/crops';
 import { router } from 'expo-router';
 import { useCurrentField } from '@/hooks/use-current-field';
 import { useInfiniteFieldCrops } from '@/hooks/use-infinite-field-crops';
+import { useCachedQuery } from '@/hooks/use-cached-query';
 
-let mockField: { id: number; name: string } | null = { id: 7, name: 'Hort' };
+let mockField: { id: number; name: string } | null | undefined = {
+  id: 7,
+  name: 'Hort',
+};
 let mockCropList: Record<string, unknown>;
+let mockZonesResult: Record<string, unknown>;
 
 jest.mock('@/hooks/use-current-field', () => ({
   useCurrentField: jest.fn(() => mockField),
@@ -16,6 +21,26 @@ jest.mock('@/hooks/use-current-field', () => ({
 jest.mock('@/hooks/use-infinite-field-crops', () => ({
   useInfiniteFieldCrops: jest.fn(() => mockCropList),
 }));
+
+jest.mock('@/hooks/use-cached-query', () => ({
+  useCachedQuery: jest.fn(() => mockZonesResult),
+}));
+
+jest.mock('@/digital-twin/TwinZonesCard', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    TwinZonesCard: ({ fieldId }: { fieldId: number }) => (
+      <Text>{`twin-zones:${fieldId}`}</Text>
+    ),
+  };
+});
+
+jest.mock('@/field-visualization/FieldVisualization', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return ({ fieldId }: { fieldId: number }) => <Text>field-3d:{fieldId}</Text>;
+});
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -29,9 +54,13 @@ jest.mock('@/components/FieldCropsCard', () => ({
   FieldCropsCard: ({
     onAdd,
     onEdit,
+    zonesState,
+    onRetry,
   }: {
     onAdd: () => void;
     onEdit: () => void;
+    zonesState: { status: string; data: { name: string }[]; error?: string };
+    onRetry: () => void;
   }) => {
     const React = jest.requireActual<typeof import('react')>('react');
     const { Pressable, Text, View } =
@@ -39,6 +68,16 @@ jest.mock('@/components/FieldCropsCard', () => ({
     return React.createElement(
       View,
       null,
+      React.createElement(
+        Text,
+        null,
+        `zones:${zonesState.status}:${zonesState.data.map((zone) => zone.name).join(',')}:${zonesState.error ?? ''}`,
+      ),
+      React.createElement(
+        Pressable,
+        { testID: 'retry-zones', onPress: onRetry },
+        React.createElement(Text, null, 'Retry zones'),
+      ),
       React.createElement(
         Pressable,
         { testID: 'add-crop', onPress: onAdd },
@@ -64,6 +103,12 @@ describe('CropsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockField = { id: 7, name: 'Hort' };
+    mockZonesResult = {
+      data: [],
+      error: null,
+      isError: false,
+      refetch: jest.fn(),
+    };
     mockCropList = {
       status: 'success',
       data: [],
@@ -78,6 +123,45 @@ describe('CropsScreen', () => {
     render(<CropsScreen />);
 
     expect(mockedUseInfiniteCrops).toHaveBeenCalledWith(7);
+    expect(screen.getByText('field-3d:7')).toBeTruthy();
+    expect(screen.getByText('twin-zones:7')).toBeTruthy();
+    expect(screen.queryByText('recommendations.view')).toBeNull();
+  });
+
+  it('shows only real zones in the crop card', () => {
+    mockZonesResult = {
+      data: [
+        { id: 10, name: 'Whole field', is_virtual: true },
+        { id: 11, name: 'North', is_virtual: false },
+      ],
+      error: null,
+      isError: false,
+      refetch: jest.fn(),
+    };
+
+    render(<CropsScreen />);
+
+    expect(screen.getByText('zones:success:North:')).toBeTruthy();
+    expect(screen.queryByText(/Whole field/)).toBeNull();
+  });
+
+  it('surfaces zone loading errors and retries both queries', () => {
+    const refetchZones = jest.fn();
+    const retryCrops = jest.fn();
+    mockCropList = { ...mockCropList, retry: retryCrops };
+    mockZonesResult = {
+      data: undefined,
+      error: new Error('Zones unavailable'),
+      isError: true,
+      refetch: refetchZones,
+    };
+
+    render(<CropsScreen />);
+
+    expect(screen.getByText('zones:error::Zones unavailable')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('retry-zones'));
+    expect(retryCrops).toHaveBeenCalledTimes(1);
+    expect(refetchZones).toHaveBeenCalledTimes(1);
   });
 
   it('routes to add and detail screens for the selected field', () => {

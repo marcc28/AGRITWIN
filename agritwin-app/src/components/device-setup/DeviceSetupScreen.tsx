@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { styles } from '@/styles/device-setup.styles';
 import type { DeviceSetup } from '@/types/device-setup';
 
+import { PlaceDeviceStep } from './PlaceDeviceStep';
 import { NoBoardsStep, ScanStep } from './ScanSteps';
 import { ErrorStep, SuccessStep } from './ResultSteps';
 import { SetupLayout } from './SetupLayout';
@@ -13,6 +14,8 @@ import { ProgressStep, WifiFormStep } from './WifiSteps';
 type Props = Readonly<{
   /** State and actions of the flow (see `use-device-setup.ts`). */
   setup: DeviceSetup;
+  /** Field the board is being linked to. Used to place it on the map. */
+  fieldId: number;
   /**
    * True when the field still shows simulated data. Linking the first real
    * board deletes it, so the user is told before and after.
@@ -30,6 +33,7 @@ type Props = Readonly<{
  */
 export function DeviceSetupScreen({
   setup,
+  fieldId,
   simulatedData = false,
   onClose,
   onOpenSettings,
@@ -86,6 +90,10 @@ export function DeviceSetupScreen({
             title={t('addDevice.progress.connecting')}
             hint={t('addDevice.progress.connectingHint')}
           />
+        );
+      case 'place':
+        return (
+          <PlaceDeviceStep fieldId={fieldId} onConfirm={setup.confirmPlace} />
         );
       case 'registering':
         return <ProgressStep title={t('addDevice.progress.saving')} />;

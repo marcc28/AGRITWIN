@@ -21,11 +21,13 @@ from api.v1 import (
     forgot_password,
     google_auth,
     legal,
+    notifications,
     payments,
     product_manager,
     provider,
     social_auth,
     tasks,
+    twin,
     user,
     water_simulation,
     weather,
@@ -103,6 +105,8 @@ app.include_router(weather.router, prefix="/api/v1")
 app.include_router(water_simulation.router, prefix="/api/v1")
 app.include_router(diagnosis.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(twin.router, prefix="/api/v1")
 app.include_router(
     payments.router,
     prefix="/api/v1/payments",

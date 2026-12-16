@@ -35,6 +35,7 @@ class FieldRecommendationUpdate(BaseModel):
 class FieldRecommendationRead(FieldRecommendationBase):
     id: UUID
     field_id: int
+    zone_id: int | None = None
     generated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -37,6 +37,10 @@ class FieldCropRead(BaseModel):
     field_name: str = Field(validation_alias=AliasPath("field", "name"))
     crop_id: int
     crop_name: str = Field(validation_alias=AliasPath("crop", "name"))
+    crop_fao_id: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("crop", "fao_id"),
+    )
     planted_at: date | None
     expected_harvest_at: date | None
     status: str

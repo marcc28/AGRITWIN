@@ -22,6 +22,8 @@ function CropSuggestInput({
   onChange: (patch: Partial<PlantingDraft>) => void;
 }) {
   const [suggestions, setSuggestions] = useState<FaoCropSuggestion[]>([]);
+  const { i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage || i18n?.language || 'ca';
   useEffect(() => {
     if (draft.fao_id || draft.crop.trim().length < 2) return;
     let active = true;
@@ -29,7 +31,7 @@ function CropSuggestInput({
       try {
         const auth = await getAuth();
         if (!auth?.token) return;
-        const found = await suggestFaoCrops(draft.crop, auth.token);
+        const found = await suggestFaoCrops(draft.crop, auth.token, language);
         if (active) setSuggestions(found);
       } catch {
         if (active) setSuggestions([]);
@@ -39,7 +41,7 @@ function CropSuggestInput({
       active = false;
       clearTimeout(timer);
     };
-  }, [draft.crop, draft.fao_id]);
+  }, [draft.crop, draft.fao_id, language]);
   return (
     <View>
       <TextInput

@@ -31,10 +31,21 @@ export function forgetField(fieldId: number) {
 /** A crop was planted, changed or removed in a garden. */
 export function invalidateFieldCrops(fieldId?: number) {
   void queryClient.invalidateQueries({
-    predicate: ({ queryKey }) =>
-      queryKey[0] === 'field' &&
-      (fieldId == null || queryKey[1] === fieldId) &&
-      (queryKey[2] === 'crops' || queryKey[2] === 'recommendations'),
+    predicate: ({ queryKey }) => {
+      const isFieldQuery =
+        queryKey[0] === 'field' && (fieldId == null || queryKey[1] === fieldId);
+      const isCropQuery = isFieldQuery && queryKey[2] === 'crops';
+      const isFieldRecommendationQuery =
+        isFieldQuery && queryKey[2] === 'recommendations';
+      const isZoneRecommendationQuery =
+        isFieldQuery &&
+        queryKey[2] === 'zone' &&
+        queryKey[4] === 'recommendations';
+
+      return (
+        isCropQuery || isFieldRecommendationQuery || isZoneRecommendationQuery
+      );
+    },
   });
 }
 

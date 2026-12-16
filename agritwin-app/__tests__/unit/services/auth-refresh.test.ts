@@ -184,6 +184,42 @@ describe('auth refresh and authenticated requests', () => {
     expect(response.status).toBe(401);
   });
 
+  it('does not retry a request with the next account token', async () => {
+    await setAuth('farmer', 'old-access', 'refresh-token');
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      await setAuth('other', 'other-access', 'other-refresh');
+      return { status: 401 };
+    }) as jest.Mock;
+
+    const response = await authenticatedFetch('/protected', {
+      headers: { Authorization: 'Bearer old-access' },
+    });
+
+    expect(response.status).toBe(401);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('does not finish a refresh after the account was replaced', async () => {
+    await setAuth('farmer', 'old-access', 'farmer-refresh');
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      await setAuth('other', 'other-access', 'other-refresh');
+      return {
+        ok: true,
+        json: async () => ({ access_token: 'farmer-new' }),
+      };
+    }) as jest.Mock;
+
+    await expect(refreshAuth()).rejects.toThrow(
+      'Session changed during refresh',
+    );
+    expect(await getAuth()).toMatchObject({
+      token: 'other-access',
+      refreshToken: 'other-refresh',
+      username: 'other',
+    });
+  });
+
   it('uses a newer token when another request refreshes during the first response', async () => {
     await setAuth('farmer', 'old-access', 'refresh-token');
     global.fetch = jest

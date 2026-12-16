@@ -247,6 +247,61 @@ describe('market api', () => {
     }
   });
 
+  it('reads web images when updating a product with selected files', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
+    const imageBlob = new Blob(['image'], { type: 'image/png' });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, blob: async () => imageBlob })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'tomato' }),
+      }) as jest.Mock;
+
+    await expect(
+      updateMarketProduct('tomato', {
+        images: [
+          {
+            uri: 'blob:tomato',
+            fileName: 'tomato.png',
+            mimeType: 'image/png',
+            file: imageBlob,
+            width: 10,
+            height: 10,
+          } as never,
+        ],
+      }),
+    ).resolves.toEqual({ id: 'tomato' });
+
+    expect(global.fetch).toHaveBeenNthCalledWith(1, 'blob:tomato');
+    const body = mockAuthenticatedFetch.mock.calls[0][1]?.body as FormData;
+    expect(body.getAll('images')).toHaveLength(2);
+    expect(body.getAll('images')[1]).toMatchObject({
+      name: 'tomato.png',
+      type: 'image/png',
+    });
+  });
+
+  it('rejects web product updates when a selected image cannot be read', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as jest.Mock;
+
+    await expect(
+      updateMarketProduct('tomato', {
+        images: [
+          {
+            uri: 'blob:unreadable',
+            file: new Blob(['image']),
+            width: 1,
+            height: 1,
+          } as never,
+        ],
+      }),
+    ).rejects.toThrow('No s’ha pogut llegir la imatge seleccionada.');
+    expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
+  });
+
   it('adds the requested language to market feed and search queries', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,

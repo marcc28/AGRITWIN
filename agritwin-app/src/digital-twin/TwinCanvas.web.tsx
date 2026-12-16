@@ -1,0 +1,71 @@
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei/core/OrbitControls';
+import { useEffect } from 'react';
+import type { PerspectiveCamera } from 'three';
+
+import SlowFrameWatch from './SlowFrameWatch';
+import { placeTwinCamera, twinCameraTarget } from './twinCamera';
+import type { TwinField } from './twinGeometry';
+import { TwinScene, type TwinSceneProps } from './TwinScene';
+
+export type TwinCanvasProps = TwinSceneProps & {
+  angle: number;
+  zoom: number;
+  onSlow: () => void;
+};
+
+function CameraRig({
+  field,
+  angle,
+  zoom,
+}: {
+  field: TwinField;
+  angle: number;
+  zoom: number;
+}) {
+  const { camera, invalidate } = useThree();
+  useEffect(() => {
+    placeTwinCamera(camera as PerspectiveCamera, field, angle, zoom);
+    invalidate();
+  }, [camera, field, angle, zoom, invalidate]);
+  return null;
+}
+
+export default function TwinCanvas({
+  angle,
+  zoom,
+  onSlow,
+  ...scene
+}: TwinCanvasProps) {
+  return (
+    <Canvas
+      frameloop={scene.animate ? 'always' : 'demand'}
+      shadows={scene.quality === 'high'}
+      dpr={[1, 1.5]}
+      camera={{ position: [10, 12, 10], fov: 42 }}
+      gl={{ antialias: scene.quality === 'high' }}
+      style={{ flex: 1, touchAction: 'none' }}
+    >
+      <CameraRig field={scene.field} angle={angle} zoom={zoom} />
+      <OrbitControls
+        enablePan={false}
+        enableZoom
+        enableDamping
+        dampingFactor={0.12}
+        rotateSpeed={1.35}
+        zoomSpeed={0.9}
+        target={twinCameraTarget(scene.field, zoom)}
+        minDistance={
+          (Math.max(scene.field.width, scene.field.depth, 8) * 1.3) / 3.5
+        }
+        maxDistance={
+          (Math.max(scene.field.width, scene.field.depth, 8) * 1.3) / 0.5
+        }
+        minPolarAngle={0.2}
+        maxPolarAngle={1.35}
+      />
+      <SlowFrameWatch active={scene.animate} onSlow={onSlow} />
+      <TwinScene {...scene} />
+    </Canvas>
+  );
+}

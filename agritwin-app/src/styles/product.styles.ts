@@ -63,8 +63,8 @@ function getProductHeroMetrics(
     direction: wideLayout ? ('row' as const) : ('column' as const),
     gap: wideLayout ? 28 : 0,
     imageWidth: wideLayout ? ('46%' as const) : ('100%' as const),
-    imageAspectRatio: wideLayout ? 1.25 : tablet ? 2 : 1.6,
-    imageMaxHeight: wideLayout ? 420 : tablet ? 320 : 230,
+    imageAspectRatio: wideLayout ? 1.25 : tablet ? 1.8 : 1.35,
+    imageMaxHeight: wideLayout ? 420 : tablet ? 360 : 320,
     imageBorderRadius: compact ? 13 : 18,
     imageMarginBottom: wideLayout ? 0 : compact ? 17 : 22,
     headerFlex: wideLayout ? 1 : undefined,
@@ -211,7 +211,7 @@ export function getProductStyles(
       maxHeight: hero.imageMaxHeight,
       borderRadius: hero.imageBorderRadius,
       marginBottom: hero.imageMarginBottom,
-      backgroundColor: C.surfaceSecondary,
+      backgroundColor: C.surface,
     },
 
     header: {
@@ -276,6 +276,19 @@ export function getProductStyles(
       color: C.muted,
       fontSize: 13,
       marginTop: 2,
+    },
+
+    promotionTag: {
+      alignSelf: 'flex-start',
+      marginTop: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      overflow: 'hidden',
+      backgroundColor: C.primary,
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '800',
     },
 
     stockBadge: {
@@ -688,6 +701,9 @@ export function getProductStyles(
     confirmText: {
       color: '#FFFFFF',
       fontWeight: '700',
+    },
+    productImageContainer: {
+      alignItems: 'center',
     },
   });
 }

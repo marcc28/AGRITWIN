@@ -3,7 +3,8 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from db import AsyncSessionLocal, Base, engine, init_db
+from api.v1.auth import get_current_user
+from db import AsyncSessionLocal, Base, User, engine, init_db
 from models.user import UserCreate, UserRead
 from models.userProfile import UserProfileRead
 from services.user_service import UserService
@@ -11,7 +12,6 @@ from services.userprofile_service import UserProfileService
 
 # Re-export explícit (per ruff i per importacions)
 __all__ = ["AsyncSessionLocal", "Base", "engine", "init_db"]
-# from .auth import get_current_user
 
 PRODUCTION = os.environ.get("PRODUCTION") == "True"
 
@@ -31,11 +31,23 @@ async def get_user_service() -> UserService:
         yield UserService(session=session)
 
 
+def _only_self(current_user: User, user_id: uuid.UUID) -> None:
+    """A logged-in user can read and update only their own account."""
+    if current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only access your own account",
+        )
+
+
 @router.get("/users", response_model=list[UserRead])
 async def get_users(
-    offset: int = 0, limit: int = 10, service: UserService = Depends(get_user_service)
+    _: User = Depends(get_current_user),
 ):
-    return await service.list_users(offset=offset, limit=limit)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Listing users is not allowed",
+    )
 
 
 @router.get(
@@ -43,15 +55,11 @@ async def get_users(
     response_model=list[UserProfileRead],
 )
 async def get_user_profiles(
-    offset: int = 0,
-    limit: int = 10,
-    nickname: str | None = None,
-    service: UserProfileService = Depends(get_user_profile_service),
+    _: User = Depends(get_current_user),
 ):
-    return await service.list_users_profile(
-        limit=limit,
-        offset=offset,
-        nickname=nickname,
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Listing profiles is not allowed",
     )
 
 
@@ -88,7 +96,12 @@ async def create_user(
 
 
 @router.get("/users/{user_id}", response_model=UserRead)
-async def get_user(user_id: uuid.UUID, service: UserService = Depends(get_user_service)):
+async def get_user(
+    user_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    service: UserService = Depends(get_user_service),
+):
+    _only_self(current_user, user_id)
     user = await service.get_user(user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -101,8 +114,10 @@ async def get_user(user_id: uuid.UUID, service: UserService = Depends(get_user_s
 )
 async def get_user_profile(
     user_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     service: UserProfileService = Depends(get_user_profile_service),
 ):
+    _only_self(current_user, user_id)
     userprof = await service.get_user_profile(user_id)
 
     if not userprof:
@@ -118,8 +133,10 @@ async def get_user_profile(
 async def update_user(
     user_id: uuid.UUID,
     user: UserCreate,
+    current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ):
+    _only_self(current_user, user_id)
     updated = await service.update_user(
         user_id, user.username, user.password, user.password_conf, user.email
     )
