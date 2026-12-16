@@ -22,6 +22,7 @@ import paho.mqtt.client as mqtt
 
 from db.database import get_device_field_id, save_telemetry
 from services.device_status_monitor import DeviceStatusMonitor
+from services.notification_service import notify_board_stopped
 
 # MQTT CONFIGURATION
 # The defaults match the firmware and the simulator; they can be changed from .env
@@ -171,7 +172,7 @@ class MqttBackgroundService:
         print("[BACKEND-INFO] Starting MQTT subscriber in background...")
 
         # Background thread that sets devices.battery_status to True/False
-        self._monitor = DeviceStatusMonitor()
+        self._monitor = DeviceStatusMonitor(on_stopped=notify_board_stopped)
         self._monitor.start()
 
         self._client = create_mqtt_client(self._monitor)
@@ -204,7 +205,7 @@ def start_mqtt_listener():
     print("[BACKEND-INFO] Initializing MQTT Subscriber Service...")
 
     # Background thread that sets devices.battery_status to True/False
-    device_monitor = DeviceStatusMonitor()
+    device_monitor = DeviceStatusMonitor(on_stopped=notify_board_stopped)
     device_monitor.start()
 
     client = create_mqtt_client(device_monitor)

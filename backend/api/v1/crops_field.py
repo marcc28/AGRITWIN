@@ -24,6 +24,7 @@ async def get_field_crops(
     field_id: int | None = None,
     crop_id: int | None = None,
     status: str | None = None,
+    name: str | None = Query(None, min_length=1),
     current_user: User = Depends(get_current_user),
     service: FieldCropService = Depends(get_field_crop_service),
 ):
@@ -34,6 +35,7 @@ async def get_field_crops(
         field_id=field_id,
         crop_id=crop_id,
         status=status,
+        name=name,
     )
 
 
@@ -77,6 +79,7 @@ async def create_field_crop(
         return await service.create_field_crop(
             user_id=current_user.id,
             field_id=data.field_id,
+            zone_id=data.zone_id,
             crop_id=data.crop_id,
             planted_at=data.planted_at,
             expected_harvest_at=data.expected_harvest_at,

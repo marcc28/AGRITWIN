@@ -254,6 +254,30 @@ export async function updateMe(payload: MeUpdate): Promise<Me> {
   return data as Me;
 }
 
+export async function savePushToken(token: string): Promise<void> {
+  const auth = await getAuth();
+
+  if (!auth?.token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/notifications/push-token`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${auth.token}`,
+      },
+      body: JSON.stringify({ token }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error('Could not save the push token');
+  }
+}
+
 export async function updateMyEmail(email: string): Promise<Me> {
   const auth = await getAuth();
 
@@ -321,8 +345,17 @@ export type Field = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
   device_count: number;
   devices_online?: number;
@@ -340,8 +373,17 @@ export type FieldPayload = {
   size_m2: number | null;
   boundary?: { lat: number; lon: number }[] | null;
   excluded_zones?: { lat: number; lon: number }[][];
-  sections?: { name: string; points: { lat: number; lon: number }[] }[];
-  planting_history?: { crop: string; period: string; section: string | null }[];
+  sections?: {
+    id?: number | null;
+    name: string;
+    points: { lat: number; lon: number }[];
+  }[];
+  planting_history?: {
+    crop: string;
+    fao_id?: string | null;
+    period: string;
+    section: string | null;
+  }[];
   photo_data?: string | null;
 };
 

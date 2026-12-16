@@ -364,3 +364,54 @@ async def test_upload_anunce_image_empty_file(storage):
     assert exc_info.value.status_code == 400
     assert exc_info.value.detail == "El fitxer és buit"
     mock_bucket.upload.assert_not_called()
+
+
+def test_get_product_image_path_accepts_own_encoded_storage_url(storage):
+    service, _, _ = storage
+    product_id = UUID("11111111-1111-1111-1111-111111111111")
+    image_url = (
+        "https://example.supabase.co/storage/v1/object/public/conte-mercat/"
+        f"{product_id}/foto%20de%20l%27hort.png"
+    )
+
+    assert service.get_product_image_path_from_url(image_url, product_id) == (
+        f"{product_id}/foto de l'hort.png"
+    )
+
+
+@pytest.mark.parametrize(
+    "image_url, detail",
+    [
+        (
+            "https://attacker.test/storage/v1/object/public/conte-mercat/"
+            "11111111-1111-1111-1111-111111111111/image.png",
+            "La URL no pertany al nostre Supabase",
+        ),
+        (
+            "https://example.supabase.co/storage/v1/object/public/other/"
+            "11111111-1111-1111-1111-111111111111/image.png",
+            "La URL no correspon al bucket de productes",
+        ),
+        (
+            "https://example.supabase.co/storage/v1/object/public/conte-mercat/"
+            "22222222-2222-2222-2222-222222222222/image.png",
+            "La imatge no correspon a aquest producte",
+        ),
+        (
+            "https://example.supabase.co/storage/v1/object/public/conte-mercat/"
+            "11111111-1111-1111-1111-111111111111/../image.png",
+            "La imatge no correspon a aquest producte",
+        ),
+    ],
+)
+def test_get_product_image_path_rejects_urls_outside_product_scope(
+    storage, image_url, detail
+):
+    service, _, _ = storage
+    product_id = UUID("11111111-1111-1111-1111-111111111111")
+
+    with pytest.raises(HTTPException) as exc_info:
+        service.get_product_image_path_from_url(image_url, product_id)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == detail

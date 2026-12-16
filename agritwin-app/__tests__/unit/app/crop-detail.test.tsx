@@ -1,9 +1,17 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 
 import CropDetailScreen from '@/app/crop-detail';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import { router } from 'expo-router';
+import { getAuth } from '@/services/auth';
+import { deleteFieldZone } from '@/services/api_fieldCrops';
+import { showAlert } from '@/utils/alert';
 
 let mockParams: { id?: string | string[] } = { id: '7' };
 let mockQueryResult: Record<string, unknown> = {};
@@ -11,6 +19,12 @@ let mockQueryResult: Record<string, unknown> = {};
 jest.mock('@/hooks/use-cached-query', () => ({
   useCachedQuery: jest.fn(() => mockQueryResult),
 }));
+
+jest.mock('@/services/auth', () => ({ getAuth: jest.fn() }));
+jest.mock('@/services/api_fieldCrops', () => ({
+  deleteFieldZone: jest.fn(),
+}));
+jest.mock('@/utils/alert', () => ({ showAlert: jest.fn() }));
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
@@ -22,11 +36,29 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/components/FieldCropsSection', () => ({
-  FieldCropsSection: ({ fieldId }: { fieldId: number }) => {
+  FieldCropsSection: ({
+    fieldId,
+    onDeleteZone,
+  }: {
+    fieldId: number;
+    onDeleteZone: (zone: { id: number; name: string }) => void;
+  }) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    const { Text } =
+    const { Pressable, Text } =
       jest.requireActual<typeof import('react-native')>('react-native');
-    return React.createElement(Text, null, `field-crops-${fieldId}`);
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(Text, null, `field-crops-${fieldId}`),
+      React.createElement(
+        Pressable,
+        {
+          testID: 'delete-zone',
+          onPress: () => onDeleteZone({ id: 3, name: 'North' }),
+        },
+        React.createElement(Text, null, 'Delete zone'),
+      ),
+    );
   },
 }));
 
@@ -43,6 +75,12 @@ describe('CropDetailScreen', () => {
       error: null,
       isError: false,
     };
+    jest
+      .mocked(getAuth)
+      .mockResolvedValue({ token: 'token' } as Awaited<
+        ReturnType<typeof getAuth>
+      >);
+    jest.mocked(deleteFieldZone).mockResolvedValue(undefined);
   });
 
   it('shows an invalid id and disables the field query', () => {
@@ -123,5 +161,43 @@ describe('CropDetailScreen', () => {
 
     expect(screen.getByText('Camp nou')).toBeTruthy();
     expect(screen.getByText('field-crops-9')).toBeTruthy();
+  });
+
+  it('confirms and deletes a real zone', async () => {
+    mockQueryResult = {
+      data: { id: 7, name: 'Hort' },
+      error: null,
+      isError: false,
+    };
+    render(<CropDetailScreen />);
+
+    fireEvent.press(screen.getByTestId('delete-zone'));
+    expect(
+      screen.getByText('settings.fieldExtras.deleteZoneConfirmTitle'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.fieldExtras.confirmDeleteZone'));
+
+    await waitFor(() =>
+      expect(deleteFieldZone).toHaveBeenCalledWith(7, 3, 'token'),
+    );
+    expect(showAlert).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when deleting a zone without an auth token', async () => {
+    mockQueryResult = {
+      data: { id: 7, name: 'Hort' },
+      error: null,
+      isError: false,
+    };
+    jest
+      .mocked(getAuth)
+      .mockResolvedValue(null as Awaited<ReturnType<typeof getAuth>>);
+    render(<CropDetailScreen />);
+
+    fireEvent.press(screen.getByTestId('delete-zone'));
+    fireEvent.press(screen.getByText('settings.fieldExtras.confirmDeleteZone'));
+
+    await waitFor(() => expect(showAlert).toHaveBeenCalled());
+    expect(deleteFieldZone).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { FieldCropsCard } from '@/components/FieldCropsCard';
 import { FieldCropsCard as RecommendationCropsCard } from '@/components/FieldCropsCardRecomendation';
-import type { FieldCrop } from '@/services/api_fieldCrops';
+import type { FieldCrop, FieldZone } from '@/services/api_fieldCrops';
 import { router } from 'expo-router';
 
 jest.mock('react-i18next', () => ({
@@ -115,6 +115,79 @@ describe('field crop cards', () => {
     );
     expect(screen.getByText('Ordi')).toBeTruthy();
     expect(screen.getByText('fieldCrops.status: planted')).toBeTruthy();
+  });
+
+  it('renders a zone map, crop details, recommendations and zone deletion', () => {
+    const zone: FieldZone = {
+      id: 6,
+      field_id: 8,
+      name: 'East',
+      points: [
+        { lat: 42, lon: 1 },
+        { lat: 42.1, lon: 1 },
+        { lat: 42, lon: 1.1 },
+      ],
+      is_virtual: false,
+    };
+    const onDeleteZone = jest.fn();
+    render(
+      <FieldCropsCard
+        state={{ status: 'success', data: [{ ...crop, zone_id: 6 }] }}
+        zonesState={{ status: 'success', data: [zone] }}
+        fieldName="Hort"
+        onRetry={jest.fn()}
+        onAdd={jest.fn()}
+        onDeleteZone={onDeleteZone}
+      />,
+    );
+
+    expect(screen.getByText('fieldCrops.zoneCount')).toBeTruthy();
+    expect(screen.getByText('fieldCrops.perimeterPoints')).toBeTruthy();
+    expect(screen.getByText('Ordi')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('settings.fieldExtras.deleteZone'));
+    expect(onDeleteZone).toHaveBeenCalledWith(zone);
+    fireEvent.press(screen.getByText('fieldCrops.viewRecommendations'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/recommendations/[fieldId]',
+      params: {
+        fieldId: '8',
+        fieldName: 'Hort',
+        zoneId: '6',
+        zoneName: 'East',
+      },
+    });
+  });
+
+  it('shows a no-perimeter message and reports zone loading errors', () => {
+    const zone: FieldZone = {
+      id: 6,
+      field_id: 8,
+      name: 'East',
+      points: [],
+      is_virtual: false,
+    };
+    const retry = jest.fn();
+    const { rerender } = render(
+      <FieldCropsCard
+        state={{ status: 'success', data: [] }}
+        zonesState={{ status: 'success', data: [zone] }}
+        onRetry={retry}
+        onAdd={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('fieldCrops.noPerimeter')).toBeTruthy();
+
+    rerender(
+      <FieldCropsCard
+        state={{ status: 'success', data: [] }}
+        zonesState={{ status: 'error', data: [], error: 'Zones unavailable' }}
+        onRetry={retry}
+        onAdd={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Zones unavailable')).toBeTruthy();
+    fireEvent.press(screen.getByText('fieldCrops.retry'));
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it('renders all recommendation card states and retries errors', () => {

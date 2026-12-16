@@ -3,7 +3,7 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 from uuid import uuid4
 
 import pytest
@@ -41,7 +41,8 @@ def db():
 
 
 @pytest.fixture
-def service(db):
+def service(db, monkeypatch):
+    monkeypatch.setattr(recommendation_module, "read_field_zones", AsyncMock(return_value=([], [])))
     return FieldRecommendationService(db)
 
 
@@ -49,6 +50,7 @@ def recommendation_row(**overrides):
     values = {
         "id": uuid4(),
         "field_id": 7,
+        "zone_id": None,
         "category": "crops",
         "title": "Plantar tomàquet",
         "description": "Preparar el sòl",
@@ -126,6 +128,7 @@ async def test_translate_recommendations_preserves_metadata_and_translates_text(
         {
             "id": record.id,
             "field_id": record.field_id,
+            "zone_id": record.zone_id,
             "category": record.category,
             "title": "Plant tomatoes",
             "description": "Prepare the soil",
@@ -507,6 +510,14 @@ async def test_get_crops_from_fields_returns_crops(service, db):
 
 
 @pytest.mark.asyncio
+async def test_get_crops_from_fields_filters_by_zone(service, db):
+    db.execute.return_value = result(mappings=[])
+
+    assert await service.get_crops_from_fields([7], zone_id=12) == []
+    assert "zone_crops.zone_id = :zone_id_1" in str(db.execute.await_args.args[0])
+
+
+@pytest.mark.asyncio
 async def test_get_crops_from_fields_returns_empty_without_field_ids(
     service,
     db,
@@ -578,6 +589,21 @@ async def test_get_or_generate_recommendations_rejects_unowned_field(
 
 
 @pytest.mark.asyncio
+async def test_get_or_generate_recommendations_rejects_unknown_zone(service, db):
+    service.field_belongs_to_user = AsyncMock(return_value=True)
+    db.execute.return_value = result(one=None)
+
+    recommendations = await service.get_or_generate_recommendations(
+        field_id=7,
+        user_id=uuid4(),
+        zone_id=99,
+    )
+
+    assert recommendations is None
+    db.execute.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_get_or_generate_recommendations_returns_cached_recommendations(
     service,
 ):
@@ -641,6 +667,78 @@ async def test_get_or_generate_recommendations_force_refresh_skips_cache(
             )
 
     service._get_active_recommendations.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "sections",
+    [
+        [{"id": 12, "name": "North"}, {"id": 13, "name": "South"}],
+        [],
+    ],
+)
+async def test_zone_recommendations_build_context_from_only_selected_zone(
+    service,
+    db,
+    sections,
+):
+    selected_zone = SimpleNamespace(id=12, name="North")
+    service.field_belongs_to_user = AsyncMock(return_value=True)
+    db.execute.side_effect = [
+        result(one=selected_zone),
+        result(one=SimpleNamespace(to_dict=Mock(return_value={"id": 7}))),
+    ]
+    history = [
+        {"section": "North", "crop": "Ceba"},
+        {"section": "South", "crop": "Tomàquet"},
+    ]
+    recommendation_module.read_field_zones.return_value = (sections, history)
+    service.get_crops_from_fields = AsyncMock(return_value=[])
+    service.get_nearby_fields = AsyncMock(return_value=[])
+
+    client = Mock()
+    client.aio.interactions.create = AsyncMock(
+        return_value=SimpleNamespace(
+            output_text=json.dumps(
+                {
+                    "recommendations": [
+                        {
+                            "category": "general",
+                            "title": "Revisa la zona",
+                            "description": "Consell per a North.",
+                            "severity": "low",
+                            "based_on": {},
+                        }
+                    ]
+                }
+            )
+        )
+    )
+    with (
+        patch(
+            "services.field_recommendations_service.build_recommendation_prompt",
+            side_effect=lambda context: json.dumps(context),
+        ),
+        patch("services.field_recommendations_service.genai.Client", return_value=client),
+    ):
+        recommendations = await service.get_or_generate_recommendations(
+            field_id=7,
+            user_id=uuid4(),
+            zone_id=12,
+            force_refresh=True,
+        )
+
+    context = json.loads(client.aio.interactions.create.await_args.kwargs["input"])
+    expected_zone = {"id": 12, "name": "North"}
+    assert context["main_field"]["selected_zone"] == expected_zone
+    assert context["main_field"]["sections"] == [expected_zone]
+    assert context["main_field"]["planting_history"] == [
+        {"section": "North", "crop": "Ceba"}
+    ]
+    service.get_crops_from_fields.assert_has_awaits(
+        [call(field_ids=[7], zone_id=12), call(field_ids=[])]
+    )
+    assert recommendations[0].zone_id == 12
 
 
 @pytest.mark.asyncio

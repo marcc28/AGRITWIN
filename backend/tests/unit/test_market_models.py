@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from db.schema import Basket, BasketItem, ConteMercat, ProductManager
 from models.basket import BasketItemCreate, BasketItemUpdate, CheckoutRequest
 from models.content_market import ConteMercatCreate, ConteMercatRead, ConteMercatUpdate
+from models.promotion import offer_price
 
 
 def test_content_market_create_and_read_models():
@@ -26,7 +27,9 @@ def test_content_market_create_and_read_models():
         image_url=None,
     )
 
-    created = ConteMercatCreate(product="Tomata", price=Decimal("2.50"))
+    created = ConteMercatCreate(
+        product="Tomata", price=Decimal("2.50"), price_per_kg=Decimal("2.25")
+    )
     read = ConteMercatRead.model_validate(product)
 
     assert created.product == "Tomata"
@@ -93,3 +96,33 @@ def test_product_manager_and_basket_database_models_have_expected_constraints():
     assert item.c.quantity.nullable is False
     assert next(iter(item.c.basket_id.foreign_keys)).ondelete == "CASCADE"
     assert ConteMercat.__table__.c.created_by.nullable is True
+
+
+@pytest.mark.parametrize(
+    ("promotion_type", "price", "expected"),
+    [
+        ("percent_20", "4.99", "3.99"),
+        ("percent_50", "4.99", "2.50"),
+        ("percent_50", "0.01", "0.01"),
+        ("two_for_one", "4.99", "4.99"),
+        ("three_for_one", "4.99", "4.99"),
+    ],
+)
+def test_the_offer_price_takes_the_percent_off_and_rounds_to_cents(promotion_type, price, expected):
+    assert offer_price(promotion_type, Decimal(price)) == Decimal(expected)
+
+
+def test_a_product_read_without_its_promotion_loaded_has_none():
+    product = SimpleNamespace(
+        id=uuid4(),
+        product="Tomata",
+        tecnical_name=None,
+        price=Decimal("2.50"),
+        price_per_kg=Decimal("2.25"),
+        left_units=5,
+        is_hidden=False,
+        created_at=datetime(2026, 12, 3, tzinfo=UTC),
+        image_url=None,
+    )
+
+    assert ConteMercatRead.model_validate(product).promotion is None

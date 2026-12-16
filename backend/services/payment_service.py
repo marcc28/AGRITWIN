@@ -297,6 +297,7 @@ class PaymentService:
                     cm.price,
                     cm.price_per_kg,
                     cm.left_units,
+                    cm.image_urls,
                     cm.image_urls ->> 0 AS image_url
                 FROM baskets b
                 JOIN basket_items bi

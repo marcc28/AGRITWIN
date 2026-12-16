@@ -326,16 +326,11 @@ async def test_get_my_product_by_id_filters_by_owner(service, db):
     assert user_id in statement.compile().params.values()
 
 
-@pytest.mark.asyncio
-async def test_visibility_filter_hides_other_managers_products(service):
-    owner_id = uuid4()
-    public_only = str(service._visibility_filter(None))
-    with_owner = str(service._visibility_filter(owner_id))
+def test_on_sale_filter_only_keeps_products_that_are_not_hidden(service):
+    on_sale = str(service._on_sale_filter())
 
-    assert "is_hidden" in public_only
-    assert "created_by" not in public_only
-    assert "is_hidden" in with_owner
-    assert "created_by" in with_owner
+    assert "is_hidden" in on_sale
+    assert "created_by" not in on_sale
 
 
 @pytest.mark.asyncio
@@ -388,29 +383,25 @@ async def test_update_market_product_returns_none_when_not_owned(service, db):
 
 
 @pytest.mark.asyncio
-async def test_delete_owned_market_product_cleans_basket_and_commits(service, db):
-    from db.schema import BasketItem
-
-    product_id = uuid4()
-    owner_id = uuid4()
-    product = MagicMock()
+async def test_withdraw_owned_market_product_hides_it_and_keeps_the_row(service, db):
+    product = MagicMock(is_hidden=False)
     result = MagicMock()
     result.scalar_one_or_none.return_value = product
     db.execute.return_value = result
 
-    assert await service.delete_my_conte_mercat(product_id, owner_id) is True
-    delete_statement = db.execute.await_args.args[0]
-    assert delete_statement.table.name == BasketItem.__tablename__
-    db.delete.assert_awaited_once_with(product)
+    assert await service.withdraw_my_conte_mercat(uuid4(), uuid4()) is product
+    assert product.is_hidden is True
+    db.delete.assert_not_awaited()
     db.commit.assert_awaited_once()
+    db.refresh.assert_awaited_once_with(product)
 
 
 @pytest.mark.asyncio
-async def test_delete_market_product_returns_false_when_not_owned(service, db):
+async def test_withdraw_market_product_returns_none_when_not_owned(service, db):
     result = MagicMock()
     result.scalar_one_or_none.return_value = None
     db.execute.return_value = result
 
-    assert await service.delete_my_conte_mercat(uuid4(), uuid4()) is False
+    assert await service.withdraw_my_conte_mercat(uuid4(), uuid4()) is None
     db.delete.assert_not_awaited()
     db.commit.assert_not_awaited()

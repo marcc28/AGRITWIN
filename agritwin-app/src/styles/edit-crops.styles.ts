@@ -223,11 +223,27 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  cropName: {
+  cropRowDetails: {
     flex: 1,
+  },
+
+  cropRowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginLeft: 12,
+  },
+
+  cropName: {
     color: Colors.light.text,
     fontSize: 14,
     fontWeight: '600',
+  },
+
+  cropZoneName: {
+    marginTop: 2,
+    color: Colors.light.textMuted,
+    fontSize: 12,
   },
 
   addCropButton: {
@@ -275,6 +291,14 @@ const baseStyles = StyleSheet.create({
   cropPickerPlaceholder: {
     color: Colors.light.textMuted,
   },
+  cropListContainer: {
+    maxHeight: 220,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.light.surface,
+  },
   cropModalBackdrop: {
     flex: 1,
     justifyContent: 'center',
@@ -308,6 +332,58 @@ const baseStyles = StyleSheet.create({
     color: Colors.light.text,
     fontSize: 14,
   },
+  zoneOption: {
+    minHeight: 66,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 14,
+    backgroundColor: Colors.light.surface,
+  },
+  zoneOptionSelected: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.successBackground,
+  },
+  zoneOptionDisabled: {
+    opacity: 0.58,
+  },
+  zoneOptionIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: Colors.light.surfaceSecondary,
+  },
+  zoneOptionContent: {
+    flex: 1,
+    gap: 3,
+  },
+  zoneOptionName: {
+    color: Colors.light.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  zoneOptionMeta: {
+    color: Colors.light.textSecondary,
+    fontSize: 12,
+  },
+  zoneSelectionHint: {
+    marginTop: 2,
+    marginBottom: 10,
+    color: Colors.light.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  zoneEmpty: {
+    paddingVertical: 12,
+    color: Colors.light.textMuted,
+    fontSize: 13,
+  },
   cropListLoader: {
     padding: 16,
   },
@@ -338,6 +414,29 @@ const baseStyles = StyleSheet.create({
     color: Colors.light.textSecondary,
     fontSize: 13,
     fontWeight: '600',
+  },
+  cropSearchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    height: 44,
+  },
+
+  cropSearchIcon: {
+    width: 20,
+    height: 20,
+    marginRight: 10,
+  },
+
+  cropSearchInput: {
+    flex: 1,
+    height: '100%',
+    color: Colors.light.text,
+    fontSize: 14,
   },
 });
 

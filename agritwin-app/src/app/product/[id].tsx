@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Image,
   View,
   Text,
   TextInput,
@@ -14,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { type MarketProduct } from '@/services/api_market';
+import { activePromotion } from '@/utils/marketPromotion';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import {
   findProductInMarketPages,
@@ -29,8 +29,14 @@ import {
 } from '@/services/api_basket';
 
 import CheckoutForm from '@/components/checkout-form';
+import { useAccountType } from '@/hooks/use-account-type';
+import {
+  isProviderAccount,
+  PROVIDER_MARKET_ROUTE,
+} from '@/services/accountType';
 import { Colors } from '../../constants/theme';
 import { getProductStyles } from '../../styles/product.styles';
+import { ProductImageCarousel } from '@/components/ProductImageCarousel';
 
 type ProductStyles = ReturnType<typeof getProductStyles>;
 
@@ -185,6 +191,13 @@ export default function ProductScreen() {
 
   const productId = Array.isArray(id) ? id[0] : id;
 
+  // A provider sees the full product card without the order, basket or
+  // payment. The basket is only read once the account type is known.
+  const accountType = useAccountType();
+  const provider = isProviderAccount(accountType);
+  const canBuy = !provider;
+  const checkBasket = accountType !== undefined && canBuy;
+
   const {
     product,
     loading,
@@ -203,7 +216,7 @@ export default function ProductScreen() {
   useEffect(() => {
     let active = true;
 
-    if (!product) {
+    if (!product || !checkBasket) {
       setBasketStatus('checking');
       return () => {
         active = false;
@@ -231,9 +244,10 @@ export default function ProductScreen() {
     return () => {
       active = false;
     };
-  }, [product?.id]);
+  }, [product?.id, checkBasket]);
 
-  const handleBack = () => router.dismissTo('/app/market');
+  const handleBack = () =>
+    router.dismissTo(provider ? PROVIDER_MARKET_ROUTE : '/app/market');
 
   if (loading) {
     return (
@@ -279,6 +293,8 @@ export default function ProductScreen() {
     );
   }
 
+  // Only an offer inside its dates is shown.
+  const offer = activePromotion(product.promotion);
   const rawAvailable = Number(product.left_units);
   const available = Number.isFinite(rawAvailable)
     ? Math.max(0, Math.floor(rawAvailable * 100) / 100)
@@ -397,16 +413,6 @@ export default function ProductScreen() {
           <View style={styles.topLine} />
 
           <View style={styles.hero}>
-            {/* Imatge */}
-            {product.image_url ? (
-              <Image
-                source={{ uri: product.image_url }}
-                accessibilityLabel={`Imatge de ${product.product}`}
-                resizeMode="cover"
-                style={styles.productImage}
-              />
-            ) : null}
-
             {/* Capçalera */}
             <View style={styles.header}>
               <Text style={styles.eyebrow}>{t('market.detail.eyebrow')}</Text>
@@ -417,8 +423,20 @@ export default function ProductScreen() {
                 <Text style={styles.description}>{product.tecnical_name}</Text>
               )}
             </View>
-          </View>
 
+            {/* Imatge */}
+            <ProductImageCarousel
+              images={
+                product.image_urls?.length
+                  ? product.image_urls
+                  : product.image_url
+                    ? [product.image_url]
+                    : []
+              }
+              productName={product.product}
+              style={styles.productImage}
+            />
+          </View>
           {/* Preu i disponibilitat */}
           <View style={styles.priceSection}>
             <View style={styles.priceInfo}>
@@ -427,6 +445,12 @@ export default function ProductScreen() {
               <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
 
               <Text style={styles.priceUnit}>{t('market.detail.perKg')}</Text>
+
+              {offer ? (
+                <Text testID="product-promotion" style={styles.promotionTag}>
+                  {t(`market.promotion.offer.${offer.type}`)}
+                </Text>
+              ) : null}
             </View>
 
             <View
@@ -478,170 +502,191 @@ export default function ProductScreen() {
             </View>
           </View>
 
-          {/* Quantitat */}
-          <Text style={styles.sectionTitle}>{t('market.detail.order')}</Text>
-
-          <View style={styles.quantityPanel}>
-            <View style={styles.quantityHeader}>
-              <View>
-                <Text style={styles.quantityTitle}>
-                  {t('market.detail.quantity')}
-                </Text>
-
-                <Text style={styles.quantityHint}>
-                  {t('market.detail.quantityHint')}
-                </Text>
-              </View>
-
-              <Text style={styles.quantityUnit}>kg</Text>
-            </View>
-
-            <View style={styles.quantityRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('market.detail.reduceQuantity')}
-                disabled={quantity <= 0.01}
-                style={[
-                  styles.quantityButton,
-                  quantity <= 0.01 && styles.disabledButton,
-                ]}
-                onPress={() => changeQuantity(quantity - 0.25)}
-              >
-                <Text style={styles.quantityButtonText}>−</Text>
-              </Pressable>
-
-              <View style={styles.quantityValueContainer}>
-                <TextInput
-                  accessibilityLabel={t('market.detail.quantityInKg')}
-                  keyboardType="decimal-pad"
-                  value={quantityInput}
-                  editable={!outOfStock}
-                  selectTextOnFocus
-                  onChangeText={handleQuantityInput}
-                  onBlur={commitQuantityInput}
-                  onSubmitEditing={commitQuantityInput}
-                  style={styles.quantityValue}
-                />
-                <Text style={styles.quantityValueUnit}>kg</Text>
-              </View>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('market.detail.increaseQuantity')}
-                disabled={incrementDisabled}
-                style={[
-                  styles.quantityButton,
-                  incrementDisabled && styles.disabledButton,
-                ]}
-                onPress={() => changeQuantity(quantity + 0.25)}
-              >
-                <Text style={styles.quantityButtonText}>+</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Resum de la comanda */}
-          <View style={styles.totalPanel}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.totalLabel}>{t('market.detail.total')}</Text>
-
-              <Text style={styles.totalHint}>
-                {formatQuantity(quantity, language)} kg ×{' '}
-                {new Intl.NumberFormat(language, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }).format(unitPrice)}{' '}
-                €/kg
+          {!!product.description && (
+            <View style={styles.productDescriptionSection}>
+              <Text style={styles.sectionTitle}>
+                {t('market.detail.productDescription')}
+              </Text>
+              <Text style={styles.productDescriptionText}>
+                {product.description}
               </Text>
             </View>
-
-            <Text style={styles.totalPrice}>{formatPrice(total)}</Text>
-          </View>
-
-          {/* Afegir a la cistella */}
-          {basketStatus === 'added' ? (
-            <Pressable
-              style={({ pressed }) => [
-                styles.basketAddedNotice,
-                pressed && !removingFromBasket && styles.backButtonPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t('market.detail.removeFromBasket')}
-              accessibilityState={{ busy: removingFromBasket }}
-              disabled={removingFromBasket}
-              onPress={handleRemoveFromBasket}
-            >
-              {removingFromBasket ? (
-                <ActivityIndicator
-                  size="small"
-                  color={Colors.light.successText}
-                />
-              ) : (
-                <MaterialCommunityIcons
-                  name="cart-remove"
-                  size={23}
-                  style={styles.basketAddedIcon}
-                />
-              )}
-              <Text style={styles.basketAddedText}>
-                {removingFromBasket
-                  ? t('market.detail.removingFromBasket')
-                  : t('market.detail.addedTapToRemove')}
-              </Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('market.detail.addToBasket')}
-              accessibilityState={{
-                disabled:
-                  outOfStock || addingToBasket || basketStatus === 'checking',
-                busy: addingToBasket || basketStatus === 'checking',
-              }}
-              disabled={
-                outOfStock || addingToBasket || basketStatus === 'checking'
-              }
-              onPress={handleAddToBasket}
-              style={({ pressed }) => [
-                styles.basketButton,
-                (outOfStock || basketStatus === 'checking') &&
-                  styles.basketButtonDisabled,
-                pressed &&
-                  !outOfStock && {
-                    opacity: 0.88,
-                    transform: [{ scale: 0.99 }],
-                  },
-              ]}
-            >
-              <View style={styles.basketButtonIconWrap}>
-                {addingToBasket || basketStatus === 'checking' ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <MaterialCommunityIcons
-                    name="cart-plus"
-                    size={22}
-                    color="#FFFFFF"
-                  />
-                )}
-              </View>
-              <Text style={styles.basketButtonText}>
-                {addingToBasket
-                  ? t('market.detail.addingToBasket')
-                  : basketStatus === 'checking'
-                    ? t('market.detail.checkingBasket')
-                    : outOfStock
-                      ? t('market.detail.noStock')
-                      : t('market.detail.addToBasket')}
-              </Text>
-            </Pressable>
           )}
 
-          {/* Pagament Stripe */}
-          <CheckoutForm
-            productId={String(productId)}
-            quantity={quantity}
-            disabled={outOfStock}
-          />
+          {canBuy ? (
+            <>
+              {/* Quantitat */}
+              <Text style={styles.sectionTitle}>
+                {t('market.detail.order')}
+              </Text>
+
+              <View style={styles.quantityPanel}>
+                <View style={styles.quantityHeader}>
+                  <View>
+                    <Text style={styles.quantityTitle}>
+                      {t('market.detail.quantity')}
+                    </Text>
+
+                    <Text style={styles.quantityHint}>
+                      {t('market.detail.quantityHint')}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.quantityUnit}>kg</Text>
+                </View>
+
+                <View style={styles.quantityRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('market.detail.reduceQuantity')}
+                    disabled={quantity <= 0.01}
+                    style={[
+                      styles.quantityButton,
+                      quantity <= 0.01 && styles.disabledButton,
+                    ]}
+                    onPress={() => changeQuantity(quantity - 0.25)}
+                  >
+                    <Text style={styles.quantityButtonText}>−</Text>
+                  </Pressable>
+
+                  <View style={styles.quantityValueContainer}>
+                    <TextInput
+                      accessibilityLabel={t('market.detail.quantityInKg')}
+                      keyboardType="decimal-pad"
+                      value={quantityInput}
+                      editable={!outOfStock}
+                      selectTextOnFocus
+                      onChangeText={handleQuantityInput}
+                      onBlur={commitQuantityInput}
+                      onSubmitEditing={commitQuantityInput}
+                      style={styles.quantityValue}
+                    />
+                    <Text style={styles.quantityValueUnit}>kg</Text>
+                  </View>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('market.detail.increaseQuantity')}
+                    disabled={incrementDisabled}
+                    style={[
+                      styles.quantityButton,
+                      incrementDisabled && styles.disabledButton,
+                    ]}
+                    onPress={() => changeQuantity(quantity + 0.25)}
+                  >
+                    <Text style={styles.quantityButtonText}>+</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Resum de la comanda */}
+              <View style={styles.totalPanel}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.totalLabel}>
+                    {t('market.detail.total')}
+                  </Text>
+
+                  <Text style={styles.totalHint}>
+                    {formatQuantity(quantity, language)} kg ×{' '}
+                    {new Intl.NumberFormat(language, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }).format(unitPrice)}{' '}
+                    €/kg
+                  </Text>
+                </View>
+
+                <Text style={styles.totalPrice}>{formatPrice(total)}</Text>
+              </View>
+
+              {/* Afegir a la cistella */}
+              {basketStatus === 'added' ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.basketAddedNotice,
+                    pressed && !removingFromBasket && styles.backButtonPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('market.detail.removeFromBasket')}
+                  accessibilityState={{ busy: removingFromBasket }}
+                  disabled={removingFromBasket}
+                  onPress={handleRemoveFromBasket}
+                >
+                  {removingFromBasket ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={Colors.light.successText}
+                    />
+                  ) : (
+                    <MaterialCommunityIcons
+                      name="cart-remove"
+                      size={23}
+                      style={styles.basketAddedIcon}
+                    />
+                  )}
+                  <Text style={styles.basketAddedText}>
+                    {removingFromBasket
+                      ? t('market.detail.removingFromBasket')
+                      : t('market.detail.addedTapToRemove')}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('market.detail.addToBasket')}
+                  accessibilityState={{
+                    disabled:
+                      outOfStock ||
+                      addingToBasket ||
+                      basketStatus === 'checking',
+                    busy: addingToBasket || basketStatus === 'checking',
+                  }}
+                  disabled={
+                    outOfStock || addingToBasket || basketStatus === 'checking'
+                  }
+                  onPress={handleAddToBasket}
+                  style={({ pressed }) => [
+                    styles.basketButton,
+                    (outOfStock || basketStatus === 'checking') &&
+                      styles.basketButtonDisabled,
+                    pressed &&
+                      !outOfStock && {
+                        opacity: 0.88,
+                        transform: [{ scale: 0.99 }],
+                      },
+                  ]}
+                >
+                  <View style={styles.basketButtonIconWrap}>
+                    {addingToBasket || basketStatus === 'checking' ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <MaterialCommunityIcons
+                        name="cart-plus"
+                        size={22}
+                        color="#FFFFFF"
+                      />
+                    )}
+                  </View>
+                  <Text style={styles.basketButtonText}>
+                    {addingToBasket
+                      ? t('market.detail.addingToBasket')
+                      : basketStatus === 'checking'
+                        ? t('market.detail.checkingBasket')
+                        : outOfStock
+                          ? t('market.detail.noStock')
+                          : t('market.detail.addToBasket')}
+                  </Text>
+                </Pressable>
+              )}
+
+              {/* Pagament Stripe */}
+              <CheckoutForm
+                productId={String(productId)}
+                quantity={quantity}
+                disabled={outOfStock}
+              />
+            </>
+          ) : null}
 
           <Text style={styles.footerText}>{t('market.detail.footer')}</Text>
         </View>

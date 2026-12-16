@@ -9,6 +9,10 @@
     "titleSecond": "growing better every day.",
     "subtitle": "Tasks, weather and crops tailored to your garden.",
     "workingOn": "We will work on the field",
+    "todayTasks": "Today's tasks",
+    "todayTasksHint": "See the tasks scheduled for today",
+    "addCrop": "Add a crop",
+    "addCropHint": "Register a crop in this field",
     "devices": {
       "title": "Devices",
       "none": "None",
@@ -23,7 +27,8 @@
     "profile": "Profile",
     "calendar": "Calendar",
     "diagnosis": "Diagnosis",
-    "Crops": "Crops"
+    "Crops": "Crops",
+    "myProducts": "My products"
   },
   "tasks": {
     "title": "Tasks",
@@ -84,6 +89,19 @@
   },
   "fieldCrops": {
     "title": "My crops",
+    "byZoneTitle": "Crops by zone",
+    "byZoneDescription": "Each crop is linked to the perimeter where it is planted.",
+    "zoneCount_one": "{{count}} zone",
+    "zoneCount_other": "{{count}} zones",
+    "zoneMeta": "{{name}} · {{count}} points",
+    "virtual": "Virtual",
+    "wholeField": "Whole field",
+    "activeCrop": "Active crop",
+    "zoneLabel": "Zone",
+    "perimeterPoints": "Perimeter defined with {{count}} GPS coordinates.",
+    "noPerimeter": "This zone does not have a perimeter yet.",
+    "noZones": "This field does not have any zones yet.",
+    "viewRecommendations": "View recommendations",
     "loadError": "Could not load crops.",
     "retry": "Try again",
     "empty": "You do not have any crops planted in this area yet.",
@@ -471,8 +489,22 @@
       "back": "Back to crops",
       "hint": "Manage the crops in this field.",
       "cropType": "Crop type",
+      "zone": "Zone",
+      "zoneSelectionHint": "Choose an available zone if you want. If you leave it blank, we’ll assign a free one.",
+      "zoneAvailable": "Available for planting",
+      "zoneSelected": "Selected zone",
+      "zoneOccupied": "{{crop}} is already planted here",
+      "zoneInUse": "A crop is already planted in this zone",
+      "changeCropInZone": "Change current crop: {{crop}}",
+      "noZones": "This field has no available zones yet.",
+      "searchFao": "Search the FAO crop list",
+      "selectZoneAndFaoCrop": "Select a crop from the FAO suggestions.",
+      "noFreeZone": "There are no free zones to add a crop.",
       "selectCrop": "Select a crop",
       "noAvailableCrops": "There are no more crops to add.",
+      "searchCrops": "Search crops...",
+      "clearCropSearch": "Clear crop search",
+      "noCropSearchResults": "No matching crops found.",
       "plantedAt": "Planting date",
       "expectedHarvestAt": "Expected harvest",
       "selectDate": "Select a date",
@@ -480,14 +512,18 @@
       "notesPlaceholder": "Details about this crop",
       "adding": "Adding…",
       "saveCrop": "Save crop",
+      "updating": "Updating…",
+      "updateCrop": "Update crop",
       "addCrop": "Add a crop",
       "editCrops": "Edit crops",
+      "editCrop": "Edit {{crop}}",
       "removeCrop": "Remove {{crop}}",
       "errors": {
         "selectCrop": "Select a crop first",
         "invalidDate": "Dates must use the YYYY-MM-DD format",
         "harvestBeforePlanting": "Expected harvest cannot be before planting",
         "addFailed": "Error adding the crop",
+        "updateFailed": "Could not update the crop",
         "removeFailed": "Error removing the crop"
       }
     },
@@ -502,6 +538,11 @@
       "addZone": "Add zone on map",
       "editZone": "Edit {{name}}",
       "deleteZone": "Delete {{name}}",
+      "deleteZoneConfirmTitle": "Delete this zone?",
+      "deleteZoneConfirmMessage": "{{name}}, its crop and planting history, and its recommendations will be deleted. If this is the last drawn zone, it will be replaced with a whole-field zone.",
+      "confirmDeleteZone": "Delete zone",
+      "deleteZoneErrorTitle": "Could not delete the zone",
+      "deleteZoneFailed": "The zone could not be deleted.",
       "zoneName": "Zone {{number}}",
       "plantingQuestion": "What is planted now or was planted in the past year? (optional)",
       "current": "Currently",
@@ -526,6 +567,8 @@
       "cropZones": "Which zones?",
       "allZones": "All zones",
       "addCrop": "Add another crop",
+      "selectFaoCrop": "Select a crop from the FAO suggestions.",
+      "zoneAlreadyHasCrop": "Each zone can have only one current crop. Choose different zones for different crops.",
       "sectionOutside": "The zone must stay entirely inside the field.",
       "sectionOverlap": "The zone cannot overlap excluded areas or other zones."
     },
@@ -701,6 +744,7 @@
       "missingProductId": "No product was specified.",
       "loading": "Loading product…",
       "loadingDescription": "Loading market information.",
+      "productDescription": "Description",
       "back": "Back to the market",
       "eyebrow": "AGRITWIN · MARKET",
       "price": "PRODUCT PRICE",
@@ -754,7 +798,15 @@
         "units": "Available units",
         "imageUrl": "Image URL",
         "hidden": "Hidden product",
-        "hiddenDescription": "The product will not be shown in the market while it is hidden."
+        "hiddenDescription": "The product will not be shown in the market while it is hidden.",
+        "description": "Description",
+        "optional": "optional",
+        "photos": "Product photos",
+        "addPhotos": "Add photos",
+        "dropPhotos": "Or drag the photos here",
+        "dropPhotosHere": "Drop the photos here",
+        "removePhoto": "Remove photo {{number}}",
+        "removeNewPhoto": "Remove new photo {{number}}"
       },
       "errors": {
         "nameRequired": "Enter the product name.",
@@ -762,8 +814,13 @@
         "invalidPricePerKg": "Enter a valid price per kg.",
         "invalidUnits": "Enter a whole number of available units.",
         "invalidImageUrl": "Enter a valid image URL.",
-        "saveFailed": "The product could not be created. Please try again."
-      }
+        "saveFailed": "The product could not be created. Please try again.",
+        "photoRequired": "Add at least one photo of the product.",
+        "validationTitle": "Check the form"
+      },
+      "photoPermissionTitle": "Permission needed",
+      "photoPermissionMessage": "Allow access to the gallery to choose a photo.",
+      "galleryError": "The photo gallery could not be opened."
     },
     "productManager": {
       "navigation": {
@@ -825,7 +882,61 @@
       "deleteSuccessTitle": "Product deleted",
       "deleteSuccessMessage": "\"{{product}}\" has been deleted.",
       "deleteFailedTitle": "Could not delete product",
-      "deleteFailedMessage": "Please try again."
+      "deleteFailedMessage": "Please try again.",
+      "onSale": "On sale",
+      "withdrawn": "Withdrawn",
+      "withdraw": "Withdraw",
+      "withdrawProduct": "Withdraw product",
+      "confirmWithdraw": "Do you want to withdraw \"{{product}}\" from the market? It will no longer appear in the market, but it stays in your list and you can publish it again.",
+      "withdrawSuccess": "\"{{product}}\" has been withdrawn from the market.",
+      "myProductsTitle": "My products",
+      "myProductsDescription": "Create, edit and withdraw your products from the market.",
+      "errors": {
+        "notFound": "This product does not exist.",
+        "notOwned": "This product belongs to another provider. You can only change your own products.",
+        "notAllowed": "Only a provider can manage products."
+      },
+      "showFilter": "Show: {{filter}}",
+      "emptyOnSale": "You have no products on sale.",
+      "emptyWithdrawn": "You have no withdrawn products.",
+      "showAll": "Show all"
+    },
+    "editProduct": {
+      "title": "Edit product",
+      "subtitle": "Change the details of your product.",
+      "save": "Save changes",
+      "loading": "Loading the product…",
+      "savedTitle": "Changes saved",
+      "savedMessage": "The product has been updated.",
+      "missingId": "No product was given.",
+      "loadFailed": "The product could not be loaded.",
+      "saveFailed": "The changes could not be saved."
+    },
+    "promotion": {
+      "title": "Promotion",
+      "hint": "Choose an offer and the dates it is shown on the market. A product can have only one promotion.",
+      "startsOn": "Start date",
+      "endsOn": "End date",
+      "remove": "Remove the promotion",
+      "types": {
+        "two_for_one": "2 for 1",
+        "three_for_one": "3 for 1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "2 for 1 offer",
+        "three_for_one": "3 for 1 offer",
+        "percent_20": "20% off",
+        "percent_50": "50% off"
+      },
+      "errors": {
+        "typeRequired": "Choose the type of promotion.",
+        "datesRequired": "Enter the start date and the end date.",
+        "datesInvalid": "The end date cannot be before the start date.",
+        "alreadyExists": "This product already has a promotion.",
+        "notFound": "This product has no promotion."
+      }
     }
   },
   "weather": {
@@ -865,18 +976,46 @@
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
   },
+  "field3d": {
+    "title": "3D field view",
+    "illustrative": "Plants identify the recorded species; positions and appearance are illustrative, not live growth data.",
+    "loading": "Loading field view",
+    "loadError": "Could not load field geometry",
+    "noGeometry": "This field has no recorded boundary. Add a boundary to see its real shape.",
+    "fallback": "3D is unavailable on this device. Showing the recorded geometry in 2D.",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "wind": "Wind",
+    "on": "On",
+    "off": "Off",
+    "quality": "Quality",
+    "zones": "Zones",
+    "unknown": "Current crop not recorded",
+    "generic": "generic marker",
+    "plant": "Illustrative plant",
+    "legend": "Green: recorded field or zone · Red: excluded area. Recommendations do not change planted crops.",
+    "openDetail": "Open full-screen field view"
+  },
   "recommendations": {
     "screenTitle": "Recommendations",
     "title": "Field recommendations",
+    "zoneTitle": "Zone recommendations",
     "subtitle": "Practical advice based on your field data.",
     "field": "Field",
     "loading": "Loading recommendations…",
     "loadError": "Could not load recommendations. Check your connection and try again.",
     "retry": "Try again",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "refreshErrorTitle": "Could not refresh recommendations",
+    "refreshError": "Please try again in a moment.",
     "emptyTitle": "No recommendations yet",
     "emptyDescription": "Useful recommendations will appear here when enough field data is available.",
     "results": "{{count}} recommendations",
     "basedOn": "Based on",
+    "addCrop": "Add to garden",
     "generatedAt": "Generated",
     "expiresAt": "Expires",
     "view": "View recommendations",
@@ -1054,5 +1193,8 @@
       "checkoutFailed": "Could not start checkout.",
       "removeFailed": "Error removing the product."
     }
+  },
+  "notifications": {
+    "channel": "Garden alerts"
   }
 }

@@ -27,7 +27,7 @@ describe('routeAfterAuth', () => {
     mockedGetAuth.mockResolvedValue(null);
   });
 
-  it('routes provider accounts directly to product management', async () => {
+  it('routes provider accounts to the provider market', async () => {
     mockedGetAuth.mockResolvedValue({
       token: 'provider-token',
       refreshToken: null,
@@ -37,8 +37,24 @@ describe('routeAfterAuth', () => {
 
     await routeAfterAuth();
 
-    expect(router.replace).toHaveBeenCalledWith('/market/product_manager');
+    expect(router.replace).toHaveBeenCalledWith('/provider/market');
     expect(mockedGetFields).not.toHaveBeenCalled();
+  });
+
+  it('routes a client-provider to the client app, not to the provider market', async () => {
+    mockedGetAuth.mockResolvedValue({
+      token: 'token',
+      refreshToken: null,
+      username: 'anna',
+      account_type: 'client_provider',
+    });
+    mockedGetFields.mockResolvedValue([]);
+
+    await routeAfterAuth();
+
+    expect(mockedGetFields).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith('/create-field');
+    expect(router.replace).not.toHaveBeenCalledWith('/provider/market');
   });
 
   it('opens create field when the user has no gardens', async () => {

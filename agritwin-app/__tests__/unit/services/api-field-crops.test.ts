@@ -1,9 +1,11 @@
 import {
   createFieldCrop,
+  deleteFieldZone,
   deleteFieldCrop,
   getFieldCropById,
   getFieldCrops,
   getFieldCropsCount,
+  getFieldZones,
   updateFieldCrop,
   type FieldCrop,
 } from '@/services/api_fieldCrops';
@@ -58,6 +60,55 @@ describe('field crops api', () => {
           Authorization: 'Bearer token',
         },
       },
+    );
+  });
+
+  it('loads the saved zones for a field', async () => {
+    const zones = [
+      { id: 2, field_id: 7, name: 'North', points: [], is_virtual: false },
+    ];
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => zones,
+    }) as jest.Mock;
+    await expect(getFieldZones(7, 'token')).resolves.toEqual(zones);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/fields/7/zones',
+      { headers: { Authorization: 'Bearer token' } },
+    );
+  });
+
+  it('reports an error when saved zones cannot be loaded', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ detail: 'Zone access denied' }),
+    }) as jest.Mock;
+    await expect(getFieldZones(7, 'token')).rejects.toThrow(
+      'Zone access denied',
+    );
+  });
+
+  it('deletes a zone and accepts an empty success response', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true }) as jest.Mock;
+
+    await expect(deleteFieldZone(7, 2, 'token')).resolves.toBeUndefined();
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/fields/7/zones/2',
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer token' },
+      },
+    );
+  });
+
+  it('uses a fallback when a zone delete response has no string detail', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ detail: [{ msg: 'bad request' }] }),
+    }) as jest.Mock;
+
+    await expect(deleteFieldZone(7, 2, 'token')).rejects.toThrow(
+      'No s’ha pogut eliminar la zona',
     );
   });
 

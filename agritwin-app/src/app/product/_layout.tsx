@@ -4,21 +4,29 @@ import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import StripeProvider from '../../components/stripe-provider';
 import { Colors } from '../../constants/theme';
+import { useAccountType } from '@/hooks/use-account-type';
+import {
+  isProviderAccount,
+  PROVIDER_MARKET_ROUTE,
+} from '@/services/accountType';
 
 export default function ProductLayout() {
   const router = useRouter();
   const { t } = useTranslation();
+  const marketRoute = isProviderAccount(useAccountType())
+    ? PROVIDER_MARKET_ROUTE
+    : '/app/market';
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        router.dismissTo('/app/market');
+        router.dismissTo(marketRoute);
         return true;
       },
     );
     return () => subscription.remove();
-  }, [router]);
+  }, [router, marketRoute]);
   return (
     <StripeProvider>
       <Stack>
@@ -33,7 +41,7 @@ export default function ProductLayout() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('market.detail.back')}
-                onPress={() => router.dismissTo('/app/market')}
+                onPress={() => router.dismissTo(marketRoute)}
                 hitSlop={8}
                 style={{
                   minHeight: 44,

@@ -30,6 +30,13 @@ async def get_task_service():
         yield TaskService(session=session)
 
 
+def check_cron_secret(value: str) -> None:
+    """Only the scheduled GitHub Action knows TASKS_CRON_SECRET."""
+    expected = os.getenv("TASKS_CRON_SECRET", "").strip()
+    if not expected or not secrets.compare_digest(value.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Not allowed")
+
+
 async def refresh_field_later(field_id: int, language: str, stale_hours: int = STALE_HOURS) -> bool:
     async with AsyncSessionLocal() as session:
         return await TaskService(session).refresh_field(field_id, language, stale_hours)
@@ -169,9 +176,7 @@ async def generate_tasks(
     It waits until every garden is reviewed, so Render stays awake meanwhile
     and the Action log shows the result.
     """
-    expected = os.getenv("TASKS_CRON_SECRET", "").strip()
-    if not expected or not secrets.compare_digest(x_cron_secret.encode(), expected.encode()):
-        raise HTTPException(status_code=401, detail="Not allowed")
+    check_cron_secret(x_cron_secret)
     gardens = await service.fields_to_review()
     reviewed = await review_gardens(gardens)
     logger.info("Scheduled task review: %s of %s gardens", reviewed, len(gardens))

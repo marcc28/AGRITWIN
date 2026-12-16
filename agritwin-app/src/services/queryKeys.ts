@@ -14,16 +14,30 @@ export const queryKeys = {
   field: (fieldId: number) => ['field', fieldId] as const,
   fieldDetail: (fieldId: number) => ['field', fieldId, 'detail'] as const,
   fieldCrops: (fieldId: number) => ['field', fieldId, 'crops'] as const,
+  fieldZones: (fieldId: number) => ['field', fieldId, 'zones'] as const,
   dashboard: (fieldId: number) => ['field', fieldId, 'dashboard'] as const,
   weather: (fieldId: number, lang: string) =>
     ['field', fieldId, 'weather', lang] as const,
   tasks: (fieldId: number, lang: string) =>
     ['field', fieldId, 'tasks', lang] as const,
   diagnoses: (fieldId: number) => ['field', fieldId, 'diagnoses'] as const,
-  recommendations: (fieldId: number | string, language?: string) =>
-    language
-      ? (['field', toFieldKey(fieldId), 'recommendations', language] as const)
-      : (['field', toFieldKey(fieldId), 'recommendations'] as const),
+  recommendations: (
+    fieldId: number | string,
+    language?: string,
+    zoneId?: number | string,
+  ) =>
+    zoneId != null
+      ? ([
+          'field',
+          toFieldKey(fieldId),
+          'zone',
+          toFieldKey(zoneId),
+          'recommendations',
+          language ?? 'ca',
+        ] as const)
+      : language
+        ? (['field', toFieldKey(fieldId), 'recommendations', language] as const)
+        : (['field', toFieldKey(fieldId), 'recommendations'] as const),
   cropCatalog: ['crops', 'catalog'] as const,
   cropCatalogPage: (offset: number, limit: number) =>
     ['crops', 'catalog', 'page', offset, limit] as const,

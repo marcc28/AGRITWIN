@@ -9,6 +9,10 @@
     "titleSecond": "cada dia millor.",
     "subtitle": "Tasques, temps i cultius adaptats al teu hort.",
     "workingOn": "Treballarem al camp",
+    "todayTasks": "Tasques d'avui",
+    "todayTasksHint": "Veure les tasques programades per avui",
+    "addCrop": "Afegir un cultiu",
+    "addCropHint": "Registra un cultiu en aquest camp",
     "devices": {
       "title": "Dispositius",
       "none": "Cap",
@@ -23,7 +27,8 @@
     "profile": "Perfil",
     "calendar": "Calendari",
     "diagnosis": "Diagnòstic",
-    "Crops": "Cultius"
+    "Crops": "Cultius",
+    "myProducts": "Els meus productes"
   },
   "tasks": {
     "title": "Tasques",
@@ -84,6 +89,19 @@
   },
   "fieldCrops": {
     "title": "Els meus cultius",
+    "byZoneTitle": "Cultius per zona",
+    "byZoneDescription": "Cada cultiu està vinculat al perímetre on està plantat.",
+    "zoneCount_one": "{{count}} zona",
+    "zoneCount_other": "{{count}} zones",
+    "zoneMeta": "{{name}} · {{count}} punts",
+    "virtual": "Virtual",
+    "wholeField": "Tota la finca",
+    "activeCrop": "Cultiu actiu",
+    "zoneLabel": "Zona",
+    "perimeterPoints": "Perímetre definit amb {{count}} coordenades GPS.",
+    "noPerimeter": "Aquesta zona encara no té perímetre definit.",
+    "noZones": "Aquest camp encara no té zones definides.",
+    "viewRecommendations": "Veure recomanacions",
     "loadError": "No s'han pogut carregar els cultius.",
     "retry": "Torna-ho a provar",
     "empty": "Encara no tens cap cultiu plantat en aquesta zona.",
@@ -472,8 +490,22 @@
       "back": "Tornar als cultius",
       "hint": "Gestiona els cultius d’aquest camp.",
       "cropType": "Tipus de cultiu",
+      "zone": "Zona",
+      "zoneSelectionHint": "Si vols, tria una zona disponible. Si no en tries cap, n’assignarem una de lliure.",
+      "zoneAvailable": "Disponible per plantar-hi",
+      "zoneSelected": "Zona seleccionada",
+      "zoneOccupied": "Ja hi ha {{crop}} plantat",
+      "zoneInUse": "Ja hi ha un cultiu en aquesta zona",
+      "changeCropInZone": "Canvia el cultiu actual: {{crop}}",
+      "noZones": "Aquest camp encara no té cap zona disponible.",
+      "searchFao": "Cerca a la llista de cultius de la FAO",
+      "selectZoneAndFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "noFreeZone": "No hi ha cap zona lliure per afegir-hi un cultiu.",
       "selectCrop": "Selecciona un cultiu",
       "noAvailableCrops": "No hi ha més cultius per afegir.",
+      "searchCrops": "Cerca un cultiu...",
+      "clearCropSearch": "Esborra la cerca",
+      "noCropSearchResults": "No s’han trobat cultius coincidents.",
       "plantedAt": "Data de plantació",
       "expectedHarvestAt": "Collita prevista",
       "selectDate": "Selecciona una data",
@@ -481,14 +513,18 @@
       "notesPlaceholder": "Detalls sobre aquest cultiu",
       "adding": "Afegint…",
       "saveCrop": "Desar cultiu",
+      "updating": "Actualitzant…",
+      "updateCrop": "Actualitzar cultiu",
       "addCrop": "Afegir un cultiu",
       "editCrops": "Editar cultius",
+      "editCrop": "Editar {{crop}}",
       "removeCrop": "Eliminar {{crop}}",
       "errors": {
         "selectCrop": "Selecciona un cultiu primer",
         "invalidDate": "Les dates han de tenir el format AAAA-MM-DD",
         "harvestBeforePlanting": "La collita prevista no pot ser anterior a la plantació",
         "addFailed": "Error afegint el cultiu",
+        "updateFailed": "No s’ha pogut actualitzar el cultiu",
         "removeFailed": "Error eliminant el cultiu"
       }
     },
@@ -503,6 +539,11 @@
       "addZone": "Afegeix una zona al mapa",
       "editZone": "Edita {{name}}",
       "deleteZone": "Elimina {{name}}",
+      "deleteZoneConfirmTitle": "Vols eliminar aquesta zona?",
+      "deleteZoneConfirmMessage": "S’eliminaran la zona {{name}}, el cultiu i l’historial associats i les recomanacions. Si és l’última zona dibuixada, es substituirà per una zona de tot el camp.",
+      "confirmDeleteZone": "Eliminar zona",
+      "deleteZoneErrorTitle": "Error en eliminar la zona",
+      "deleteZoneFailed": "No s’ha pogut eliminar la zona.",
       "zoneName": "Zona {{number}}",
       "plantingQuestion": "Què tens plantat ara o has tingut durant l’últim any? (opcional)",
       "current": "Actualment",
@@ -527,6 +568,8 @@
       "cropZones": "En quines zones?",
       "allZones": "Totes les zones",
       "addCrop": "Afegeix un altre cultiu",
+      "selectFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "zoneAlreadyHasCrop": "Cada zona només pot tenir un cultiu actual. Tria zones diferents per a cultius diferents.",
       "sectionOutside": "La zona ha de quedar completament dins del camp.",
       "sectionOverlap": "La zona no pot solapar zones excloses ni altres zones."
     },
@@ -701,6 +744,7 @@
       "missingProductId": "No s’ha indicat cap producte.",
       "loading": "Carregant producte…",
       "loadingDescription": "Estem obtenint les dades del mercat.",
+      "productDescription": "Descripció",
       "back": "Tornar al mercat",
       "eyebrow": "AGRITWIN · MERCAT",
       "price": "PREU DEL PRODUCTE",
@@ -755,7 +799,15 @@
         "units": "Unitats disponibles",
         "imageUrl": "URL de la imatge",
         "hidden": "Producte ocult",
-        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult."
+        "hiddenDescription": "El producte no es mostrarà al mercat mentre estigui ocult.",
+        "description": "Descripció",
+        "optional": "opcional",
+        "photos": "Fotos del producte",
+        "addPhotos": "Afegir fotos",
+        "dropPhotos": "O arrossega les fotos aquí",
+        "dropPhotosHere": "Deixa anar les fotos aquí",
+        "removePhoto": "Eliminar la foto {{number}}",
+        "removeNewPhoto": "Eliminar la foto nova {{number}}"
       },
       "errors": {
         "nameRequired": "Introdueix el nom del producte.",
@@ -763,8 +815,13 @@
         "invalidPricePerKg": "Introdueix un preu per kg vàlid.",
         "invalidUnits": "Introdueix un nombre enter d’unitats disponible.",
         "invalidImageUrl": "Introdueix una URL d’imatge vàlida.",
-        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar."
-      }
+        "saveFailed": "No s’ha pogut crear el producte. Torna-ho a provar.",
+        "photoRequired": "Afegeix almenys una foto del producte.",
+        "validationTitle": "Revisa el formulari"
+      },
+      "photoPermissionTitle": "Permís necessari",
+      "photoPermissionMessage": "Cal permetre l’accés a la galeria per seleccionar una foto.",
+      "galleryError": "No s’ha pogut obrir la galeria de fotos."
     },
     "productManager": {
       "navigation": {
@@ -826,7 +883,61 @@
       "deleteSuccessTitle": "Producte eliminat",
       "deleteSuccessMessage": "S’ha eliminat \"{{product}}\".",
       "deleteFailedTitle": "No s’ha pogut eliminar el producte",
-      "deleteFailedMessage": "Torna-ho a provar."
+      "deleteFailedMessage": "Torna-ho a provar.",
+      "onSale": "A la venda",
+      "withdrawn": "Retirat",
+      "withdraw": "Retirar",
+      "withdrawProduct": "Retirar el producte",
+      "confirmWithdraw": "Vols retirar «{{product}}» del mercat? Deixarà de sortir al mercat, però el conservaràs a la teva llista i el podràs tornar a publicar.",
+      "withdrawSuccess": "«{{product}}» s’ha retirat del mercat.",
+      "myProductsTitle": "Els meus productes",
+      "myProductsDescription": "Crea, edita i retira els teus productes del mercat.",
+      "errors": {
+        "notFound": "Aquest producte no existeix.",
+        "notOwned": "Aquest producte és d’un altre proveïdor. Només pots canviar els teus productes.",
+        "notAllowed": "Només un proveïdor pot gestionar productes."
+      },
+      "showFilter": "Mostra: {{filter}}",
+      "emptyOnSale": "No tens cap producte a la venda.",
+      "emptyWithdrawn": "No tens cap producte retirat.",
+      "showAll": "Mostra’ls tots"
+    },
+    "editProduct": {
+      "title": "Editar producte",
+      "subtitle": "Modifica la informació del teu producte.",
+      "save": "Desar canvis",
+      "loading": "Carregant el producte…",
+      "savedTitle": "Canvis desats",
+      "savedMessage": "El producte s’ha actualitzat correctament.",
+      "missingId": "No s’ha indicat cap producte.",
+      "loadFailed": "No s’ha pogut carregar el producte.",
+      "saveFailed": "No s’han pogut desar els canvis."
+    },
+    "promotion": {
+      "title": "Promoció",
+      "hint": "Tria una oferta i les dates en què es mostra al mercat. Només pot haver-hi una promoció per producte.",
+      "startsOn": "Data d’inici",
+      "endsOn": "Data de fi",
+      "remove": "Treure la promoció",
+      "types": {
+        "two_for_one": "2x1",
+        "three_for_one": "3x1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "Oferta 2x1",
+        "three_for_one": "Oferta 3x1",
+        "percent_20": "20% de descompte",
+        "percent_50": "50% de descompte"
+      },
+      "errors": {
+        "typeRequired": "Tria el tipus de promoció.",
+        "datesRequired": "Indica la data d’inici i la de fi.",
+        "datesInvalid": "La data de fi no pot ser anterior a la d’inici.",
+        "alreadyExists": "Aquest producte ja té una promoció.",
+        "notFound": "Aquest producte no té cap promoció."
+      }
     }
   },
   "weather": {
@@ -866,18 +977,46 @@
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
     "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
+  "field3d": {
+    "title": "Vista 3D del camp",
+    "illustrative": "Les plantes identifiquen l'espècie registrada; la posició i l'aspecte són il·lustratius, no dades de creixement real.",
+    "loading": "Carregant la vista del camp",
+    "loadError": "No s'ha pogut carregar la geometria del camp",
+    "noGeometry": "Aquest camp no té límits registrats. Afegeix-los per veure'n la forma real.",
+    "fallback": "El 3D no està disponible en aquest dispositiu. Es mostra la geometria registrada en 2D.",
+    "rotateLeft": "Girar a l'esquerra",
+    "rotateRight": "Girar a la dreta",
+    "zoomIn": "Apropar",
+    "zoomOut": "Allunyar",
+    "wind": "Vent",
+    "on": "Sí",
+    "off": "No",
+    "quality": "Qualitat",
+    "zones": "Zones",
+    "unknown": "Cultiu actual no registrat",
+    "generic": "marcador genèric",
+    "plant": "Planta il·lustrativa",
+    "legend": "Verd: camp o zona registrada · Vermell: àrea exclosa. Les recomanacions no canvien els cultius plantats.",
+    "openDetail": "Obrir la vista ampliada del camp"
+  },
   "recommendations": {
     "screenTitle": "Recomanacions",
     "title": "Recomanacions del camp",
+    "zoneTitle": "Recomanacions de la zona",
     "subtitle": "Consells pràctics basats en les dades del teu camp.",
     "field": "Camp",
     "loading": "Carregant recomanacions…",
     "loadError": "No s’han pogut carregar les recomanacions. Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
+    "refresh": "Actualitzar",
+    "refreshing": "Actualitzant…",
+    "refreshErrorTitle": "No s’han pogut actualitzar les recomanacions",
+    "refreshError": "Torna-ho a provar d’aquí a una estona.",
     "emptyTitle": "Encara no hi ha recomanacions",
     "emptyDescription": "Quan hi hagi prou dades del camp, aquí hi veuràs recomanacions útils.",
     "results": "{{count}} recomanacions",
     "basedOn": "Basat en",
+    "addCrop": "Afegir al jardí",
     "generatedAt": "Generada",
     "expiresAt": "Caduca",
     "view": "Veure recomanacions",
@@ -1055,5 +1194,8 @@
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
       "removeFailed": "Error eliminant el producte."
     }
+  },
+  "notifications": {
+    "channel": "Avisos de l'hort"
   }
 }

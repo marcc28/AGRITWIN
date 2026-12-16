@@ -9,6 +9,10 @@
     "titleSecond": "cada día mejor.",
     "subtitle": "Tareas, tiempo y cultivos adaptados a tu huerto.",
     "workingOn": "Trabajaremos en el campo",
+    "todayTasks": "Tareas de hoy",
+    "todayTasksHint": "Ver las tareas programadas para hoy",
+    "addCrop": "Añadir un cultivo",
+    "addCropHint": "Registra un cultivo en este campo",
     "devices": {
       "title": "Dispositivos",
       "none": "Ninguno",
@@ -23,7 +27,8 @@
     "profile": "Perfil",
     "calendar": "Calendario",
     "diagnosis": "Diagnóstico",
-    "Crops": "Cultivos"
+    "Crops": "Cultivos",
+    "myProducts": "Mis productos"
   },
   "tasks": {
     "title": "Tareas",
@@ -84,6 +89,19 @@
   },
   "fieldCrops": {
     "title": "Mis cultivos",
+    "byZoneTitle": "Cultivos por zona",
+    "byZoneDescription": "Cada cultivo está vinculado al perímetro donde está plantado.",
+    "zoneCount_one": "{{count}} zona",
+    "zoneCount_other": "{{count}} zonas",
+    "zoneMeta": "{{name}} · {{count}} puntos",
+    "virtual": "Virtual",
+    "wholeField": "Toda la finca",
+    "activeCrop": "Cultivo activo",
+    "zoneLabel": "Zona",
+    "perimeterPoints": "Perímetro definido con {{count}} coordenadas GPS.",
+    "noPerimeter": "Esta zona todavía no tiene un perímetro definido.",
+    "noZones": "Este campo todavía no tiene zonas definidas.",
+    "viewRecommendations": "Ver recomendaciones",
     "loadError": "No se han podido cargar los cultivos.",
     "retry": "Volver a intentarlo",
     "empty": "Todavía no tienes ningún cultivo plantado en esta zona.",
@@ -471,8 +489,22 @@
       "back": "Volver a los cultivos",
       "hint": "Gestiona los cultivos de este campo.",
       "cropType": "Tipo de cultivo",
+      "zone": "Zona",
+      "zoneSelectionHint": "Si quieres, elige una zona disponible. Si no eliges ninguna, asignaremos una libre.",
+      "zoneAvailable": "Disponible para plantar",
+      "zoneSelected": "Zona seleccionada",
+      "zoneOccupied": "Ya hay {{crop}} plantado",
+      "zoneInUse": "Ya hay un cultivo en esta zona",
+      "changeCropInZone": "Cambiar el cultivo actual: {{crop}}",
+      "noZones": "Este campo aún no tiene zonas disponibles.",
+      "searchFao": "Buscar en la lista de cultivos de la FAO",
+      "selectZoneAndFaoCrop": "Selecciona un cultivo de las sugerencias de la FAO.",
+      "noFreeZone": "No hay zonas libres para añadir un cultivo.",
       "selectCrop": "Selecciona un cultivo",
       "noAvailableCrops": "No hay más cultivos que añadir.",
+      "searchCrops": "Buscar un cultivo...",
+      "clearCropSearch": "Borrar la búsqueda",
+      "noCropSearchResults": "No se encontraron cultivos coincidentes.",
       "plantedAt": "Fecha de plantación",
       "expectedHarvestAt": "Cosecha prevista",
       "selectDate": "Selecciona una fecha",
@@ -480,14 +512,18 @@
       "notesPlaceholder": "Detalles sobre este cultivo",
       "adding": "Añadiendo…",
       "saveCrop": "Guardar cultivo",
+      "updating": "Actualizando…",
+      "updateCrop": "Actualizar cultivo",
       "addCrop": "Añadir un cultivo",
       "editCrops": "Editar cultivos",
+      "editCrop": "Editar {{crop}}",
       "removeCrop": "Eliminar {{crop}}",
       "errors": {
         "selectCrop": "Selecciona primero un cultivo",
         "invalidDate": "Las fechas deben tener el formato AAAA-MM-DD",
         "harvestBeforePlanting": "La cosecha prevista no puede ser anterior a la plantación",
         "addFailed": "Error al añadir el cultivo",
+        "updateFailed": "No se ha podido actualizar el cultivo",
         "removeFailed": "Error al eliminar el cultivo"
       }
     },
@@ -502,6 +538,11 @@
       "addZone": "Añadir zona en el mapa",
       "editZone": "Editar {{name}}",
       "deleteZone": "Eliminar {{name}}",
+      "deleteZoneConfirmTitle": "¿Quieres eliminar esta zona?",
+      "deleteZoneConfirmMessage": "Se eliminarán la zona {{name}}, el cultivo y el historial asociados, y sus recomendaciones. Si es la última zona dibujada, se sustituirá por una zona de todo el campo.",
+      "confirmDeleteZone": "Eliminar zona",
+      "deleteZoneErrorTitle": "Error al eliminar la zona",
+      "deleteZoneFailed": "No se pudo eliminar la zona.",
       "zoneName": "Zona {{number}}",
       "plantingQuestion": "¿Qué tienes plantado ahora o durante el último año? (opcional)",
       "current": "Actualmente",
@@ -526,6 +567,8 @@
       "cropZones": "¿En qué zonas?",
       "allZones": "Todas las zonas",
       "addCrop": "Añadir otro cultivo",
+      "selectFaoCrop": "Selecciona un cultivo de las sugerencias de la FAO.",
+      "zoneAlreadyHasCrop": "Cada zona solo puede tener un cultivo actual. Elige zonas distintas para cultivos distintos.",
       "sectionOutside": "La zona debe quedar completamente dentro del campo.",
       "sectionOverlap": "La zona no puede solaparse con áreas excluidas ni con otras zonas."
     },
@@ -701,6 +744,7 @@
       "missingProductId": "No se especificó ningún producto.",
       "loading": "Cargando producto…",
       "loadingDescription": "Estamos obteniendo los datos del mercado.",
+      "productDescription": "Descripción",
       "back": "Volver al mercado",
       "eyebrow": "AGRITWIN · MERCADO",
       "price": "PRECIO DEL PRODUCTO",
@@ -754,7 +798,15 @@
         "units": "Unidades disponibles",
         "imageUrl": "URL de la imagen",
         "hidden": "Producto oculto",
-        "hiddenDescription": "El producto no se mostrará en el mercado mientras esté oculto."
+        "hiddenDescription": "El producto no se mostrará en el mercado mientras esté oculto.",
+        "description": "Descripción",
+        "optional": "opcional",
+        "photos": "Fotos del producto",
+        "addPhotos": "Añadir fotos",
+        "dropPhotos": "O arrastra las fotos aquí",
+        "dropPhotosHere": "Suelta las fotos aquí",
+        "removePhoto": "Eliminar la foto {{number}}",
+        "removeNewPhoto": "Eliminar la foto nueva {{number}}"
       },
       "errors": {
         "nameRequired": "Introduce el nombre del producto.",
@@ -762,8 +814,13 @@
         "invalidPricePerKg": "Introduce un precio por kg válido.",
         "invalidUnits": "Introduce un número entero de unidades disponibles.",
         "invalidImageUrl": "Introduce una URL de imagen válida.",
-        "saveFailed": "No se pudo crear el producto. Inténtalo de nuevo."
-      }
+        "saveFailed": "No se pudo crear el producto. Inténtalo de nuevo.",
+        "photoRequired": "Añade al menos una foto del producto.",
+        "validationTitle": "Revisa el formulario"
+      },
+      "photoPermissionTitle": "Permiso necesario",
+      "photoPermissionMessage": "Debes permitir el acceso a la galería para seleccionar una foto.",
+      "galleryError": "No se ha podido abrir la galería de fotos."
     },
     "productManager": {
       "navigation": {
@@ -825,7 +882,61 @@
       "deleteSuccessTitle": "Producto eliminado",
       "deleteSuccessMessage": "Se ha eliminado \"{{product}}\".",
       "deleteFailedTitle": "No se ha podido eliminar el producto",
-      "deleteFailedMessage": "Vuelve a intentarlo."
+      "deleteFailedMessage": "Vuelve a intentarlo.",
+      "onSale": "A la venta",
+      "withdrawn": "Retirado",
+      "withdraw": "Retirar",
+      "withdrawProduct": "Retirar el producto",
+      "confirmWithdraw": "¿Quieres retirar «{{product}}» del mercado? Dejará de aparecer en el mercado, pero lo conservarás en tu lista y podrás volver a publicarlo.",
+      "withdrawSuccess": "«{{product}}» se ha retirado del mercado.",
+      "myProductsTitle": "Mis productos",
+      "myProductsDescription": "Crea, edita y retira tus productos del mercado.",
+      "errors": {
+        "notFound": "Este producto no existe.",
+        "notOwned": "Este producto es de otro proveedor. Solo puedes cambiar tus productos.",
+        "notAllowed": "Solo un proveedor puede gestionar productos."
+      },
+      "showFilter": "Mostrar: {{filter}}",
+      "emptyOnSale": "No tienes ningún producto a la venta.",
+      "emptyWithdrawn": "No tienes ningún producto retirado.",
+      "showAll": "Mostrar todos"
+    },
+    "editProduct": {
+      "title": "Editar producto",
+      "subtitle": "Modifica la información de tu producto.",
+      "save": "Guardar cambios",
+      "loading": "Cargando el producto…",
+      "savedTitle": "Cambios guardados",
+      "savedMessage": "El producto se ha actualizado correctamente.",
+      "missingId": "No se ha indicado ningún producto.",
+      "loadFailed": "No se ha podido cargar el producto.",
+      "saveFailed": "No se han podido guardar los cambios."
+    },
+    "promotion": {
+      "title": "Promoción",
+      "hint": "Elige una oferta y las fechas en que se muestra en el mercado. Solo puede haber una promoción por producto.",
+      "startsOn": "Fecha de inicio",
+      "endsOn": "Fecha de fin",
+      "remove": "Quitar la promoción",
+      "types": {
+        "two_for_one": "2x1",
+        "three_for_one": "3x1",
+        "percent_20": "-20%",
+        "percent_50": "-50%"
+      },
+      "offer": {
+        "two_for_one": "Oferta 2x1",
+        "three_for_one": "Oferta 3x1",
+        "percent_20": "20% de descuento",
+        "percent_50": "50% de descuento"
+      },
+      "errors": {
+        "typeRequired": "Elige el tipo de promoción.",
+        "datesRequired": "Indica la fecha de inicio y la de fin.",
+        "datesInvalid": "La fecha de fin no puede ser anterior a la de inicio.",
+        "alreadyExists": "Este producto ya tiene una promoción.",
+        "notFound": "Este producto no tiene ninguna promoción."
+      }
     }
   },
   "weather": {
@@ -865,18 +976,46 @@
     "weekdays": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
     "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
+  "field3d": {
+    "title": "Vista 3D del campo",
+    "illustrative": "Las plantas identifican la especie registrada; su posición y aspecto son ilustrativos, no datos de crecimiento real.",
+    "loading": "Cargando vista del campo",
+    "loadError": "No se pudo cargar la geometría del campo",
+    "noGeometry": "Este campo no tiene límites registrados. Añádelos para ver su forma real.",
+    "fallback": "El 3D no está disponible en este dispositivo. Se muestra la geometría registrada en 2D.",
+    "rotateLeft": "Girar a la izquierda",
+    "rotateRight": "Girar a la derecha",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "wind": "Viento",
+    "on": "Sí",
+    "off": "No",
+    "quality": "Calidad",
+    "zones": "Zonas",
+    "unknown": "Cultivo actual no registrado",
+    "generic": "marcador genérico",
+    "plant": "Planta ilustrativa",
+    "legend": "Verde: campo o zona registrada · Rojo: área excluida. Las recomendaciones no cambian los cultivos plantados.",
+    "openDetail": "Abrir vista ampliada del campo"
+  },
   "recommendations": {
     "screenTitle": "Recomendaciones",
     "title": "Recomendaciones del campo",
+    "zoneTitle": "Recomendaciones de la zona",
     "subtitle": "Consejos prácticos basados en los datos de tu campo.",
     "field": "Campo",
     "loading": "Cargando recomendaciones…",
     "loadError": "No se han podido cargar las recomendaciones. Comprueba la conexión e inténtalo de nuevo.",
     "retry": "Volver a intentarlo",
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando…",
+    "refreshErrorTitle": "No se pudieron actualizar las recomendaciones",
+    "refreshError": "Vuelve a intentarlo dentro de un momento.",
     "emptyTitle": "Todavía no hay recomendaciones",
     "emptyDescription": "Cuando haya suficientes datos del campo, aquí verás recomendaciones útiles.",
     "results": "{{count}} recomendaciones",
     "basedOn": "Basado en",
+    "addCrop": "Añadir al huerto",
     "generatedAt": "Generada",
     "expiresAt": "Caduca",
     "view": "Ver recomendaciones",
@@ -1054,5 +1193,8 @@
       "checkoutFailed": "No se pudo iniciar la compra.",
       "removeFailed": "Error al eliminar el producto."
     }
+  },
+  "notifications": {
+    "channel": "Avisos del huerto"
   }
 }

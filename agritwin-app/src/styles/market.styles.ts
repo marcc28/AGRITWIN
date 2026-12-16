@@ -386,6 +386,18 @@ export function getMarketStyles(
       flexShrink: 1,
       fontWeight: '600',
     },
+    promotionTag: {
+      alignSelf: 'flex-start',
+      marginTop: card.stockMarginTop,
+      paddingHorizontal: 9,
+      paddingVertical: card.stockPaddingVertical,
+      borderRadius: 999,
+      overflow: 'hidden',
+      backgroundColor: p.accent,
+      color: p.accentText,
+      fontSize: card.stockFontSize,
+      fontWeight: '800',
+    },
 
     // Preus
     priceMain: {
@@ -405,6 +417,14 @@ export function getMarketStyles(
       color: p.tagText,
       fontVariant: ['tabular-nums'],
       letterSpacing: -0.6,
+    },
+    priceOld: {
+      fontSize: price.currencyFontSize,
+      fontWeight: '600',
+      color: p.muted,
+      textDecorationLine: 'line-through',
+      fontVariant: ['tabular-nums'],
+      marginRight: 3,
     },
     priceCurrency: {
       fontSize: price.currencyFontSize,
