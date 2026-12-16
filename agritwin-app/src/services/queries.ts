@@ -12,7 +12,7 @@ import {
 } from './api';
 import { getCrops } from './api_crops';
 import { getDiagnosisHistory } from './api_diagnosis';
-import { getFieldCrops } from './api_fieldCrops';
+import { getFieldCrops, getFieldZones } from './api_fieldCrops';
 import {
   type MarketProduct,
   getMarketProduct,
@@ -84,6 +84,13 @@ export const fieldCropsQuery = (fieldId: number) =>
     staleTime: 30 * SECOND,
   });
 
+export const fieldZonesQuery = (fieldId: number) =>
+  queryOptions({
+    queryKey: queryKeys.fieldZones(fieldId),
+    queryFn: async () => getFieldZones(fieldId, await requireToken()),
+    staleTime: 30 * SECOND,
+  });
+
 /**
  * How often the sensor screen asks again while the user keeps it open.
  * Ten seconds for the presentation. Change this value to slow it down.
@@ -131,11 +138,16 @@ export const diagnosisHistoryQuery = (fieldId: number) =>
 export const recommendationsQuery = (
   fieldId: number | string,
   language?: string,
+  zoneId?: number | string,
 ) =>
   queryOptions({
-    queryKey: queryKeys.recommendations(fieldId, language),
-    queryFn: async () =>
-      getFieldRecommendations(fieldId, await requireToken(), language),
+    queryKey: queryKeys.recommendations(fieldId, language, zoneId),
+    queryFn: async () => {
+      const token = await requireToken();
+      return zoneId == null
+        ? getFieldRecommendations(fieldId, token, language)
+        : getFieldRecommendations(fieldId, token, language, zoneId);
+    },
     staleTime: 5 * MINUTE,
   });
 

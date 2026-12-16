@@ -15,6 +15,15 @@ p {
   line-height: 1.5;
 }
 
+label {
+  display: block;
+  margin-top: 12px;
+}
+
+label + input {
+  margin-top: 4px;
+}
+
 input,
 button {
   width: 100%;

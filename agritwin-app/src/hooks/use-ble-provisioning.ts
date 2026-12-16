@@ -6,8 +6,9 @@
 //   idle ─startScan→ scanning ─┬→ boardList ─selectBoard→ connecting → wifiForm
 //                              └→ noBoards                                │
 //                                                              submitWifi │
-//   success ← registering ← provisioning ←───────────────────────────────┘
+//   success ← registering ← place ← provisioning ←────────────────────────┘
 //   any failure → error ─retry→ back to the step that failed
+//   `place` asks where the board sits, then registering saves it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -45,7 +46,9 @@ export type DeviceSetupStep =
   | 'wifiForm'
   /** 5. The board is testing the Wi-Fi (up to ~25 s). */
   | 'provisioning'
-  /** 5. Saving the board in the backend. */
+  /** 6. The user marks where the board sits on the field. */
+  | 'place'
+  /** 6. Saving the board in the backend. */
   | 'registering'
   /** 6. Board connected and linked to the field. */
   | 'success'
@@ -97,6 +100,7 @@ export function useBleProvisioning(fieldId: number) {
   // tap a board before the scan ends: the scan keeps running until its
   // timeout, and its late result must not bring back the board list.
   const activeScan = useRef(0);
+  const positionRef = useRef<{ lat: number; lon: number } | null>(null);
 
   const update = useCallback((patch: Partial<DeviceSetupState>) => {
     if (mounted.current) {
@@ -193,7 +197,11 @@ export function useBleProvisioning(fieldId: number) {
     }
     update({ ...CLEAR_ERROR, step: 'registering' });
     try {
-      const registration = await registerBoard(fieldId, info);
+      const registration = await registerBoard(
+        fieldId,
+        info,
+        positionRef.current,
+      );
       finished.current = true;
       update({ step: 'success', registration });
     } catch (error) {
@@ -227,9 +235,19 @@ export function useBleProvisioning(fieldId: number) {
       }
       // The board saves the settings and reboots: close our side too.
       await disconnectBoard(manager, board.id);
+      positionRef.current = null;
+      update({ ...CLEAR_ERROR, step: 'place' });
+    },
+    [fail, fieldId, update],
+  );
+
+  /** Screen 6: the spot chosen on the field, or null when it has no outline. */
+  const confirmPlace = useCallback(
+    async (point: { lat: number; lon: number } | null) => {
+      positionRef.current = point;
       await register();
     },
-    [fail, fieldId, register, update],
+    [register],
   );
 
   /** Screen 7: "Retry" goes back to the part that failed. */
@@ -256,6 +274,7 @@ export function useBleProvisioning(fieldId: number) {
     }
     boardRef.current = null;
     infoRef.current = null;
+    positionRef.current = null;
     failedStage.current = null;
     finished.current = false;
     update(INITIAL_STATE);
@@ -274,5 +293,13 @@ export function useBleProvisioning(fieldId: number) {
     };
   }, []);
 
-  return { ...state, startScan, selectBoard, submitWifi, retry, reset };
+  return {
+    ...state,
+    startScan,
+    selectBoard,
+    submitWifi,
+    confirmPlace,
+    retry,
+    reset,
+  };
 }

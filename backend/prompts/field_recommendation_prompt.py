@@ -2,9 +2,21 @@ import json
 
 
 def build_recommendation_prompt(context: dict) -> str:
+    main_field = context.get("main_field", {})
+    selected_zone = main_field.get("selected_zone") if isinstance(main_field, dict) else None
+    scope_instruction = (
+        "The recommendations are specifically for the selected zone shown in "
+        "main_field.selected_zone. Use only its crop history and sections when "
+        "choosing crops. Do not present whole-field recommendations."
+        if selected_zone
+        else "The recommendations are for the whole main field."
+    )
     return f"""
 You are an agronomist advising a farmer on practical crop choices for the MAIN FIELD.
 Return clear, specific, evidence-based recommendations in Catalan.
+
+SCOPE
+- {scope_instruction}
 
 GOAL
 Recommend crops to plant next, prioritizing a sound rotation and suitability to

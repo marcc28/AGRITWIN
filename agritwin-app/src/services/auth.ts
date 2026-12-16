@@ -65,6 +65,9 @@ export type Auth = {
  * change (setAuth / refreshAuth / clearAuth).
  */
 let authInMemory: Promise<Auth | null> | null = null;
+// Bumps when the account changes or the session is cleared. A request started
+// for one account must not be retried with the next account's token.
+let authSession = 0;
 
 /** Forgets the credentials kept in memory (they stay in the secure store). */
 export function resetAuthCache() {
@@ -80,6 +83,7 @@ export async function setAuth(
 ) {
   const previousUsername = await getItem(USERNAME_KEY);
   if (previousUsername && previousUsername !== username) {
+    authSession += 1;
     // Another user: data cached for the previous account must not show up.
     await clearQueryCache();
   }
@@ -144,6 +148,7 @@ export async function refreshAuth() {
     throw new Error('EXPO_PUBLIC_API_URL is not configured');
   }
 
+  const session = authSession;
   const response = await fetch(`${API_URL.replace(/\/$/, '')}/api/v1/refresh`, {
     method: 'POST',
     headers: {
@@ -154,6 +159,10 @@ export async function refreshAuth() {
     }).toString(),
   });
 
+  if (authSession !== session) {
+    throw new Error('Session changed during refresh');
+  }
+
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
       await expireSession();
@@ -163,6 +172,10 @@ export async function refreshAuth() {
   }
 
   const data = await response.json();
+
+  if (authSession !== session) {
+    throw new Error('Session changed during refresh');
+  }
 
   if (!data.access_token) {
     await expireSession();
@@ -212,13 +225,20 @@ export async function authenticatedFetch(
 
   // The stored token is canonical, so callers holding an older token still
   // automatically use the latest value after another request refreshes it.
-  const token = (await getAuth())?.token ?? accessToken ?? headerToken;
+  const started = await getAuth();
+  const session = authSession;
+  const token = started?.token ?? accessToken ?? headerToken;
   if (!token) return fetch(input, init);
 
   headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(input, { ...init, headers });
 
   if (response.status !== 401) {
+    return response;
+  }
+
+  // Logout or a different account happened while this request was in flight.
+  if (authSession !== session) {
     return response;
   }
 
@@ -252,6 +272,7 @@ export async function authenticatedFetch(
 
 // Eliminar tota la informació d'autenticació
 export async function clearAuth() {
+  authSession += 1;
   resetAuthCache();
   try {
     await removeItem(TOKEN_KEY);

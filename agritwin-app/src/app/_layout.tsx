@@ -24,6 +24,10 @@ import {
 import { preloadAppData } from '../services/queries';
 import { queryClient } from '../services/queryClient';
 import { persistOptions } from '../services/queryPersistence';
+import {
+  registerPushToken,
+  setupNotifications,
+} from '../services/pushNotifications';
 import '../../i18n';
 import { styles } from '@/styles/RootLayout.styles';
 
@@ -44,6 +48,7 @@ export default function RootLayout() {
   const [loadingProgress, setLoadingProgress] = useState(0);
 
   useEffect(() => setupAppFocusRefetch(), []);
+  useEffect(() => setupNotifications(), []);
 
   useEffect(() => {
     let active = true;
@@ -85,6 +90,10 @@ export default function RootLayout() {
           router.replace(PROVIDER_MARKET_ROUTE);
         }
         return;
+      }
+
+      if (auth?.token && auth.username) {
+        void registerPushToken(auth.username);
       }
 
       const inAuthGroup = segments[0] === 'auth';

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
 from api.v1.auth import get_current_user
-from api.v1.fields import router
+from api.v1.fields import _clean_photo, router
 from db.schema import User
 
 FIELD = SimpleNamespace(
@@ -65,11 +65,19 @@ class FakeResult:
     def one(self):
         return self._one
 
+    def scalar_one_or_none(self):
+        return self._one
+
+    def scalars(self):
+        return self
+
 
 class FakeSession:
     def __init__(self, results):
         self._results = list(results)
         self.committed = False
+        self.added = []
+        self.deleted = []
 
     async def execute(self, *_args, **_kwargs):
         next_result = self._results.pop(0)
@@ -79,6 +87,12 @@ class FakeSession:
 
     async def commit(self):
         self.committed = True
+
+    def add(self, value):
+        self.added.append(value)
+
+    async def delete(self, value):
+        self.deleted.append(value)
 
     async def rollback(self):
         return None
@@ -270,12 +284,16 @@ def test_get_field():
                 "battery_status": True,
                 "brand": "ESP32",
                 "serial_number": "SN-1",
+                "lat": None,
+                "lon": None,
             },
             {
                 "id": "dev-2",
                 "battery_status": False,
                 "brand": None,
                 "serial_number": None,
+                "lat": None,
+                "lon": None,
             },
         ],
     }
@@ -852,6 +870,131 @@ def test_reverse_geocode_validates_coordinates_and_preserves_result():
     lookup.assert_called_once_with(41.0, 2.0)
 
 
+def test_list_field_zones_returns_physical_and_virtual_zones():
+    zones = [
+        SimpleNamespace(
+            id=9,
+            field_id=3,
+            name="North",
+            points=[],
+            is_virtual=False,
+        ),
+        SimpleNamespace(
+            id=10,
+            field_id=3,
+            name="Whole field",
+            points=[],
+            is_virtual=True,
+        ),
+    ]
+    session = FakeSession(
+        [
+            FakeResult(one=3),
+            FakeResult(rows=zones),
+        ]
+    )
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = make_client().get("/fields/3/zones")
+
+    assert response.status_code == 200
+    assert [zone["name"] for zone in response.json()] == ["North", "Whole field"]
+    assert response.json()[1]["is_virtual"] is True
+
+
+def test_delete_zone_rejects_missing_and_whole_field_zones():
+    missing_session = FakeSession(
+        [FakeResult(one=3), FakeResult(rows=[SimpleNamespace(id=9)])]
+    )
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=missing_session):
+        missing = make_client().delete("/fields/3/zones/99")
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Zone not found"
+
+    whole_field = SimpleNamespace(id=10, is_virtual=True)
+    virtual_session = FakeSession(
+        [FakeResult(one=3), FakeResult(rows=[whole_field])]
+    )
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=virtual_session):
+        virtual = make_client().delete("/fields/3/zones/10")
+    assert virtual.status_code == 400
+    assert virtual.json()["detail"] == "The whole-field zone cannot be deleted"
+    assert virtual_session.deleted == []
+
+
+def test_delete_last_physical_zone_creates_whole_field_zone():
+    zone = SimpleNamespace(id=9, is_virtual=False)
+    session = FakeSession(
+        [
+            FakeResult(one=3),
+            FakeResult(rows=[zone]),
+            FakeResult(one=[]),
+        ]
+    )
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = make_client().delete("/fields/3/zones/9")
+
+    assert response.status_code == 204
+    assert session.deleted == [zone]
+    assert len(session.added) == 1
+    assert session.added[0].name == "Whole field"
+    assert session.added[0].is_virtual is True
+    assert session.committed
+
+
+def test_clean_photo_accepts_jpeg_png_and_webp_data_urls():
+    import base64
+
+    jpeg = b"\xff\xd8\xff" + b"x" * 18 + b"\xff\xd9"
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + b"\x00\x00\x00\r"
+        + b"IHDR"
+        + b"IEND\xaeB`\x82"
+    )
+    webp = b"RIFF" + (8).to_bytes(4, "little") + b"WEBP" + b"1234"
+
+    assert _clean_photo(None) is None
+    for mime, data in (
+        ("image/jpeg", jpeg),
+        ("image/png", png),
+        ("image/webp", webp),
+    ):
+        url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+        assert _clean_photo(url) == url
+
+
+@pytest.mark.parametrize(
+    "photo",
+    [
+        "not-a-data-url",
+        "data:image/jpeg;base64,%%%",
+        "data:image/gif;base64,YQ==",
+        "data:image/jpeg;base64,YQ==",
+    ],
+)
+def test_clean_photo_rejects_malformed_or_unsupported_images(photo):
+    with pytest.raises(ValueError):
+        _clean_photo(photo)
+
+
+def test_clean_photo_rejects_images_over_five_megabytes():
+    import base64
+
+    data = b"\xff\xd8\xff" + b"x" * (5 * 1024 * 1024) + b"\xff\xd9"
+    photo = f"data:image/jpeg;base64,{base64.b64encode(data).decode()}"
+
+    with pytest.raises(ValueError, match="at most 5 MB"):
+        _clean_photo(photo)
+
+
+def test_reverse_geocode_returns_404_when_no_address_is_found():
+    with patch("api.v1.fields.reverse_location", return_value=None):
+        response = make_client().get("/reverse-geocode?lat=41&lon=2")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Address not found for this location"
+
+
 def test_update_replaces_geometry_and_subtracts_exclusions():
     import json
 
@@ -1048,3 +1191,97 @@ def test_simulated_device_cannot_be_edited_or_deleted():
     assert deleted.status_code == 404
     assert "is_simulated IS FALSE" in update_session.statements[1]
     assert "is_simulated IS FALSE" in delete_session.statements[1]
+
+
+BOARD_FIELD = [
+    {"lat": 0.0, "lon": 0.0},
+    {"lat": 0.0, "lon": 0.001},
+    {"lat": 0.001, "lon": 0.001},
+    {"lat": 0.001, "lon": 0.0},
+]
+
+
+def test_create_device_keeps_a_point_inside_the_field(simulated_service):
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+            FakeResult(),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.post(
+            "/fields/3/devices",
+            json={
+                "id": "esp32_sim_01",
+                "brand": "ESP32",
+                "serial_number": "SN-1",
+                "lat": 0.0005,
+                "lon": 0.0005,
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["lat"] == 0.0005
+    assert response.json()["lon"] == 0.0005
+    assert session.committed is True
+    simulated_service.remove_for_field.assert_awaited_once_with(3)
+
+
+def test_create_device_rejects_a_point_outside_the_field(simulated_service):
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.post(
+            "/fields/3/devices",
+            json={
+                "id": "esp32_sim_01",
+                "brand": "ESP32",
+                "serial_number": "SN-1",
+                "lat": 1,
+                "lon": 1,
+            },
+        )
+
+    assert response.status_code == 400
+    assert session.committed is False
+    simulated_service.remove_for_field.assert_not_awaited()
+
+
+def test_place_device_updates_a_board_already_on_the_field():
+    client = make_client()
+    session = FakeSession(
+        [
+            FakeResult(one=SimpleNamespace(id=3)),
+            FakeResult(one=SimpleNamespace(boundary=BOARD_FIELD, excluded_zones=[])),
+            FakeResult(
+                one=SimpleNamespace(
+                    id="esp32_sim_01",
+                    battery_status=True,
+                    brand="ESP32",
+                    serial_number="SN-1",
+                    lat=0.0005,
+                    lon=0.0005,
+                )
+            ),
+        ]
+    )
+
+    with patch("api.v1.fields.AsyncSessionLocal", return_value=session):
+        response = client.put(
+            "/fields/3/devices/esp32_sim_01/position",
+            json={"lat": 0.0005, "lon": 0.0005},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["lat"] == 0.0005
+    assert response.json()["lon"] == 0.0005
+    assert session.committed is True

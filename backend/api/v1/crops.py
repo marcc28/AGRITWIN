@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+import re
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
@@ -12,6 +15,43 @@ router = APIRouter(
     dependencies=[Depends(get_current_user)],
 )
 
+LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+LANGUAGE_RE = re.compile(LANGUAGE_PATTERN)
+
+
+def _normalize_language(language: str) -> str:
+    normalized = language.strip().replace("_", "-")
+    if len(normalized) > 35 or not LANGUAGE_RE.fullmatch(normalized):
+        raise HTTPException(status_code=422, detail="Invalid language tag")
+    return normalized.lower()
+
+
+def _get_translation_service():
+    # Keep crop search usable if optional translation configuration is missing.
+    from services.ai_dependencies import translation_service
+
+    return translation_service
+
+
+async def _translate_fao_query(query: str, language: str) -> str:
+    """Translate the user's crop name into Spanish, the FAO catalog language."""
+    normalized_language = _normalize_language(language)
+    if normalized_language.split("-")[0] == "es":
+        return query
+
+    try:
+        translated = await _get_translation_service().translate(
+            {"query": query}, "es", source_language=normalized_language
+        )
+        translated_query = translated.get("query") if isinstance(translated, dict) else None
+        return (
+            translated_query.strip()
+            if isinstance(translated_query, str) and translated_query.strip()
+            else query
+        )
+    except Exception:
+        return query
+
 
 async def get_crop_service():
     async with AsyncSessionLocal() as session:
@@ -22,9 +62,14 @@ async def get_crop_service():
 async def get_crops(
     offset: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
+    name: str | None = Query(None, min_length=1),
     service: CropService = Depends(get_crop_service),
 ):
-    return await service.list_crops(offset, limit)
+    return await service.list_crops(
+        offset=offset,
+        limit=limit,
+        name=name,
+    )
 
 
 @router.get("/count")
@@ -43,15 +88,39 @@ async def search_crops(
 
 
 @router.get("/suggest", response_model=list[FaoCropSuggestion])
-async def suggest_crops(q: str = Query(min_length=2, max_length=100)):
+async def suggest_crops(
+    q: str = Query(min_length=2, max_length=100),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    language: Annotated[
+        str,
+        Header(
+            alias="Accept-Language",
+            min_length=2,
+            max_length=35,
+            pattern=LANGUAGE_PATTERN,
+        ),
+    ] = "ca",
+):
     try:
+        search_query = await _translate_fao_query(q, language)
+        crops = await fao_crop_catalog.search(
+            query=search_query,
+            limit=limit,
+            offset=offset,
+        )
+        if not crops:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No crops found for '{q}'",
+            )
         return [
             FaoCropSuggestion(
                 fao_id=crop.fao_id,
                 name=crop.name,
                 scientific_name=crop.scientific_name,
             )
-            for crop in await fao_crop_catalog.search(q)
+            for crop in crops
         ]
     except ValueError as exc:
         raise HTTPException(503, detail=str(exc)) from exc

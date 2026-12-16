@@ -10,7 +10,10 @@ import {
 import FieldDetailScreen from '../../../src/app/field-detail';
 import { getDashboard, getField } from '../../../src/services/api';
 import { clearAuth, getAuth } from '../../../src/services/auth';
-import { getFieldCrops } from '../../../src/services/api_fieldCrops';
+import {
+  getFieldCrops,
+  getFieldZones,
+} from '../../../src/services/api_fieldCrops';
 import { getCrops } from '../../../src/services/api_crops';
 import { queryClient } from '../../../src/services/queryClient';
 import { router } from 'expo-router';
@@ -46,6 +49,22 @@ jest.mock('../../../src/services/auth', () => ({
 
 jest.mock('../../../src/services/api_fieldCrops', () => ({
   getFieldCrops: jest.fn(async () => []),
+  getFieldZones: jest.fn(async () => [
+    {
+      id: 1,
+      field_id: 3,
+      name: 'North',
+      points: [],
+      is_virtual: false,
+    },
+    {
+      id: 2,
+      field_id: 3,
+      name: 'South',
+      points: [],
+      is_virtual: false,
+    },
+  ]),
 }));
 
 jest.mock('../../../src/services/api_crops', () => ({
@@ -115,6 +134,7 @@ describe('FieldDetailScreen', () => {
       history: [],
     });
     mockedGetFieldCrops.mockResolvedValue([]);
+    jest.mocked(getFieldZones).mockResolvedValue([]);
     mockedGetCrops.mockResolvedValue([]);
   });
 
@@ -122,7 +142,7 @@ describe('FieldDetailScreen', () => {
     render(<FieldDetailScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('Hort')).toBeTruthy();
+      expect(screen.getAllByText('Hort')).toHaveLength(2);
     });
     expect(screen.getByText('Andorra')).toBeTruthy();
     expect(screen.getByText('dev-1')).toBeTruthy();
@@ -180,7 +200,7 @@ describe('FieldDetailScreen', () => {
     mockedGetDashboard.mockRejectedValue(new Error('no data'));
     render(<FieldDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByText('Hort')).toBeTruthy();
+      expect(screen.getAllByText('Hort')).toHaveLength(2);
     });
   });
 
@@ -260,7 +280,7 @@ describe('FieldDetailScreen', () => {
     });
   });
 
-  it('shows field crops and resolves their names from the crop catalog', async () => {
+  it('shows the zone based crop overview and loads the crop catalog', async () => {
     mockedGetFieldCrops.mockResolvedValue([
       {
         id: 31,
@@ -299,15 +319,9 @@ describe('FieldDetailScreen', () => {
     render(<FieldDetailScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('Tomàquet')).toBeTruthy();
-      expect(screen.getByText('Ceba')).toBeTruthy();
+      expect(screen.getByText('fieldCrops.byZoneTitle')).toBeTruthy();
+      expect(screen.getByText('fieldCrops.noZones')).toBeTruthy();
     });
-    expect(
-      screen.getByText('settings.fieldDetail.cropStatuses.planned'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText('settings.fieldDetail.cropStatuses.harvested'),
-    ).toBeTruthy();
     expect(mockedGetFieldCrops).toHaveBeenCalledWith(0, 100, 'field-token', {
       field_id: 3,
     });
@@ -322,7 +336,7 @@ describe('FieldDetailScreen', () => {
     await waitFor(() => {
       expect(screen.getByText('Cultius no disponibles')).toBeTruthy();
     });
-    expect(screen.getByText('Hort')).toBeTruthy();
+    expect(screen.getAllByText('Hort')).toHaveLength(2);
   });
 
   it('shows an error when crop loading has no auth token', async () => {

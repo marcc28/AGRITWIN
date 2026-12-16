@@ -19,7 +19,12 @@ import {
 } from '@/services/api_market';
 import { clearAuth, getAuth } from '@/services/auth';
 
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+const mockRouter = {
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+};
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
@@ -316,12 +321,13 @@ describe('market product management routes', () => {
     ).toBeTruthy();
   });
 
-  it('routes back from the authorized non-provider manager screen', async () => {
+  it('returns to the market from the client-provider products screen', async () => {
     setAuthorized();
     render(<ProductManagerScreen />);
     await screen.findByText('Centre de gestió');
     fireEvent.press(screen.getByText('arrow-back'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/app/market');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/app/market');
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
   it('keeps a product on sale when the withdraw is rejected for another owner', async () => {

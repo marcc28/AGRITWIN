@@ -113,7 +113,7 @@ async def test_create_field_crop_saves_association(service, db):
     assert created.status == "planted"
     db.add.assert_called_once_with(created)
     db.commit.assert_awaited_once()
-    assert db.execute.await_count == 5
+    assert db.execute.await_count == 6
 
 
 @pytest.mark.asyncio
@@ -151,6 +151,7 @@ async def test_create_field_crop_rolls_back_invalid_data(service, db):
         result(rows=[Zone(id=9, field_id=7, name="North", points=[])]),
         result(one=crop),
         result(one=None),
+        result(one=None),
     ]
     db.commit.side_effect = IntegrityError("insert", {}, Exception("constraint"))
 
@@ -162,7 +163,7 @@ async def test_create_field_crop_rolls_back_invalid_data(service, db):
 
 @pytest.mark.asyncio
 async def test_update_field_crop_updates_status(service, db):
-    current = SimpleNamespace(id=10, status="planned")
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, crop_id=None, status="planned")
     db.execute.return_value = result(one=current)
 
     updated = await service.update_field_crop(
@@ -180,9 +181,9 @@ async def test_update_field_crop_updates_status(service, db):
 
 @pytest.mark.asyncio
 async def test_update_field_crop_changes_crop_relation(service, db):
-    current = SimpleNamespace(id=10, crop_id=2, crop=None)
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, crop_id=2, crop=None)
     new_crop = SimpleNamespace(id=3, name="Ceba", fao_id="0003")
-    db.execute.side_effect = [result(one=current), result(one=new_crop)]
+    db.execute.side_effect = [result(one=current), result(one=new_crop), result(one=None)]
 
     updated = await service.update_field_crop(10, uuid4(), {"crop_id": 3})
 
@@ -200,7 +201,7 @@ async def test_update_field_crop_returns_none_when_not_found(service, db):
 
 @pytest.mark.asyncio
 async def test_update_field_crop_rejects_unknown_crop(service, db):
-    current = SimpleNamespace(id=10, crop_id=2, crop=None)
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, crop_id=2, crop=None)
     db.execute.side_effect = [result(one=current), result(one=None)]
 
     with pytest.raises(ValueError, match="Crop not found"):
@@ -211,7 +212,7 @@ async def test_update_field_crop_rejects_unknown_crop(service, db):
 
 @pytest.mark.asyncio
 async def test_update_field_crop_rolls_back_integrity_error(service, db):
-    current = SimpleNamespace(id=10, status="planned")
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, crop_id=None, status="planned")
     db.execute.return_value = result(one=current)
     db.commit.side_effect = IntegrityError("update", {}, Exception("constraint"))
 
@@ -223,7 +224,7 @@ async def test_update_field_crop_rolls_back_integrity_error(service, db):
 
 @pytest.mark.asyncio
 async def test_update_field_crop_rejects_unowned_target_field(service, db):
-    current = SimpleNamespace(id=10, field_id=7)
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, crop_id=None)
     db.execute.side_effect = [result(one=current), result(one=None)]
 
     with pytest.raises(ValueError, match="Moving a crop to another field"):
@@ -234,7 +235,7 @@ async def test_update_field_crop_rejects_unowned_target_field(service, db):
 
 @pytest.mark.asyncio
 async def test_delete_field_crop_deletes_and_commits(service, db):
-    current = SimpleNamespace(id=10, historical_crops=[])
+    current = SimpleNamespace(id=10, field_id=7, zone_id=9, historical_crops=[])
     db.execute.return_value = result(one=current)
 
     assert await service.delete_field_crop(10, uuid4()) is True
@@ -252,7 +253,9 @@ async def test_delete_field_crop_returns_false_when_missing(service, db):
 
 @pytest.mark.asyncio
 async def test_delete_field_crop_rolls_back_integrity_error(service, db):
-    db.execute.return_value = result(one=SimpleNamespace(id=10, historical_crops=[]))
+    db.execute.return_value = result(
+        one=SimpleNamespace(id=10, field_id=7, zone_id=9, historical_crops=[])
+    )
     db.commit.side_effect = IntegrityError("delete", {}, Exception("constraint"))
 
     with pytest.raises(ValueError, match="Cannot delete field crop"):

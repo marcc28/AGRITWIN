@@ -109,13 +109,6 @@ export const createRecommendationsStyles = (
       }),
     },
 
-    headerTitleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-    },
-
     title: {
       fontSize: responsiveValue(profile, {
         compact: 23,
@@ -157,6 +150,20 @@ export const createRecommendationsStyles = (
       fontSize: 14,
       color: colors.textSecondary,
       marginBottom: 14,
+    },
+
+    toolbar: {
+      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      marginBottom: 14,
+    },
+
+    resultsCountInToolbar: {
+      flex: 1,
+      marginBottom: 0,
     },
 
     recommendationCard: {

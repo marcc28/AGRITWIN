@@ -76,6 +76,24 @@ else:
     print("[WARNING] Supabase credentials not found in .env")
 
 
+def get_device_field_id(device_id: str) -> int | None:
+    """Field of a registered board, or None when the board is not in a garden."""
+    if not supabase or not device_id:
+        return None
+
+    try:
+        response = (
+            supabase.table("devices").select("field_id").eq("id", device_id).limit(1).execute()
+        )
+        rows = response.data or []
+        if not rows or rows[0].get("field_id") is None:
+            return None
+        return int(rows[0]["field_id"])
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error reading device {device_id}: {e}")
+        return None
+
+
 def save_telemetry(payload: dict):
     """Function to save MQTT data directly to Supabase"""
     if not supabase:
@@ -133,3 +151,62 @@ def get_devices_status() -> dict[str, bool]:
     except Exception as e:
         print(f"[DATABASE-ERROR] Error reading devices: {e}")
         return {}
+
+
+def get_board_owner(device_id: str) -> dict | None:
+    """Returns the garden, language and push tokens of the owner of a real board."""
+    if not supabase:
+        print("[DATABASE-ERROR] Cannot read the board owner. Supabase client is not configured.")
+        return None
+
+    try:
+        device = (
+            supabase.table("devices")
+            .select("field_id, is_simulated")
+            .eq("id", device_id)
+            .execute()
+            .data
+        )
+        if not device or device[0]["is_simulated"]:
+            return None
+        field = (
+            supabase.table("fields")
+            .select("id, name, user_id")
+            .eq("id", device[0]["field_id"])
+            .execute()
+            .data
+        )
+        if not field:
+            return None
+        user_id = field[0]["user_id"]
+        profile = (
+            supabase.table("user_profile")
+            .select("language, notifications_enabled")
+            .eq("id", user_id)
+            .execute()
+            .data
+        )
+        tokens = supabase.table("push_tokens").select("token").eq("user_id", user_id).execute()
+        return {
+            "field_id": field[0]["id"],
+            "garden": field[0]["name"],
+            "language": profile[0]["language"] if profile else None,
+            "enabled": profile[0]["notifications_enabled"] if profile else True,
+            "tokens": [row["token"] for row in tokens.data],
+        }
+
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error reading the owner of {device_id}: {e}")
+        return None
+
+
+def delete_push_tokens(tokens: list[str]) -> None:
+    """Removes the push tokens of phones that no longer have the app."""
+    if not supabase or not tokens:
+        return
+
+    try:
+        supabase.table("push_tokens").delete().in_("token", tokens).execute()
+
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error deleting push tokens: {e}")

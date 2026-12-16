@@ -34,6 +34,7 @@ import {
 jest.mock('@/services/api', () => ({
   getField: jest.fn(),
   createDevice: jest.fn(),
+  updateDevicePosition: jest.fn(),
 }));
 
 const mockedGetField = getField as jest.MockedFunction<typeof getField>;

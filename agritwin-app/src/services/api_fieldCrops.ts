@@ -1,5 +1,5 @@
 import { authenticatedFetch } from './auth';
-import { invalidateFieldCrops } from './cacheInvalidation';
+import { invalidateField, invalidateFieldCrops } from './cacheInvalidation';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -18,6 +18,7 @@ export type FieldCrop = {
   zone_name?: string;
   crop_id: string | number;
   crop_name: string | null;
+  crop_fao_id?: string | null;
   field_name: string;
   planted_at?: string | null;
   expected_harvest_at?: string | null;
@@ -64,7 +65,33 @@ export async function getFieldZones(
   return data as FieldZone[];
 }
 
+export async function deleteFieldZone(
+  fieldId: number,
+  zoneId: number,
+  token: string,
+): Promise<void> {
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/fields/${fieldId}/zones/${zoneId}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(
+      typeof data?.detail === 'string'
+        ? data.detail
+        : 'No s’ha pogut eliminar la zona',
+    );
+  }
+
+  invalidateField(fieldId);
+  invalidateFieldCrops(fieldId);
+}
+
 export type FieldCropUpdate = {
+  crop_id?: number;
   planted_at?: string | null;
   expected_harvest_at?: string | null;
   status?: string;

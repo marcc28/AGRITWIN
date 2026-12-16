@@ -201,4 +201,65 @@ describe('market manager API', () => {
       'access-token',
     );
   });
+
+  it('creates, changes and removes the product promotion', async () => {
+    const api = loadApi();
+    const offer = {
+      type: 'percent_20' as const,
+      starts_on: '2026-12-10',
+      ends_on: '2026-12-20',
+    };
+    const url =
+      'https://api.example.test/api/v1/conte_mercat/mine/tomato%20%2F%201/promotion';
+    mockAuthenticatedFetch.mockResolvedValue(response({ id: 'tomato / 1' }));
+
+    await expect(
+      api.saveProductPromotion('tomato / 1', offer, false),
+    ).resolves.toEqual({ id: 'tomato / 1' });
+    await api.saveProductPromotion('tomato / 1', offer, true);
+    await api.saveProductPromotion('tomato / 1', null, true);
+
+    expect(
+      mockAuthenticatedFetch.mock.calls.map(([path, options]) => [
+        path,
+        options.method,
+        options.body,
+      ]),
+    ).toEqual([
+      [url, 'POST', JSON.stringify(offer)],
+      [url, 'PUT', JSON.stringify(offer)],
+      [url, 'DELETE', undefined],
+    ]);
+    expect(mockAuthenticatedFetch.mock.calls[0][1].headers).toEqual({
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('sends nothing when there was no promotion and none is saved', async () => {
+    const api = loadApi();
+
+    await expect(
+      api.saveProductPromotion('tomato', null, false),
+    ).resolves.toBeNull();
+    expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the promotion error code for the screen', async () => {
+    const api = loadApi();
+    mockAuthenticatedFetch.mockResolvedValueOnce(
+      response(
+        { detail: 'PROMOTION_ALREADY_EXISTS' },
+        { ok: false, status: 409 },
+      ),
+    );
+
+    await expect(
+      api.saveProductPromotion(
+        'tomato',
+        { type: 'two_for_one', starts_on: '2026-12-10', ends_on: '2026-12-10' },
+        false,
+      ),
+    ).rejects.toThrow('PROMOTION_ALREADY_EXISTS');
+  });
 });

@@ -60,9 +60,11 @@ export default function EditFieldScreen() {
   const params = useLocalSearchParams<{
     id: string | string[];
     from?: string | string[];
+    step?: string | string[];
   }>();
   const fieldId = parseId(params.id);
-  const [step, setStep] = useState(0);
+  const initialStep = Array.isArray(params.step) ? params.step[0] : params.step;
+  const [step, setStep] = useState(initialStep === 'zones' ? 3 : 0);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [fieldType, setFieldType] = useState<string>('');
@@ -133,6 +135,13 @@ export default function EditFieldScreen() {
   const [existingDevices, setExistingDevices] = useState<FieldDevice[]>([]);
 
   function goBack() {
+    if (params.from === 'edit-crops') {
+      router.replace({
+        pathname: '/editar_crops',
+        params: { id: String(fieldId) },
+      });
+      return;
+    }
     if (params.from === 'field-selection') {
       router.replace('/field-selection');
       return;

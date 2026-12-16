@@ -342,6 +342,45 @@ class ConteMercat(Base):
         back_populates="product",
         passive_deletes=True,
     )
+    # Loaded with the product, so every product response shows its offer.
+    promotion: Mapped["ProductPromotion | None"] = relationship(
+        back_populates="product",
+        uselist=False,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ProductPromotion(Base):
+    """The only promotion of a product. Removing it keeps the product."""
+
+    __tablename__ = "product_promotions"
+    __table_args__ = (
+        CheckConstraint(
+            "type IN ('two_for_one', 'three_for_one', 'percent_20', 'percent_50')",
+            name="chk_product_promotions_type",
+        ),
+        CheckConstraint("ends_on >= starts_on", name="chk_product_promotions_dates"),
+    )
+
+    # The product is the key: a product cannot have a second promotion.
+    product_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conte_mercat.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        server_default=func.current_timestamp(),
+    )
+
+    product: Mapped["ConteMercat"] = relationship(back_populates="promotion")
 
 
 class ProductManager(Base):
@@ -557,6 +596,10 @@ class Device(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("FALSE")
     )
+    # Where the board sits inside the field. Empty until the person who adds
+    # it marks the spot. A home garden has no outline, so it stays empty.
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -617,6 +660,8 @@ class WeatherCache(Base):
     )
     alert_type: Mapped[str | None] = mapped_column(String(50))
     alert_message: Mapped[str | None] = mapped_column(Text)
+    # Alert types already sent to the phone, so the same alert is not sent twice.
+    alert_notified: Mapped[str | None] = mapped_column(String(50))
 
     field: Mapped["Field"] = relationship(back_populates="weather")
 
@@ -658,23 +703,43 @@ class Zone(Base):
         UniqueConstraint("id", "field_id", name="uq_zones_id_field"),
     )
 
-    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(
+        BigIntType,
+        primary_key=True,
+        autoincrement=True,
+    )
+
     field_id: Mapped[int] = mapped_column(
-        BigIntType, ForeignKey("fields.id", ondelete="CASCADE"), nullable=False
+        BigIntType,
+        ForeignKey("fields.id", ondelete="CASCADE"),
+        nullable=False,
     )
+
     name: Mapped[str] = mapped_column(String(80), nullable=False)
+
     points: Mapped[list[dict]] = mapped_column(
-        JSONType, nullable=False, default=list, server_default=text("'[]'")
+        JSONType,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
     )
+
     is_virtual: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("FALSE")
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("FALSE"),
     )
-    field: Mapped["Field"] = relationship(back_populates="zones")
+
+    field: Mapped["Field"] = relationship(
+        back_populates="zones",
+    )
+
     crops: Mapped["FieldCrop | None"] = relationship(
         back_populates="zone",
         uselist=False,
         cascade="all, delete-orphan",
-        foreign_keys="FieldCrop.zone_id",
+        passive_deletes=True,
     )
 
 
@@ -758,6 +823,12 @@ class FieldRecommendation(Base):
             "severity IN ('info', 'low', 'medium', 'high')",
             name="chk_recommendation_severity",
         ),
+        ForeignKeyConstraint(
+            ["zone_id", "field_id"],
+            ["zones.id", "zones.field_id"],
+            ondelete="CASCADE",
+            name="fk_recommendations_zone_field",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -771,6 +842,8 @@ class FieldRecommendation(Base):
         ForeignKey("fields.id", ondelete="CASCADE"),
         nullable=False,
     )
+
+    zone_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     category: Mapped[str] = mapped_column(String(50), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -947,5 +1020,28 @@ class PlantDiagnosisRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+
+class PushToken(Base):
+    """The Expo push token of one phone where the user is logged in."""
+
+    __tablename__ = "push_tokens"
+    __table_args__ = (Index("idx_push_tokens_user_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    user_id: Mapped[PyUUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    # Day the tasks of today were sent to this phone.
+    tasks_notified_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
         server_default=func.current_timestamp(),
     )
