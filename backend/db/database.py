@@ -76,6 +76,24 @@ else:
     print("[WARNING] Supabase credentials not found in .env")
 
 
+def get_device_field_id(device_id: str) -> int | None:
+    """Field of a registered board, or None when the board is not in a garden."""
+    if not supabase or not device_id:
+        return None
+
+    try:
+        response = (
+            supabase.table("devices").select("field_id").eq("id", device_id).limit(1).execute()
+        )
+        rows = response.data or []
+        if not rows or rows[0].get("field_id") is None:
+            return None
+        return int(rows[0]["field_id"])
+    except Exception as e:
+        print(f"[DATABASE-ERROR] Error reading device {device_id}: {e}")
+        return None
+
+
 def save_telemetry(payload: dict):
     """Function to save MQTT data directly to Supabase"""
     if not supabase:

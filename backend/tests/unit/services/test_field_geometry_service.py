@@ -1,6 +1,6 @@
 import pytest
 
-from services.field_geometry_service import field_geometry
+from services.field_geometry_service import field_geometry, require_device_point
 
 SQUARE = [
     {"lat": 0.0, "lon": 0.0},
@@ -51,3 +51,13 @@ def test_excluded_cabin_is_subtracted_from_gross_area():
 def test_invalid_exclusions_are_rejected(zones):
     with pytest.raises(ValueError):
         field_geometry(SQUARE, zones)
+
+
+def test_a_device_must_sit_inside_the_field_and_outside_holes():
+    require_device_point({"lat": 0.0008, "lon": 0.0008}, SQUARE, [HOLE])
+    with pytest.raises(ValueError):
+        require_device_point({"lat": 0.0003, "lon": 0.0003}, SQUARE, [HOLE])
+    with pytest.raises(ValueError):
+        require_device_point({"lat": 1, "lon": 1}, SQUARE, [])
+    with pytest.raises(ValueError):
+        require_device_point({"lat": 0.0005, "lon": 0.0005}, None, [])

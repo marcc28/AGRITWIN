@@ -84,6 +84,15 @@ def _ring_geometry(points: list[dict]) -> tuple[float, float, float]:
     )
 
 
+def require_device_point(point, boundary, excluded=None) -> None:
+    """A placed board must sit inside the field and outside its holes."""
+    if not boundary:
+        raise ValueError("This field has no boundary to place a device")
+    holes = excluded or []
+    if not _contains(point, boundary) or any(_contains(point, hole) for hole in holes):
+        raise ValueError("The device must be placed inside the field")
+
+
 def _contains(point, ring):
     inside = False
     for i, b in enumerate(ring):

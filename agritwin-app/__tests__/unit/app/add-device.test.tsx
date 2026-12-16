@@ -43,6 +43,7 @@ function fakeSetup(patch: Partial<DeviceSetup> = {}): DeviceSetup {
     startScan: mockStartScan,
     selectBoard: jest.fn(),
     submitWifi: jest.fn(),
+    confirmPlace: jest.fn(),
     retry: jest.fn(),
     reset: jest.fn(),
     ...patch,

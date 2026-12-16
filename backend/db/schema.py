@@ -596,6 +596,10 @@ class Device(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("FALSE")
     )
+    # Where the board sits inside the field. Empty until the person who adds
+    # it marks the spot. A home garden has no outline, so it stays empty.
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -699,23 +703,43 @@ class Zone(Base):
         UniqueConstraint("id", "field_id", name="uq_zones_id_field"),
     )
 
-    id: Mapped[int] = mapped_column(BigIntType, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(
+        BigIntType,
+        primary_key=True,
+        autoincrement=True,
+    )
+
     field_id: Mapped[int] = mapped_column(
-        BigIntType, ForeignKey("fields.id", ondelete="CASCADE"), nullable=False
+        BigIntType,
+        ForeignKey("fields.id", ondelete="CASCADE"),
+        nullable=False,
     )
+
     name: Mapped[str] = mapped_column(String(80), nullable=False)
+
     points: Mapped[list[dict]] = mapped_column(
-        JSONType, nullable=False, default=list, server_default=text("'[]'")
+        JSONType,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
     )
+
     is_virtual: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("FALSE")
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("FALSE"),
     )
-    field: Mapped["Field"] = relationship(back_populates="zones")
+
+    field: Mapped["Field"] = relationship(
+        back_populates="zones",
+    )
+
     crops: Mapped["FieldCrop | None"] = relationship(
         back_populates="zone",
         uselist=False,
         cascade="all, delete-orphan",
-        foreign_keys="FieldCrop.zone_id",
+        passive_deletes=True,
     )
 
 
@@ -799,6 +823,12 @@ class FieldRecommendation(Base):
             "severity IN ('info', 'low', 'medium', 'high')",
             name="chk_recommendation_severity",
         ),
+        ForeignKeyConstraint(
+            ["zone_id", "field_id"],
+            ["zones.id", "zones.field_id"],
+            ondelete="CASCADE",
+            name="fk_recommendations_zone_field",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -812,6 +842,8 @@ class FieldRecommendation(Base):
         ForeignKey("fields.id", ondelete="CASCADE"),
         nullable=False,
     )
+
+    zone_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     category: Mapped[str] = mapped_column(String(50), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

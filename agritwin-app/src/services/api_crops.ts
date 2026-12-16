@@ -28,11 +28,17 @@ export type FaoCropSuggestion = {
 export async function suggestFaoCrops(
   query: string,
   token: string,
+  language = 'ca',
 ): Promise<FaoCropSuggestion[]> {
   if (query.trim().length < 2) return [];
   const response = await authenticatedFetch(
     `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(query.trim())}`,
-    { headers: getHeaders(token) },
+    {
+      headers: {
+        ...getHeaders(token),
+        'Accept-Language': language,
+      },
+    },
   );
   const data = await response.json();
   if (!response.ok)
@@ -90,9 +96,19 @@ export async function getCrops(
   offset: number,
   limit: number,
   token: string,
+  name?: string,
 ): Promise<Crop[]> {
+  const params = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+
+  if (name?.trim()) {
+    params.append('name', name.trim());
+  }
+
   const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops?offset=${offset}&limit=${limit}`,
+    `${API_URL}/api/v1/crops?${params.toString()}`,
     {
       method: 'GET',
       headers: getHeaders(token),
@@ -108,7 +124,6 @@ export async function getCrops(
         : 'Error obtenint els cultius',
     );
   }
-
   return data as Crop[];
 }
 

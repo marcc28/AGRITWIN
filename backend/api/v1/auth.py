@@ -129,8 +129,13 @@ async def _get_user_from_token(token: str) -> User:
         )
 
         username = payload.get("sub")
-
-        if username is None:
+        # A reset link and a refresh token are not a login. A reset subject is
+        # an email, and that email can match another account's username.
+        if (
+            username is None
+            or payload.get("type") == "refresh"
+            or payload.get("purpose") == "password_reset"
+        ):
             raise credentials_exception
 
     except InvalidTokenError as err:

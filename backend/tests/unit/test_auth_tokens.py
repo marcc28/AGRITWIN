@@ -257,6 +257,28 @@ async def test_get_current_user_without_username():
 
 
 @pytest.mark.asyncio
+async def test_get_current_user_rejects_a_password_reset_token():
+    from api.v1.forgot_password import create_reset_password_token
+
+    token = create_reset_password_token("joan@test.com")
+
+    with pytest.raises(HTTPException) as exc:
+        await auth.get_current_user(token)
+
+    assert exc.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_get_current_user_rejects_a_refresh_token():
+    token = auth.create_refresh_token({"sub": "joan"})
+
+    with pytest.raises(HTTPException) as exc:
+        await auth.get_current_user(token)
+
+    assert exc.value.status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_get_current_user_user_not_found(monkeypatch):
     service = MagicMock()
     service.get_user_by_username = AsyncMock(return_value=None)

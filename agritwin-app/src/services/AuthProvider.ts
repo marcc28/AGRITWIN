@@ -15,7 +15,9 @@ export default function AppLayout() {
       }
     }
 
-    checkAuth();
+    void checkAuth().catch(() => {
+      router.replace('/auth/login');
+    });
   }, []);
 
   return null;

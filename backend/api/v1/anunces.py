@@ -9,7 +9,8 @@ from fastapi import (
     UploadFile,
 )
 
-from db import AsyncSessionLocal
+from api.v1.auth import get_current_user
+from db import AsyncSessionLocal, User
 from models.anunce import AnunceRead
 from services.anunce_service import AnunceService
 from services.rate_limit import enforce_forum_rate_limit
@@ -84,7 +85,7 @@ async def get_anunce(
     "",
     response_model=AnunceRead,
     status_code=201,
-    dependencies=[Depends(enforce_forum_rate_limit)],
+    dependencies=[Depends(get_current_user), Depends(enforce_forum_rate_limit)],
 )
 async def create_anunce(
     title: str = Form(...),
@@ -92,6 +93,7 @@ async def create_anunce(
     agent: str | None = Form(None),
     content: str | None = Form(None),
     image: UploadFile | None = File(None),
+    _: User = Depends(get_current_user),
     service: AnunceService = Depends(get_anunce_service),
 ):
     # 1. Crear l'anunci a la base de dades
@@ -138,6 +140,7 @@ async def create_anunce(
 )
 async def delete_anunce(
     id: UUID,
+    _: User = Depends(get_current_user),
     service: AnunceService = Depends(get_anunce_service),
 ):
     await service.delete_anunce(id)

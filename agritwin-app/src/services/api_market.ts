@@ -144,6 +144,33 @@ async function readApiResponse<T>(
 
   return data as T;
 }
+async function appendImageToFormData(
+  formData: FormData,
+  fieldName: string,
+  image: ImagePickerAsset,
+): Promise<void> {
+  const imageName = image.fileName || `product-${Date.now()}.jpg`;
+
+  const imageType = image.mimeType || 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    const imageResponse = await fetch(image.uri);
+
+    if (!imageResponse.ok) {
+      throw new Error('No s’ha pogut llegir la imatge seleccionada.');
+    }
+
+    const imageBlob = await imageResponse.blob();
+
+    formData.append(fieldName, imageBlob, imageName);
+  } else {
+    formData.append(fieldName, {
+      uri: image.uri,
+      name: imageName,
+      type: imageType,
+    } as any);
+  }
+}
 
 // --------------------------------------------------
 // SEARCH NEWS
@@ -328,7 +355,6 @@ export const createMarketProduct = async (
 ): Promise<MarketProduct> => {
   const formData = new FormData();
 
-  // Camps del producte
   formData.append('product', data.product.trim());
   formData.append('price', String(data.price));
   formData.append('left_units', String(data.left_units));
@@ -350,20 +376,20 @@ export const createMarketProduct = async (
     await appendProductImage(formData, image, index);
   }
 
-  // Comprovar sessió
   const auth = await getAuth();
 
   if (!auth?.token) {
     throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
   }
 
-  // Crear producte
   const response = await authenticatedFetch(
     `${API_URL}/api/v1/conte_mercat`,
     {
       method: 'POST',
       headers: {
         Accept: 'application/json',
+        // No afegir Content-Type manualment.
+        // Fetch ha de generar el boundary del multipart.
       },
       body: formData,
     },
@@ -463,11 +489,10 @@ export type UpdateMarketProductData = {
   image_urls?: string[];
   remove_image?: boolean;
 };
-
 export async function updateMarketProduct(
   id: string | number,
   changes: UpdateMarketProductData,
-) {
+): Promise<MarketProduct> {
   const formData = new FormData();
 
   if (changes.product !== undefined) {
@@ -499,6 +524,10 @@ export async function updateMarketProduct(
     formData.append('is_hidden', String(changes.is_hidden));
   }
 
+  if (changes.remove_image) {
+    formData.append('remove_image', 'true');
+  }
+
   const images = changes.images ?? (changes.image ? [changes.image] : []);
   for (const [index, image] of images.entries()) {
     await appendProductImage(formData, image, index);
@@ -508,8 +537,9 @@ export async function updateMarketProduct(
     formData.append('keep_image_urls', JSON.stringify(changes.image_urls));
   }
 
-  if (changes.remove_image) {
-    formData.append('remove_image', 'true');
+  // Afegir totes les imatges noves
+  for (const image of changes.images ?? []) {
+    await appendImageToFormData(formData, 'images', image);
   }
 
   const updated = await managerRequest<MarketProduct>(

@@ -301,7 +301,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(screen.getByLabelText('Imatge de Tomata')).toBeTruthy();
+    expect(screen.getByLabelText('Imatge 1 de Tomata')).toBeTruthy();
   });
 
   it('does not render a technical name when it is missing', () => {

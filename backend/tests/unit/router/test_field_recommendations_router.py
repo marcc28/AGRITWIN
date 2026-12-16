@@ -135,6 +135,35 @@ def test_recommendation_endpoint_enforces_ai_rate_limit(service, monkeypatch):
     assert service.get_or_generate_recommendations.await_count == 1
 
 
+def test_get_zone_recommendations_passes_zone_and_language(client, service):
+    service.get_or_generate_recommendations.return_value = [
+        recommendation(zone_id=12)
+    ]
+
+    response = client.get(
+        "/api/v1/field/7/zona/12?radius_meters=750&language=ca-ES"
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["zone_id"] == 12
+    service.get_or_generate_recommendations.assert_awaited_once_with(
+        field_id=7,
+        zone_id=12,
+        user_id=USER_ID,
+        radius_meters=750,
+        language="ca-ES",
+    )
+
+
+def test_get_zone_recommendations_returns_404_for_missing_zone(client, service):
+    service.get_or_generate_recommendations.return_value = None
+
+    response = client.get("/api/v1/field/7/zona/99")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Field or zone not found"
+
+
 def test_get_field_recommendations_generates_for_current_user(client, service):
     service.get_or_generate_recommendations.return_value = [recommendation()]
 
@@ -191,7 +220,7 @@ def test_get_field_recommendations_rejects_invalid_radius(client, service, radiu
 def test_refresh_field_recommendations_forces_regeneration(client, service):
     service.get_or_generate_recommendations.return_value = [recommendation()]
 
-    response = client.post("/api/v1/fields/7/recommendations/refresh?radius_meters=500")
+    response = client.post("/api/v1/field/7/recomanacions/refresh?radius_meters=500")
 
     assert response.status_code == 200
     service.get_or_generate_recommendations.assert_awaited_once_with(
@@ -205,7 +234,7 @@ def test_refresh_field_recommendations_forces_regeneration(client, service):
 def test_refresh_field_recommendations_passes_requested_language(client, service):
     service.get_or_generate_recommendations.return_value = [recommendation()]
 
-    response = client.post("/api/v1/fields/7/recommendations/refresh?language=fr-CA")
+    response = client.post("/api/v1/field/7/recomanacions/refresh?language=fr-CA")
 
     assert response.status_code == 200
     service.get_or_generate_recommendations.assert_awaited_once_with(
@@ -220,10 +249,42 @@ def test_refresh_field_recommendations_passes_requested_language(client, service
 def test_refresh_field_recommendations_returns_404_for_unknown_field(client, service):
     service.get_or_generate_recommendations.return_value = None
 
-    response = client.post("/api/v1/fields/999/recommendations/refresh")
+    response = client.post("/api/v1/field/999/recomanacions/refresh")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Field not found"
+
+
+def test_refresh_zone_recommendations_forces_regeneration_for_zone(client, service):
+    service.get_or_generate_recommendations.return_value = [
+        recommendation(zone_id=12)
+    ]
+
+    response = client.post(
+        "/api/v1/field/7/zona/12/recomanacions/refresh?radius_meters=750&language=es"
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["zone_id"] == 12
+    service.get_or_generate_recommendations.assert_awaited_once_with(
+        field_id=7,
+        zone_id=12,
+        user_id=USER_ID,
+        radius_meters=750,
+        force_refresh=True,
+        language="es",
+    )
+
+
+def test_refresh_zone_recommendations_returns_404_for_unknown_zone(client, service):
+    service.get_or_generate_recommendations.return_value = None
+
+    response = client.post(
+        "/api/v1/field/7/zona/999/recomanacions/refresh"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Field or zone not found"
 
 
 def test_list_recommendations_passes_filters_and_pagination(client, service):

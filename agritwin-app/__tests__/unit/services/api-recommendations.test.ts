@@ -1,5 +1,6 @@
 import {
   getFieldRecommendations,
+  refreshFieldRecommendations,
   type Recommendation,
 } from '@/services/api_recommendations';
 
@@ -72,6 +73,73 @@ describe('field recommendations api', () => {
     await expect(getFieldRecommendations(7, 'token')).resolves.toEqual([
       { ...item(7), field_id: '7' },
     ]);
+  });
+
+  it('requests and filters recommendations for one zone', async () => {
+    const zoneRecommendation = { ...item(7), zone_id: 3 };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [zoneRecommendation, { ...item(7), zone_id: 4 }],
+    }) as jest.Mock;
+
+    await expect(getFieldRecommendations(7, 'token', 'ca', 3)).resolves.toEqual(
+      [zoneRecommendation],
+    );
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/field/7/zona/3?language=ca',
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
+
+  it('refreshes recommendations for the requested zone and language', async () => {
+    const zoneRecommendation = { ...item(7), zone_id: 3 };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [zoneRecommendation, { ...item(8), zone_id: 3 }],
+    }) as jest.Mock;
+
+    await expect(
+      refreshFieldRecommendations('7/field', 'token', 'ca', '3/zone'),
+    ).resolves.toEqual([]);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/field/7%2Ffield/zona/3%2Fzone/recomanacions/refresh?language=ca',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('refreshes recommendations for the whole field at the Catalan route', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [item(7)],
+    }) as jest.Mock;
+
+    await expect(
+      refreshFieldRecommendations(7, 'token', 'ca'),
+    ).resolves.toEqual([item(7)]);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1/field/7/recomanacions/refresh?language=ca',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('validates unsuccessful and malformed refresh responses', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ detail: [{ msg: 'bad request' }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ recommendations: [] }),
+      }) as jest.Mock;
+
+    await expect(refreshFieldRecommendations(7, 'token')).rejects.toThrow(
+      'No s’han pogut actualitzar les recomanacions',
+    );
+    await expect(refreshFieldRecommendations(7, 'token')).rejects.toThrow(
+      'La resposta de les recomanacions no és vàlida',
+    );
   });
 
   it('throws the API detail for an unsuccessful response', async () => {

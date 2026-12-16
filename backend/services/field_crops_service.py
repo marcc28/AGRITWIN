@@ -1,14 +1,26 @@
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from db.schema import Crop, Field, FieldCrop, Zone
+from db.schema import Crop, Field, FieldCrop, FieldRecommendation, Zone
 
 
 class FieldCropService:
     def __init__(self, session: AsyncSession):
         self._db = session
+
+    async def _invalidate_recommendations(self, field_id: int, zone_id: int) -> None:
+        """Drop recommendations whose context includes this zone's crop."""
+        await self._db.execute(
+            delete(FieldRecommendation).where(
+                FieldRecommendation.field_id == field_id,
+                or_(
+                    FieldRecommendation.zone_id.is_(None),
+                    FieldRecommendation.zone_id == zone_id,
+                ),
+            )
+        )
 
     async def field_belongs_to_user(
         self,
@@ -31,8 +43,8 @@ class FieldCropService:
         field_id: int | None = None,
         crop_id: int | None = None,
         status: str | None = None,
+        name: str | None = None,
     ) -> list[FieldCrop]:
-
         query = (
             select(FieldCrop)
             .options(
@@ -41,21 +53,19 @@ class FieldCropService:
                 selectinload(FieldCrop.zone),
             )
             .join(Field, FieldCrop.field_id == Field.id)
+            .join(Crop, FieldCrop.crop_id == Crop.id)
             .where(Field.user_id == user_id)
             .where(FieldCrop.crop_id.is_not(None))
         )
-
         if field_id is not None:
             query = query.where(FieldCrop.field_id == field_id)
-
         if crop_id is not None:
             query = query.where(FieldCrop.crop_id == crop_id)
-
         if status is not None:
             query = query.where(FieldCrop.status == status)
-
+        if name is not None:
+            query = query.where(Crop.name.ilike(f"%{name.strip()}%"))
         query = query.order_by(FieldCrop.created_at.desc()).offset(offset).limit(limit)
-
         result = await self._db.execute(query)
         return list(result.scalars().all())
 
@@ -125,6 +135,16 @@ class FieldCropService:
             select(Zone).where(Zone.field_id == field_id).order_by(Zone.id)
         )
         zones = list(zones_result.scalars().all())
+        if not zones and zone_id is None:
+            zone = Zone(
+                field_id=field_id,
+                name="Whole field",
+                points=field.boundary or [],
+                is_virtual=True,
+            )
+            self._db.add(zone)
+            await self._db.flush()
+            zones = [zone]
         zone = next((item for item in zones if item.id == zone_id), None) if zone_id else None
         if zone is None and zone_id is None and len(zones) == 1:
             zone = zones[0]
@@ -161,6 +181,7 @@ class FieldCropService:
         self._db.add(field_crop)
 
         try:
+            await self._invalidate_recommendations(field_id, zone.id)
             await self._db.commit()
             result = await self._db.execute(
                 select(FieldCrop)
@@ -191,9 +212,10 @@ class FieldCropService:
         if field_crop is None:
             return None
 
-        if "field_id" in data:
-            if data["field_id"] != field_crop.field_id:
-                raise ValueError("Moving a crop to another field is not supported")
+        previous_crop_id = field_crop.crop_id
+
+        if "field_id" in data and data["field_id"] != field_crop.field_id:
+            raise ValueError("Moving a crop to another field is not supported")
 
         if "zone_id" in data and data["zone_id"] != field_crop.zone_id:
             raise ValueError("Moving a crop to another zone is not supported")
@@ -209,6 +231,11 @@ class FieldCropService:
             setattr(field_crop, key, value)
 
         try:
+            if "crop_id" in data and data["crop_id"] != previous_crop_id:
+                await self._invalidate_recommendations(
+                    field_crop.field_id,
+                    field_crop.zone_id,
+                )
             await self._db.commit()
             await self._db.refresh(field_crop)
         except IntegrityError:
@@ -237,6 +264,10 @@ class FieldCropService:
             await self._db.delete(field_crop)
 
         try:
+            await self._invalidate_recommendations(
+                field_crop.field_id,
+                field_crop.zone_id,
+            )
             await self._db.commit()
         except IntegrityError as err:
             await self._db.rollback()

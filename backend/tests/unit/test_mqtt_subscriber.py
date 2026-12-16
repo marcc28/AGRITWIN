@@ -22,6 +22,33 @@ import mqtt_sensor_simulator  # type: ignore # noqa: E402
 # 1. UNIT TESTS FOR SAVE_TELEMETRY (backend/db/database.py)
 
 
+def test_get_device_field_id_found(monkeypatch):
+    """A registered board returns the garden it belongs to."""
+    mock_sb = MagicMock()
+    mock_sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = [
+        {"field_id": 57}
+    ]
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+
+    assert db_module.get_device_field_id("esp32_ECC9FFFE9680") == 57
+
+
+def test_get_device_field_id_missing(monkeypatch):
+    """An unknown board is not registered to a garden."""
+    mock_sb = MagicMock()
+    mock_sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
+    monkeypatch.setattr(db_module, "supabase", mock_sb)
+
+    assert db_module.get_device_field_id("esp32_unknown") is None
+
+
+def test_get_device_field_id_without_supabase(monkeypatch):
+    """Without Supabase the board is treated as not registered."""
+    monkeypatch.setattr(db_module, "supabase", None)
+
+    assert db_module.get_device_field_id("esp32_sim_01") is None
+
+
 def test_save_telemetry_without_supabase(monkeypatch):
     """Ensure save_telemetry exits safely when the Supabase client is not configured."""
     monkeypatch.setattr(db_module, "supabase", None)
@@ -87,10 +114,16 @@ def test_subscriber_on_connect():
     mock_client.subscribe.assert_not_called()
 
 
+def _registered_on_field_1(monkeypatch):
+    """Treat every device id as registered on field 1."""
+    monkeypatch.setattr(mqtt_subscriber, "get_device_field_id", lambda _device_id: 1)
+
+
 def test_subscriber_on_message(monkeypatch):
     """Verify MQTT subscriber on_message callback with valid and invalid JSON payloads."""
     mock_save = MagicMock()
     monkeypatch.setattr(mqtt_subscriber, "save_telemetry", mock_save)
+    _registered_on_field_1(monkeypatch)
 
     # 1. Valid JSON message
     valid_msg = MagicMock()
@@ -117,6 +150,7 @@ def test_subscriber_on_message(monkeypatch):
 def test_subscriber_on_message_registers_device(monkeypatch):
     """Verify on_message tells the device status monitor which board sent data."""
     monkeypatch.setattr(mqtt_subscriber, "save_telemetry", MagicMock())
+    _registered_on_field_1(monkeypatch)
     mock_monitor = MagicMock()
 
     msg = MagicMock()
@@ -181,11 +215,44 @@ def test_subscriber_on_disconnect():
     mqtt_subscriber.on_disconnect(MagicMock(), None, 7)
 
 
+def test_subscriber_ignores_unregistered_device(monkeypatch):
+    """A device that is not in a garden is not saved and not marked online."""
+    mock_save = MagicMock()
+    monkeypatch.setattr(mqtt_subscriber, "save_telemetry", mock_save)
+    monkeypatch.setattr(mqtt_subscriber, "get_device_field_id", lambda _device_id: None)
+    mock_monitor = MagicMock()
+
+    msg = MagicMock()
+    msg.topic = "agritwin/sensors/field_1"
+    msg.payload = json.dumps({"device_id": "esp32_unknown", "sensors": {}}).encode("utf-8")
+
+    mqtt_subscriber.on_message(None, mock_monitor, msg)
+
+    mock_save.assert_not_called()
+    mock_monitor.register_message.assert_not_called()
+
+
+def test_subscriber_ignores_wrong_topic(monkeypatch):
+    """A registered board can only publish on its own garden topic."""
+    mock_save = MagicMock()
+    monkeypatch.setattr(mqtt_subscriber, "save_telemetry", mock_save)
+    _registered_on_field_1(monkeypatch)
+
+    msg = MagicMock()
+    msg.topic = "agritwin/sensors/field_2"
+    msg.payload = json.dumps({"device_id": "esp32_sim_01", "sensors": {}}).encode("utf-8")
+
+    mqtt_subscriber.on_message(None, MagicMock(), msg)
+
+    mock_save.assert_not_called()
+
+
 def test_subscriber_on_message_survives_database_error(monkeypatch):
     """An error while saving must not escape the callback and kill the MQTT thread."""
     monkeypatch.setattr(
         mqtt_subscriber, "save_telemetry", MagicMock(side_effect=RuntimeError("db down"))
     )
+    _registered_on_field_1(monkeypatch)
     msg = MagicMock()
     msg.topic = "agritwin/sensors/field_1"
     msg.payload = json.dumps({"device_id": "esp32_sim_01", "sensors": {}}).encode("utf-8")

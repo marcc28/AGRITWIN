@@ -108,6 +108,7 @@ def test_list_field_crops_passes_filters_and_pagination(client, service):
         field_id=7,
         crop_id=3,
         status="planted",
+        name=None,
     )
 
 
@@ -148,6 +149,7 @@ def test_get_field_crop_by_id(client, service):
         "zone_name": "North",
         "field_name": "Camp de prova",
         "crop_id": 3,
+        "crop_fao_id": None,
         "crop_name": "Tomàquet",
         "planted_at": "2026-04-01",
         "expected_harvest_at": "2026-08-01",

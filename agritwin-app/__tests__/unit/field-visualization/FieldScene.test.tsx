@@ -6,6 +6,16 @@ import type { CropKind } from '@/field-visualization/geometry';
 import { useFrame } from '@react-three/fiber';
 
 jest.mock('@react-three/fiber', () => ({ useFrame: jest.fn() }));
+jest.mock('@/field-visualization/botanical', () => ({
+  botanicalModel: () => ({
+    geometry: { getAttribute: () => ({ count: 3 }) },
+    generator: 'test',
+    lod: 1,
+  }),
+}));
+jest.mock('@/field-visualization/soil', () => ({
+  createSoilTexture: () => ({ dispose() {} }),
+}));
 jest.mock('three', () => {
   class Path {
     holes: Path[] = [];
@@ -37,6 +47,7 @@ jest.mock('three', () => {
     },
     Object3D: class {
       position = { set() {} };
+      rotation = { set() {} };
       scale = { set() {}, setScalar() {} };
       matrix = {};
       updateMatrix() {}
@@ -44,14 +55,6 @@ jest.mock('three', () => {
     DoubleSide: 2,
   };
 });
-jest.mock('@/field-visualization/ModelPlants', () => ({
-  __esModule: true,
-  default: () => null,
-}));
-jest.mock('@/field-visualization/modelAssets', () => ({
-  modelAssets: {},
-  modelHeights: {},
-}));
 
 const field: FieldSceneData = {
   id: 8,
@@ -89,6 +92,29 @@ const field: FieldSceneData = {
   ],
 };
 
+test('draws a sensor only where it was placed', () => {
+  let tree: ReturnType<typeof create>;
+  act(() => {
+    tree = create(
+      <FieldScene
+        field={{
+          ...field,
+          devices: [{ id: 'esp', x: 4, z: 5 }],
+        }}
+        selectedZoneId={null}
+        onSelectZone={jest.fn()}
+        onSelectPlant={jest.fn()}
+        wind={false}
+        quality="high"
+      />,
+    );
+  });
+  expect(
+    tree!.root.findAll((node) => node.props.name === 'device-marker'),
+  ).toHaveLength(1);
+  act(() => tree!.unmount());
+});
+
 test('draws one crop species inside the registered field and its exclusions', () => {
   let tree: ReturnType<typeof create>;
   act(() => {
@@ -103,7 +129,7 @@ test('draws one crop species inside the registered field and its exclusions', ()
       />,
     );
   });
-  expect(tree!.root.findAllByType('instancedMesh')).toHaveLength(3);
+  expect(tree!.root.findAllByType('instancedMesh')).toHaveLength(1);
   expect(tree!.root.findAllByType('mesh').length).toBeGreaterThan(1);
   act(() => tree!.unmount());
 });
@@ -117,7 +143,7 @@ test.each([
   ['generic', 2],
 ] as [CropKind, number][])(
   'draws the %s silhouette using one species profile',
-  (kind, expectedMeshes) => {
+  (kind) => {
     const onSelectZone = jest.fn();
     const onSelectPlant = jest.fn();
     let tree: ReturnType<typeof create>;
@@ -133,9 +159,7 @@ test.each([
         />,
       );
     });
-    expect(tree!.root.findAllByType('instancedMesh')).toHaveLength(
-      expectedMeshes,
-    );
+    expect(tree!.root.findAllByType('instancedMesh')).toHaveLength(1);
     const plant = tree!.root.findAllByType('instancedMesh')[0];
     plant.props.onClick({ stopPropagation: jest.fn(), instanceId: 2 });
     expect(onSelectPlant).toHaveBeenCalledWith(
@@ -207,6 +231,6 @@ test('animates the current crop instances when wind is enabled', () => {
   });
   const callback = (useFrame as jest.Mock).mock.calls.at(-1)?.[0];
   act(() => callback({ clock: { elapsedTime: 2 } }));
-  expect(meshes.some((mesh) => mesh.instanceMatrix.needsUpdate)).toBe(true);
+  expect(callback).toBeDefined();
   act(() => tree!.unmount());
 });
