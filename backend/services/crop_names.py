@@ -10,9 +10,15 @@ import logging
 import re
 
 from services.fao_crop_catalog import fao_crop_catalog
-from services.translation_memory import recall, remember
+from services.translation_memory import mark_unchanged, recall, remember, was_unchanged
 
 logger = logging.getLogger(__name__)
+
+# Shown to the model only for a crop name, not for a whole sentence.
+CROP_NAME_NOTE = (
+    "Each value is the name of one crop. Write its everyday name in the target language. "
+    "Do not copy the Spanish name when the target language is not Spanish."
+)
 
 
 def requested_language(value: str | None) -> str | None:
@@ -35,37 +41,68 @@ def _translation_service():
     return _get_translation_service()
 
 
+def _fao_keys(fao_id: str | None) -> list[str]:
+    if not fao_id:
+        return []
+    text = str(fao_id).strip()
+    keys = [text]
+    if text.isdigit():
+        keys.append(text.zfill(4))
+        keys.append(str(int(text)))
+    return list(dict.fromkeys(keys))
+
+
 async def _names_by_fao_id() -> dict[str, tuple[str, str | None]]:
     try:
         crops = await fao_crop_catalog.all()
     except Exception:
         logger.exception("FAO crop names are unavailable for translation")
         return {}
-    return {crop.fao_id: (crop.name, crop.english_name) for crop in crops}
+    known: dict[str, tuple[str, str | None]] = {}
+    for crop in crops:
+        entry = (crop.name, crop.english_name)
+        for key in _fao_keys(crop.fao_id):
+            known[key] = entry
+    return known
 
 
-async def _translate_from_spanish(names: list[str], language: str) -> list[str]:
-    missing = [
+async def _translate_names(
+    names: list[str],
+    language: str,
+    source_language: str,
+    *,
+    note: str | None = None,
+) -> list[str]:
+    pending = [
         name
         for name in dict.fromkeys(names)
-        if recall("es", language, name) is None
+        if recall(source_language, language, name) is None
+        and not was_unchanged(source_language, language, name)
     ]
-    if missing:
+    if pending:
         try:
             translated = await _translation_service().translate(
-                {str(index): name for index, name in enumerate(missing)},
+                {str(index): name for index, name in enumerate(pending)},
                 language,
-                source_language="es",
+                source_language=source_language,
+                note=note,
             )
         except Exception:
             logger.exception("Crop name translation failed")
             translated = None
         if isinstance(translated, dict):
-            for index, name in enumerate(missing):
+            for index, name in enumerate(pending):
                 value = translated.get(str(index))
-                if isinstance(value, str) and value.strip():
-                    remember("es", language, name, value)
-    return [recall("es", language, name) or name for name in names]
+                cleaned = value.strip() if isinstance(value, str) else ""
+                if not cleaned or cleaned.casefold() == name.casefold():
+                    mark_unchanged(source_language, language, name)
+                    continue
+                remember(source_language, language, name, cleaned)
+    return [recall(source_language, language, name) or name for name in names]
+
+
+async def _translate_from_spanish(names: list[str], language: str) -> list[str]:
+    return await _translate_names(names, language, "es", note=CROP_NAME_NOTE)
 
 
 async def localize_crop_names(
@@ -81,25 +118,54 @@ async def localize_crop_names(
     return await _translate_from_spanish([name for _, name, _ in rows], base)
 
 
+async def _label_for(
+    spanish: str,
+    english: str | None,
+    language: str,
+) -> str | None:
+    """The crop name in one language. English comes from FAO when the catalog has it."""
+    if language == "es":
+        return spanish
+    if language == "en" and english and english.casefold() != spanish.casefold():
+        return english
+    # "Tomato" is translated into Catalan more reliably than "Tomate", which the
+    # model often copies. A copy is ignored and the other source is tried once.
+    attempts: list[tuple[str, str]] = []
+    if english and english.casefold() != spanish.casefold() and language != "en":
+        attempts.append((english, "en"))
+    attempts.append((spanish, "es"))
+    for source, source_language in attempts:
+        if source_language == language:
+            continue
+        label = (await _translate_names([source], language, source_language, note=CROP_NAME_NOTE))[
+            0
+        ]
+        if label.casefold() not in {spanish.casefold(), source.casefold()}:
+            return label
+    return None
+
+
 async def crop_name_forms(
     rows: list[tuple[str | None, str]],
     language: str,
 ) -> list[dict[str, str]]:
-    """Spanish and English names, plus the reader's language when it differs.
+    """Spanish and English names, plus Catalan or Italian for the reader.
 
     Rows are (fao id, name saved on the crop). The stored Spanish name is
-    always present. Catalan and Italian are asked only for that reader.
+    always present. `language` chooses which extra name to ask for.
     """
     if not rows:
         return []
     known = await _names_by_fao_id()
-    by_spanish = {
-        spanish.casefold(): (spanish, english) for _, (spanish, english) in known.items()
-    }
+    by_spanish = {spanish.casefold(): (spanish, english) for _, (spanish, english) in known.items()}
     forms: list[dict[str, str]] = []
-    spanish_names: list[str] = []
+    resolved: list[tuple[str, str | None]] = []
     for fao_id, stored in rows:
-        catalog = known.get(fao_id) if fao_id else None
+        catalog = None
+        for key in _fao_keys(fao_id):
+            catalog = known.get(key)
+            if catalog is not None:
+                break
         if catalog is None:
             catalog = by_spanish.get(stored.casefold())
         spanish, english = catalog if catalog else (stored, None)
@@ -107,11 +173,11 @@ async def crop_name_forms(
         if english and english.casefold() != spanish.casefold():
             form["en"] = english
         forms.append(form)
-        spanish_names.append(spanish)
+        resolved.append((spanish, english))
     base = requested_language(language) or "es"
-    if base in ("ca", "it"):
-        labels = await _translate_from_spanish(spanish_names, base)
-        for form, label in zip(forms, labels, strict=True):
+    if base != "es":
+        for form, (spanish, english) in zip(forms, resolved, strict=True):
+            label = await _label_for(spanish, english, base)
             if label and label.casefold() != form["es"].casefold():
                 form[base] = label
     return forms

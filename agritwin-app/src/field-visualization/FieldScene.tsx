@@ -15,7 +15,7 @@ import { plantBudget } from './sceneLimits';
 import { makeShape } from './shape';
 import { botanicalModel } from './botanical';
 import { createSoilTexture } from './soil';
-import { ignoreRaycast } from '@/utils/ignoreRaycast';
+import { unpicked } from '@/utils/ignoreRaycast';
 
 function ringLine(points: LocalPoint[], y: number) {
   return [...points, points[0]].map((p) => new THREE.Vector3(p.x, y, p.z));
@@ -124,7 +124,7 @@ function Plants({
     <instancedMesh
       ref={ref}
       args={[model.geometry, undefined, positions.length]}
-      raycast={ignoreRaycast}
+      {...unpicked}
     >
       <meshStandardMaterial
         vertexColors

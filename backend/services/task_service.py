@@ -183,8 +183,7 @@ class TaskService:
             "has_sensors": has_sensors,
             "refresh": refresh,
             "tasks": [
-                _with_crop_names(_task_row(task, language), forms, language)
-                for task in tasks.all()
+                _with_crop_names(_task_row(task, language), forms, language) for task in tasks.all()
             ],
             "recommendations": [
                 _with_crop_names(_recommendation_row(item, language), forms, language)
@@ -257,7 +256,10 @@ class TaskService:
             task.completed_at = _now() if changes["completed"] else None
             task.completion_reason = None
         await self._db.commit()
-        return _task_row(task, normalize_language(language))
+        await self._db.refresh(task)
+        language = normalize_language(language)
+        forms = await crop_name_forms(await self._crop_names(field_id), language)
+        return _with_crop_names(_task_row(task, language), forms, language)
 
     async def delete_task(self, user_id: UUID, field_id: int, task_id: int) -> bool | None:
         """True when deleted, False when the task cannot be deleted, None if not found."""
@@ -420,7 +422,7 @@ class TaskService:
             return False
 
         try:
-            plan = await translate_plan(plan)
+            plan = await translate_plan(plan, forms)
         except Exception:
             # The English tasks are still stored. A missing translation is shown in English.
             logger.warning("Could not translate the tasks of field %s", field_id, exc_info=True)

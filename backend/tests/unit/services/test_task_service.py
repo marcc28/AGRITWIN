@@ -342,6 +342,28 @@ async def test_create_task_keeps_the_details(sessions):
     assert created["can_delete"] is True
 
 
+async def test_update_task_returns_the_crop_in_the_reader_language(sessions, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Tomate", "en": "Tomato", "ca": "Tomàquet", "it": "Pomodoro"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    await add_rows(
+        sessions,
+        GardenTask(
+            field_id=1,
+            title="Water the Tomato",
+            translations={"ca": {"title": "Regar el Tomate", "details": "El Tomate está seco"}},
+            due_on=TODAY,
+            source="ai",
+            signature="water_tomato",
+        ),
+    )
+    async with sessions() as session:
+        shown = await TaskService(session).update_task(OWNER, 1, 1, {"completed": True}, "ca")
+    assert shown["title"] == "Regar el Tomàquet"
+    assert shown["details"] == "El Tomàquet está seco"
+
+
 async def test_update_task_marks_and_reopens_a_task(sessions):
     await add_rows(
         sessions,
@@ -1055,7 +1077,7 @@ async def test_simulated_readings_mark_the_tasks_and_the_notices(sessions, gemin
         session_service = TaskService(session)
         original = task_service.translate_plan
 
-        async def wrapped(plan):
+        async def wrapped(plan, forms=None):
             return await gemini_translate(plan)
 
         task_service.translate_plan = wrapped
@@ -1093,7 +1115,7 @@ async def test_a_failed_translation_still_stores_the_english_task(sessions, gemi
         }
     )
 
-    async def explode(_plan):
+    async def explode(_plan, forms=None):
         raise RuntimeError("translator down")
 
     async with sessions() as session:
@@ -1143,6 +1165,27 @@ async def test_the_plan_is_asked_with_the_crop_in_english(sessions, gemini, weat
     async with sessions() as session:
         assert await TaskService(session).refresh_field(1, "en") is True
     assert gemini.calls[0][0]["crops"][0]["name"] == "Tomato"
+
+
+async def test_a_listed_task_replaces_the_spanish_crop_name(sessions, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Girasol", "en": "Sunflower", "ca": "Gira-sol"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    await add_rows(
+        sessions,
+        GardenTask(
+            field_id=1,
+            title="Harvest Sunflower",
+            translations={"ca": {"title": "Collir el Girasol"}},
+            due_on=TODAY,
+            source="ai",
+            signature="harvest_sunflower",
+        ),
+    )
+    async with sessions() as session:
+        listed = await TaskService(session).list_tasks(OWNER, 1, "ca")
+    assert listed["tasks"][0]["title"] == "Collir el Gira-sol"
 
 
 def test_a_crop_name_changes_with_the_language_and_keeps_the_rest():

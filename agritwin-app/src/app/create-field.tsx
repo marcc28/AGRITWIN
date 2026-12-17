@@ -49,9 +49,10 @@ import { Colors } from '../constants/theme';
 import {
   plantingHistoryFromDrafts,
   type PlantingDraft,
+  type PlantingRecord,
 } from '../utils/plantingHistory';
 
-const REQUIRES_BOUNDARY = ['open_field', 'greenhouse', 'orchard'];
+const REQUIRES_BOUNDARY = new Set(['open_field', 'greenhouse', 'orchard']);
 
 function createSubmitLabel(
   saving: boolean,
@@ -74,6 +75,52 @@ function goToSettings() {
 async function logoutToLogin() {
   await clearAuth();
   router.replace('/auth/login');
+}
+
+function hasDuplicateCurrentCrop(records: PlantingRecord[]) {
+  const currentZones = records
+    .filter((record) => record.period === 'current')
+    .map((record) => record.section ?? '__whole_field__');
+  return new Set(currentZones).size !== currentZones.length;
+}
+
+function openCreatedField(
+  created: Field,
+  addDevices: boolean,
+  firstGarden: boolean,
+) {
+  if (addDevices) {
+    router.replace({
+      pathname: '/connect-device',
+      params: {
+        id: String(created.id),
+        from: firstGarden ? 'home' : 'field-detail',
+      },
+    } as unknown as Href);
+    return;
+  }
+  if (firstGarden) {
+    router.replace('/app/home');
+    return;
+  }
+  router.replace({
+    pathname: '/field-detail',
+    params: { id: String(created.id) },
+  });
+}
+
+async function refreshGardenList() {
+  try {
+    await loadGardenPickerFields(true);
+  } catch (error) {
+    if (isAuthError(error)) throw error;
+  }
+}
+
+function creationError(error: unknown, t: (key: string) => string) {
+  return error instanceof Error
+    ? t(error.message)
+    : t('settings.createField.errors.createFailed');
 }
 
 export default function CreateFieldScreen() {
@@ -148,7 +195,7 @@ export default function CreateFieldScreen() {
     return true;
   }
   function boundaryMissing() {
-    return REQUIRES_BOUNDARY.includes(fieldType) && !boundary;
+    return REQUIRES_BOUNDARY.has(fieldType) && !boundary;
   }
   function navigateStep(target: number) {
     if (target > step) {
@@ -244,10 +291,7 @@ export default function CreateFieldScreen() {
       plantingDrafts.filter((draft) => !draft.crop.trim() || draft.fao_id),
       sections.map((section) => section.name),
     );
-    const currentZones = records
-      .filter((record) => record.period === 'current')
-      .map((record) => record.section ?? '__whole_field__');
-    if (new Set(currentZones).size !== currentZones.length) {
+    if (hasDuplicateCurrentCrop(records)) {
       setStep(4);
       setErrorMessage(t('settings.fieldPlanting.zoneAlreadyHasCrop'));
       return;
@@ -279,42 +323,15 @@ export default function CreateFieldScreen() {
       // The first garden is created while the saved list is still empty.
       // Remember it before any refresh, or the app opens this form again.
       rememberGardenField(savedField);
-      try {
-        await loadGardenPickerFields(true);
-      } catch (error) {
-        if (isAuthError(error)) throw error;
-      }
+      await refreshGardenList();
       rememberGardenField(savedField);
-      const firstGarden = !fromProfile;
-      if (addDevices) {
-        router.replace({
-          pathname: '/connect-device',
-          params: {
-            id: String(created.id),
-            from: firstGarden ? 'home' : 'field-detail',
-          },
-        } as unknown as Href);
-        return;
-      }
-      if (firstGarden) {
-        router.replace('/app/home');
-        return;
-      }
-      router.replace({
-        pathname: '/field-detail',
-        params: { id: String(created.id) },
-      });
+      openCreatedField(created, addDevices, !fromProfile);
     } catch (error) {
       if (isAuthError(error)) {
-        await clearAuth();
-        router.replace('/auth/login');
+        await logoutToLogin();
         return;
       }
-      setErrorMessage(
-        error instanceof Error
-          ? t(error.message)
-          : t('settings.createField.errors.createFailed'),
-      );
+      setErrorMessage(creationError(error, t));
     } finally {
       setSaving(false);
     }
@@ -501,9 +518,9 @@ export default function CreateFieldScreen() {
                   setSections([]);
                   return;
                 }
-                if (REQUIRES_BOUNDARY.includes(value) && !boundary) {
+                if (REQUIRES_BOUNDARY.has(value) && !boundary) {
                   setBoundaryOpen(true);
-                } else if (!REQUIRES_BOUNDARY.includes(value)) {
+                } else if (!REQUIRES_BOUNDARY.has(value)) {
                   setBoundaryOpen(false);
                 }
               }}
@@ -518,7 +535,7 @@ export default function CreateFieldScreen() {
                   <Text style={styles.coordsHint}>
                     {t(
                       `settings.createField.boundary.${
-                        REQUIRES_BOUNDARY.includes(fieldType)
+                        REQUIRES_BOUNDARY.has(fieldType)
                           ? 'required'
                           : 'optional'
                       }`,
@@ -565,7 +582,7 @@ export default function CreateFieldScreen() {
                 `settings.createField.${excludedZones.length ? 'netAreaLabel' : 'areaLabel'}`,
               )}
               editable={
-                !saving && !boundary && !REQUIRES_BOUNDARY.includes(fieldType)
+                !saving && !boundary && !REQUIRES_BOUNDARY.has(fieldType)
               }
               placeholder={t('settings.createField.sizePlaceholder')}
               placeholderTextColor={Colors.light.textMuted}

@@ -420,10 +420,29 @@ def apply_translations(plan: AiPlan, by_language: dict[str, dict]) -> AiPlan:
     return AiPlan(tasks, closes, recommendations)
 
 
-async def translate_plan(plan: AiPlan) -> AiPlan:
+def _with_reader_crop_names(
+    payload: list[dict], forms: list[dict[str, str]], language: str
+) -> list[dict]:
+    """Put the crop name in the target language before the sentence is translated."""
+    from services.crop_names import rename_crops
+
+    pinned = []
+    for row in payload:
+        copy = dict(row)
+        for key in ("title", "details", "reason"):
+            text = copy.get(key)
+            if isinstance(text, str) and text:
+                copy[key] = rename_crops(text, forms, language) or text
+        pinned.append(copy)
+    return pinned
+
+
+async def translate_plan(plan: AiPlan, forms: list[dict[str, str]] | None = None) -> AiPlan:
     """Translate the English plan into Catalan, Spanish and Italian.
 
     A language that fails is skipped. The tasks are kept in English.
+    Crop names are already in the target language, so the sentence translator
+    is told to copy them instead of turning them back into Spanish.
     """
     payload = _translation_payload(plan)
     if not payload:
@@ -438,8 +457,19 @@ async def translate_plan(plan: AiPlan) -> AiPlan:
     service = TranslationService(genai.Client(api_key=api_key), model)
     by_language: dict[str, dict] = {}
     for language in TRANSLATION_LANGUAGES:
+        language_payload = _with_reader_crop_names(payload, forms, language) if forms else payload
         try:
-            translated = await service.translate(payload, language, source_language="en")
+            translated = await service.translate(
+                language_payload,
+                language,
+                source_language="en",
+                note=(
+                    "Crop names are already in the target language. "
+                    "Copy each crop name exactly and do not translate it."
+                    if forms
+                    else None
+                ),
+            )
         except Exception:
             logger.warning("Could not translate the tasks into %s", language, exc_info=True)
             continue

@@ -24,9 +24,9 @@ type Palette = {
   border: string;
 };
 
-type Props = {
+type Props = Readonly<{
   palette: Palette;
-};
+}>;
 
 /** The privacy notice and the security policy, already stored by the app. */
 export default function MarketLegalDocuments({ palette }: Props) {

@@ -9,7 +9,7 @@ import {
   type CropKind as BotanicalKind,
 } from '@/field-visualization/geometry';
 import { plantBudget } from '@/field-visualization/sceneLimits';
-import { ignoreRaycast } from '@/utils/ignoreRaycast';
+import { unpicked } from '@/utils/ignoreRaycast';
 
 import { growthVisual, type GrowthVisual, type ZoneGrowth } from './growth';
 import type { SceneWeather, TwinDayView } from './twinForecast';
@@ -348,7 +348,7 @@ function Plants({
       name="plant-botanical"
       args={[model.geometry, undefined, positions.length]}
       castShadow={quality === 'high'}
-      raycast={ignoreRaycast}
+      {...unpicked}
     >
       <meshStandardMaterial
         vertexColors
@@ -397,7 +397,7 @@ function Puddles({
       ref={mesh}
       name="puddles"
       args={[undefined, undefined, spots.length]}
-      raycast={ignoreRaycast}
+      {...unpicked}
     >
       <circleGeometry args={[1, 20]} />
       <meshStandardMaterial
@@ -490,7 +490,7 @@ function Surroundings({
           name="fence-posts"
           args={[undefined, undefined, posts.length]}
           castShadow={quality === 'high'}
-          raycast={ignoreRaycast}
+          {...unpicked}
         >
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color={wood} roughness={0.9} />
