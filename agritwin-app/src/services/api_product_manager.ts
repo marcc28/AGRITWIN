@@ -35,9 +35,7 @@ export async function refreshProductManager(): Promise<{
   );
 
   if (!response.ok) {
-    throw new Error(
-      `errors.api.managerAccess`,
-    );
+    throw new Error(`errors.api.managerAccess`);
   }
 
   const data = (await response.json()) as ProductManagerResponse;

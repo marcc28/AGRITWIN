@@ -371,9 +371,7 @@ describe('editar crops screen', () => {
   it('shows an authentication error when no access token is stored', async () => {
     (getAuth as jest.Mock).mockResolvedValue(null);
     render(<ManageFieldCropsScreen />);
-    expect(
-      await screen.findByText('errors.noSession'),
-    ).toBeTruthy();
+    expect(await screen.findByText('errors.noSession')).toBeTruthy();
     expect(getCrops).not.toHaveBeenCalled();
   });
 

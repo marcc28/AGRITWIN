@@ -207,23 +207,37 @@ test('lights the zone chosen from the crops list', async () => {
 test('keeps the 3D view unmounted while its screen is in the background', async () => {
   mockSceneActive = false;
   render(<FieldVisualization fieldId={8} />);
-  await waitFor(() => expect(screen.getByText('field3d.title · Hort')).toBeTruthy());
+  await waitFor(() =>
+    expect(screen.getByText('field3d.title · Hort')).toBeTruthy(),
+  );
   expect(screen.queryByTestId('scene')).toBeNull();
   expect(screen.getByTestId('field3d-paused')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'field3d.rotateLeft' })).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'field3d.rotateLeft' }),
+  ).toBeTruthy();
 });
 
 test('starts Android in low quality and still lets the user raise it', async () => {
   const previous = Platform.OS;
-  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+  Object.defineProperty(Platform, 'OS', {
+    configurable: true,
+    value: 'android',
+  });
   try {
     render(<FieldVisualization fieldId={8} />);
-    await waitFor(() => expect(screen.getByText('Hort:low:false:')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('Hort:low:false:')).toBeTruthy(),
+    );
     fireEvent.press(
-      screen.getByRole('button', { name: 'field3d.quality: field3d.qualityLow' }),
+      screen.getByRole('button', {
+        name: 'field3d.quality: field3d.qualityLow',
+      }),
     );
     expect(screen.getByText('Hort:high:false:')).toBeTruthy();
   } finally {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: previous });
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: previous,
+    });
   }
 });

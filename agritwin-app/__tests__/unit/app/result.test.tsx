@@ -21,9 +21,7 @@ describe('PaymentResultScreen', () => {
     const screen = render(<PaymentResultScreen />);
 
     await waitFor(() => {
-      expect(
-        screen.getByText('market.result.sessionOk'),
-      ).toBeTruthy();
+      expect(screen.getByText('market.result.sessionOk')).toBeTruthy();
     });
     expect(screen.queryByText('market.result.checking')).toBeNull();
   });
@@ -33,11 +31,7 @@ describe('PaymentResultScreen', () => {
     const screen = render(<PaymentResultScreen />);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(
-          'market.result.sessionMissing',
-        ),
-      ).toBeTruthy();
+      expect(screen.getByText('market.result.sessionMissing')).toBeTruthy();
     });
   });
 

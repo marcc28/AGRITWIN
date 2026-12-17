@@ -53,7 +53,9 @@ export default function MarketLegalDocuments({ palette }: Props) {
 
   return (
     <View>
-      <Text style={{ color: palette.textSecondary, fontSize: 14, lineHeight: 20 }}>
+      <Text
+        style={{ color: palette.textSecondary, fontSize: 14, lineHeight: 20 }}
+      >
         {t('market.productManager.termsDescription')}
       </Text>
 
@@ -118,7 +120,9 @@ export default function MarketLegalDocuments({ palette }: Props) {
         animationType="slide"
         onRequestClose={() => setDocument(null)}
       >
-        <View style={{ flex: 1, backgroundColor: palette.surface, padding: 20 }}>
+        <View
+          style={{ flex: 1, backgroundColor: palette.surface, padding: 20 }}
+        >
           <ScrollView>
             <LegalDocumentContent content={document?.content ?? ''} />
           </ScrollView>

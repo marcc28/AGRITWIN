@@ -22,7 +22,9 @@ export default function ProductTotal({ quantity, unitPrice, total }: Props) {
   return (
     <View style={styles.totalPanel}>
       <View>
-        <Text style={styles.totalLabel}>{t('market.productDisplay.orderTotal')}</Text>
+        <Text style={styles.totalLabel}>
+          {t('market.productDisplay.orderTotal')}
+        </Text>
         <Text style={styles.totalHint}>
           {quantity} kg × {unitPrice.toFixed(2).replace('.', ',')} €/kg
         </Text>

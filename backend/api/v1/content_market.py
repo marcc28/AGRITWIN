@@ -240,7 +240,7 @@ async def _translate_products(products, language: str):
 
     # Ask only for names not translated yet. The first time that is the whole list,
     # which keeps one request with the same shape as before the cache existed.
-    missing = [name for name, cached in zip(names, known) if cached is None]
+    missing = [name for name, cached in zip(names, known, strict=True) if cached is None]
     content = (
         [{"product": item.product} for item in products]
         if all(cached is None for cached in known)
@@ -266,7 +266,7 @@ async def _translate_products(products, language: str):
 
     labels = iter(item["product"].strip() for item in translated)
     merged: list[str] = []
-    for name, cached in zip(names, known):
+    for name, cached in zip(names, known, strict=True):
         if cached is not None:
             merged.append(cached)
             continue

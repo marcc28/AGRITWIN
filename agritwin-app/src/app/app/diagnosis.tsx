@@ -137,9 +137,7 @@ export default function DiagnosisScreen() {
       >
         <View style={styles.container}>
           <Text style={styles.title}>{t('diagnosis.title')}</Text>
-          <Text style={styles.subtitle}>
-            {t('diagnosis.subtitle')}
-          </Text>
+          <Text style={styles.subtitle}>{t('diagnosis.subtitle')}</Text>
 
           {result && photo ? (
             <View

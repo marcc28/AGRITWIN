@@ -89,7 +89,7 @@ describe('signupProvider API', () => {
     });
 
     await expect(signupProvider(payload)).rejects.toThrow(
-      "errors.api.createProvider",
+      'errors.api.createProvider',
     );
   });
 
@@ -100,7 +100,7 @@ describe('signupProvider API', () => {
     });
 
     await expect(signupProvider(payload)).rejects.toThrow(
-      "errors.api.createProvider",
+      'errors.api.createProvider',
     );
   });
 

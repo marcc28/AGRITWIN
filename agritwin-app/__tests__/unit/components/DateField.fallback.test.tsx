@@ -19,13 +19,22 @@ describe('DateField without the native calendar', () => {
   });
 
   it('keeps the screen open and accepts a typed date', () => {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: 'android',
+    });
     const onChange = jest.fn();
     render(
-      <DateField value="2026-03-04" onChange={onChange} placeholder="Planted" />,
+      <DateField
+        value="2026-03-04"
+        onChange={onChange}
+        placeholder="Planted"
+      />,
     );
 
-    expect(screen.getByRole('button', { name: /2026|març|March/i })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /2026|març|March/i }),
+    ).toBeTruthy();
     expect(screen.queryByTestId('date-field-manual')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: /2026|març|March/i }));
     fireEvent.changeText(screen.getByTestId('date-field-manual'), '2026-04-01');

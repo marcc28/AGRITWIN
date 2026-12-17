@@ -246,7 +246,7 @@ describe('BasketScreen', () => {
     );
     const openAuth = jest
       .spyOn(WebBrowser, 'openAuthSessionAsync')
-      .mockResolvedValue({ type: 'dismiss' });
+      .mockResolvedValue({ type: WebBrowser.WebBrowserResultType.DISMISS });
     renderBasket();
 
     fireEvent.press(screen.getByLabelText('Comprar-ho tot'));

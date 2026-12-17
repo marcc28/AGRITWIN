@@ -63,9 +63,8 @@ export default function AddProductScreen() {
   const [form, setForm] = React.useState<MarketProductFormValues>(
     INITIAL_MARKET_PRODUCT_FORM,
   );
-  const [promotion, setPromotion] = React.useState<PromotionFormValues>(
-    EMPTY_PROMOTION_FORM,
-  );
+  const [promotion, setPromotion] =
+    React.useState<PromotionFormValues>(EMPTY_PROMOTION_FORM);
   const [promotionError, setPromotionError] = React.useState<string | null>(
     null,
   );

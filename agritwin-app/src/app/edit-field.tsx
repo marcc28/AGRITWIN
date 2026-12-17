@@ -217,8 +217,7 @@ export default function EditFieldScreen() {
         const photo = await getFieldPhotoIndex(fieldId);
         const auth = await getAuth();
         if (!mounted.current || activeFieldId.current !== fieldId) return;
-        if (!auth?.token)
-          throw new Error(t('errors.noSession'));
+        if (!auth?.token) throw new Error(t('errors.noSession'));
         setPhotoIndex(photo);
         setLoading(false);
       } catch (error) {

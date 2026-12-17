@@ -502,13 +502,21 @@ test('unmounts the twin canvas while another tab is open', async () => {
 
 test('starts the twin in low quality on Android', async () => {
   const previous = Platform.OS;
-  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+  Object.defineProperty(Platform, 'OS', {
+    configurable: true,
+    value: 'android',
+  });
   try {
     render(<DigitalTwinCard fieldId={8} />);
     await waitFor(() =>
-      expect(screen.getByTestId('canvas-state').props.children).toBe('false:low'),
+      expect(screen.getByTestId('canvas-state').props.children).toBe(
+        'false:low',
+      ),
     );
   } finally {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: previous });
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: previous,
+    });
   }
 });

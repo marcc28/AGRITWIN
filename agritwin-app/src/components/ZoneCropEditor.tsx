@@ -137,9 +137,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
     try {
       const auth = await getAuth();
       if (!auth?.token) throw new Error(t('fieldCrops.saveFailed'));
-      const faoChanged = Boolean(
-        picked && picked.fao_id !== crop?.crop_fao_id,
-      );
+      const faoChanged = Boolean(picked && picked.fao_id !== crop?.crop_fao_id);
       const cropId =
         crop && !faoChanged
           ? Number(crop.crop_id)

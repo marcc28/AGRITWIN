@@ -122,7 +122,9 @@ export async function getDiagnosisHistory(
 
   if (!response.ok) {
     const detail =
-      typeof data?.detail === 'string' ? data.detail : 'errors.api.diagnosisHistory';
+      typeof data?.detail === 'string'
+        ? data.detail
+        : 'errors.api.diagnosisHistory';
     throw new DiagnosisError(detail, response.status);
   }
 

@@ -190,9 +190,7 @@ describe('basket API', () => {
       response(null, { ok: false, jsonError: new Error('invalid json') }),
     );
 
-    await expect(api.getBasket()).rejects.toThrow(
-      'basket.errors.updateFailed',
-    );
+    await expect(api.getBasket()).rejects.toThrow('basket.errors.updateFailed');
   });
 
   it('retries transient GET failures with backoff but never retries mutations', async () => {

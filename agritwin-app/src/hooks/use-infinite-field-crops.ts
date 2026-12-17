@@ -15,11 +15,7 @@ export function useInfiniteFieldCrops(fieldId: number | null) {
   const { t } = useTranslation();
   const query = useInfiniteQuery(
     {
-      queryKey: [
-        ...queryKeys.fieldCrops(fieldId ?? -1),
-        'infinite',
-        PAGE_SIZE,
-      ],
+      queryKey: [...queryKeys.fieldCrops(fieldId ?? -1), 'infinite', PAGE_SIZE],
       enabled: fieldId != null && Number.isFinite(fieldId),
       initialPageParam: 0,
       queryFn: async ({ pageParam }) => {

@@ -59,12 +59,7 @@ export function SensorCard({
   }
 
   if (dashboard.device_ids.length === 0) {
-    return (
-      <EmptyCard
-        title={heading}
-        message={t('readings.noDevice')}
-      />
-    );
+    return <EmptyCard title={heading} message={t('readings.noDevice')} />;
   }
 
   if (!dashboard.latest) {

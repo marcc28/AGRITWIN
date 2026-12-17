@@ -52,9 +52,7 @@ export default function SocialOAuthCallbackScreen() {
         await completeSocialLogin(provider, ticket, socialIntent);
       } catch (error) {
         setErrorMessage(
-          error instanceof Error
-            ? t(error.message)
-            : t('oauth.failed'),
+          error instanceof Error ? t(error.message) : t('oauth.failed'),
         );
       }
     }

@@ -46,24 +46,21 @@ export async function suggestFaoCrops(
 ): Promise<FaoCropSuggestion[]> {
   const normalized = query.trim();
   if (normalized.length < 2) return [];
-  return rememberCrops(
-    ['crops', 'suggest', language, normalized],
-    async () => {
-      const response = await authenticatedFetch(
-        `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(normalized)}`,
-        {
-          headers: {
-            ...getHeaders(token),
-            'Accept-Language': language,
-          },
+  return rememberCrops(['crops', 'suggest', language, normalized], async () => {
+    const response = await authenticatedFetch(
+      `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(normalized)}`,
+      {
+        headers: {
+          ...getHeaders(token),
+          'Accept-Language': language,
         },
-      );
-      const data = await response.json();
-      if (response.status === 404) return [];
-      if (!response.ok) throw new Error(data.detail || 'errors.api.faoSuggest');
-      return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
-    },
-  );
+      },
+    );
+    const data = await response.json();
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error(data.detail || 'errors.api.faoSuggest');
+    return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
+  });
 }
 
 export async function resolveFaoCrop(
@@ -76,8 +73,7 @@ export async function resolveFaoCrop(
     body: JSON.stringify({ fao_id: crop.fao_id, name: crop.name }),
   });
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.detail || 'errors.api.faoSave');
+  if (!response.ok) throw new Error(data.detail || 'errors.api.faoSave');
   return data as Crop;
 }
 
@@ -292,9 +288,7 @@ export async function updateCrop(
 
   if (!response.ok) {
     throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'errors.api.updateCrop',
+      typeof data.detail === 'string' ? data.detail : 'errors.api.updateCrop',
     );
   }
 
@@ -322,9 +316,7 @@ export async function deleteCrop(
     const data = await response.json().catch(() => null);
 
     throw new Error(
-      typeof data?.detail === 'string'
-        ? data.detail
-        : 'errors.api.deleteCrop',
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.deleteCrop',
     );
   }
 

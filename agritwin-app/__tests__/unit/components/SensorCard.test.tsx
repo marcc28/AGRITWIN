@@ -69,9 +69,7 @@ describe('SensorCard', () => {
         title="Dades"
       />,
     );
-    expect(
-      screen.getByText('readings.noDevice'),
-    ).toBeTruthy();
+    expect(screen.getByText('readings.noDevice')).toBeTruthy();
   });
 
   it('shows no reading', () => {

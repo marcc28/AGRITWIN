@@ -36,8 +36,7 @@ export function useFieldCrops(fieldId: number | null) {
     state = {
       status: 'error',
       data: data ?? [],
-      error:
-        error instanceof Error ? error.message : t('fieldCrops.loadError'),
+      error: error instanceof Error ? error.message : t('fieldCrops.loadError'),
     };
   } else {
     state = { status: 'loading', data: data ?? [] };

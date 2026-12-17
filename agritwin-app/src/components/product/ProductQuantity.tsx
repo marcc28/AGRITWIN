@@ -28,8 +28,12 @@ export default function ProductQuantity({
     <View style={styles.quantityPanel}>
       <View style={styles.quantityHeader}>
         <View>
-          <Text style={styles.quantityTitle}>{t('market.productDisplay.quantity')}</Text>
-          <Text style={styles.quantityHint}>{t('market.productDisplay.quantityHint')}</Text>
+          <Text style={styles.quantityTitle}>
+            {t('market.productDisplay.quantity')}
+          </Text>
+          <Text style={styles.quantityHint}>
+            {t('market.productDisplay.quantityHint')}
+          </Text>
         </View>
 
         <Text style={styles.quantityUnit}>kg</Text>

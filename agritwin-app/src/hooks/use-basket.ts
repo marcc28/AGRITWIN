@@ -38,9 +38,7 @@ export function useBasket() {
       const data = await getBasket();
       setBasket(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'basket.errors.loadFailed',
-      );
+      setError(err instanceof Error ? err.message : 'basket.errors.loadFailed');
     }
   }, []);
 
@@ -59,9 +57,7 @@ export function useBasket() {
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error
-              ? err.message
-              : 'basket.errors.loadFailed',
+            err instanceof Error ? err.message : 'basket.errors.loadFailed',
           );
         }
       } finally {
@@ -98,9 +94,7 @@ export function useBasket() {
         }));
       } catch (err) {
         setError(
-          err instanceof Error
-            ? err.message
-            : 'basket.errors.quantityFailed',
+          err instanceof Error ? err.message : 'basket.errors.quantityFailed',
         );
         throw err;
       } finally {
@@ -129,9 +123,7 @@ export function useBasket() {
       } catch (err) {
         basketCountMutation.rollback();
         setError(
-          err instanceof Error
-            ? err.message
-            : 'basket.errors.removeFailed',
+          err instanceof Error ? err.message : 'basket.errors.removeFailed',
         );
         throw err;
       } finally {

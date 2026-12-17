@@ -210,7 +210,9 @@ export function FieldBoundaryPicker({
                     (!geometry || zones.length >= 20) && styles.disabled,
                   ]}
                 >
-                  <Text style={styles.excludeText}>{label('addExclusion')}</Text>
+                  <Text style={styles.excludeText}>
+                    {label('addExclusion')}
+                  </Text>
                 </Pressable>
               ) : null}
             </>

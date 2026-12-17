@@ -239,12 +239,7 @@ export async function createBasketCheckoutSession(): Promise<string> {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(
-        data,
-        'basket.errors.checkoutFailed',
-      ),
-    );
+    throw new Error(errorDetail(data, 'basket.errors.checkoutFailed'));
   }
   if (typeof data?.url !== 'string' || !data.url) {
     throw new Error('basket.errors.noStripeUrl');

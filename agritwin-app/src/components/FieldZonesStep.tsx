@@ -6,10 +6,7 @@ import MapCanvas from './field-location/MapCanvas';
 import type { MapPoint } from './field-location/types';
 import { styles } from '../styles/create-field.styles';
 import { Colors } from '../constants/theme';
-import {
-  validateFieldSection,
-  type AreaUnit,
-} from '../utils/fieldGeometry';
+import { validateFieldSection, type AreaUnit } from '../utils/fieldGeometry';
 import { nextFieldSectionName } from '../utils/fieldSections';
 
 export type FieldZoneDraft = { name: string; points: MapPoint[] };
@@ -108,7 +105,10 @@ export function FieldZonesStep({
         {t('settings.fieldZones.corners', { count: draft.length })}
       </Text>
       {error ? (
-        <Text accessibilityRole="alert" style={{ color: Colors.light.dangerText }}>
+        <Text
+          accessibilityRole="alert"
+          style={{ color: Colors.light.dangerText }}
+        >
           {error}
         </Text>
       ) : null}

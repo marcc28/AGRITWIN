@@ -801,7 +801,9 @@ describe('Editing field geometry', () => {
       onStep(2, () => screen.getByText('settings.createField.boundary.edit')),
     );
     expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
-    expect(screen.getByText('settings.createField.boundary.confirm')).toBeTruthy();
+    expect(
+      screen.getByText('settings.createField.boundary.confirm'),
+    ).toBeTruthy();
     fireEvent.press(screen.getByText('settings.createField.map.cancel'));
     expect(mockedUpdateField).not.toHaveBeenCalled();
   });
@@ -865,7 +867,9 @@ describe('Editing field geometry', () => {
     expect(
       screen.getAllByText('settings.createField.boundary.required').length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText('settings.createField.boundary.confirm')).toBeTruthy();
+    expect(
+      screen.getByText('settings.createField.boundary.confirm'),
+    ).toBeTruthy();
     expect(mockedUpdateField).not.toHaveBeenCalled();
   });
   it('replaces a boundary only after a valid outline is confirmed', async () => {

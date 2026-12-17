@@ -45,7 +45,7 @@ export async function signup(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || "errors.api.createUser");
+    throw new Error(data.detail || 'errors.api.createUser');
   }
 
   return data;
@@ -518,9 +518,7 @@ export async function updateDevice(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(data, 'errors.api.updateDevice'),
-    );
+    throw new Error(errorDetail(data, 'errors.api.updateDevice'));
   }
 
   invalidateField(fieldId);
@@ -884,9 +882,7 @@ async function requireGeometrySupport(
     (exclusions && !properties.excluded_zones) ||
     (sections && !properties.sections)
   ) {
-    throw new Error(
-      'errors.api.geometrySupport',
-    );
+    throw new Error('errors.api.geometrySupport');
   }
 }
 
@@ -908,9 +904,7 @@ export async function forgotPassword(email: string): Promise<void> {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(data, 'errors.api.recoveryEmail'),
-    );
+    throw new Error(errorDetail(data, 'errors.api.recoveryEmail'));
   }
 }
 
@@ -1036,11 +1030,9 @@ export async function deleteGardenTask(
   fieldId: number,
   taskId: number,
 ): Promise<void> {
-  await taskRequest(
-    `/${taskId}?field_id=${fieldId}`,
-    'errors.api.deleteTask',
-    { method: 'DELETE' },
-  );
+  await taskRequest(`/${taskId}?field_id=${fieldId}`, 'errors.api.deleteTask', {
+    method: 'DELETE',
+  });
 }
 
 export async function deleteRecommendation(

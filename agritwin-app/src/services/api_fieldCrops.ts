@@ -61,8 +61,7 @@ export async function getFieldZones(
     },
   );
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.detail || 'errors.api.loadZones');
+  if (!response.ok) throw new Error(data.detail || 'errors.api.loadZones');
   return data as FieldZone[];
 }
 
@@ -81,9 +80,7 @@ export async function deleteFieldZone(
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     throw new Error(
-      typeof data?.detail === 'string'
-        ? data.detail
-        : 'errors.api.deleteZone',
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.deleteZone',
     );
   }
 

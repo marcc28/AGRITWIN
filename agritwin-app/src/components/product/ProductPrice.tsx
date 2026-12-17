@@ -26,7 +26,9 @@ export default function ProductPrice({
   return (
     <View style={styles.priceSection}>
       <View style={styles.priceInfo}>
-        <Text style={styles.priceLabel}>{t('market.productDisplay.price')}</Text>
+        <Text style={styles.priceLabel}>
+          {t('market.productDisplay.price')}
+        </Text>
         <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
         <Text style={styles.priceUnit}>{t('market.productDisplay.perKg')}</Text>
       </View>

@@ -13,10 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { type MarketProduct } from '@/services/api_market';
-import {
-  activePromotion,
-  isPercentPromotion,
-} from '@/utils/marketPromotion';
+import { activePromotion, isPercentPromotion } from '@/utils/marketPromotion';
 import { useCachedQuery } from '@/hooks/use-cached-query';
 import {
   findProductInMarketPages,
@@ -306,8 +303,7 @@ export default function ProductScreen() {
   const maxQuantity = Math.min(available, 20);
 
   const listPrice = Number(product.price_per_kg) || 0;
-  const percentOffer =
-    offer && isPercentPromotion(offer.type) ? offer : null;
+  const percentOffer = offer && isPercentPromotion(offer.type) ? offer : null;
   const unitPrice = percentOffer
     ? Number(percentOffer.offer_price) || listPrice
     : listPrice;

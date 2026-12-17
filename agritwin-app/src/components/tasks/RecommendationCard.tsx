@@ -12,7 +12,12 @@ type Props = {
 };
 
 /** A short notice. The gardener can dismiss it, delete it or turn it into a task. */
-export function RecommendationCard({ item, onSeen, onConvert, onDelete }: Props) {
+export function RecommendationCard({
+  item,
+  onSeen,
+  onConvert,
+  onDelete,
+}: Props) {
   const { t } = useTranslation();
 
   return (

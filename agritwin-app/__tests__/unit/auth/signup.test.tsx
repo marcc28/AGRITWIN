@@ -564,9 +564,7 @@ describe('SignupScreen', () => {
       render(<SignupScreen />);
       fireEvent.press(screen.getByTestId('privacy-checkbox-open'));
 
-      expect(
-        await screen.findByText('signup.legal.loadError'),
-      ).toBeTruthy();
+      expect(await screen.findByText('signup.legal.loadError')).toBeTruthy();
       consoleErrorSpy.mockRestore();
     });
 

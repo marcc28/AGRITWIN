@@ -274,7 +274,10 @@ describe('SocialLoginButtons', () => {
     });
 
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
-    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+      'ticket-123',
+      'login',
+    );
     expect(setAuth).toHaveBeenCalledWith(
       'joan',
       'access-token',
@@ -298,7 +301,10 @@ describe('SocialLoginButtons', () => {
     });
 
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled();
-    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
+    expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+      'ticket-123',
+      'login',
+    );
     expect(setAuth).toHaveBeenCalledWith(
       'joan',
       'access-token',
@@ -343,7 +349,10 @@ describe('SocialLoginButtons', () => {
     fireEvent.press(screen.getByTestId('google-button'));
 
     await waitFor(() => {
-      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123', 'login');
+      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+        'ticket-123',
+        'login',
+      );
     });
 
     await waitFor(() => {

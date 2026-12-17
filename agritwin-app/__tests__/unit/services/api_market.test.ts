@@ -147,9 +147,7 @@ describe('market api', () => {
         is_hidden: false,
         images: [{ uri: 'blob:missing-file', width: 1, height: 1 } as never],
       }),
-    ).rejects.toThrow(
-      'errors.api.imageFile',
-    );
+    ).rejects.toThrow('errors.api.imageFile');
     expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
   });
 
@@ -443,16 +441,12 @@ describe('market api', () => {
     await expect(getMyMarketProducts()).rejects.toThrow(
       'Invalid price, Name required',
     );
-    await expect(getMyMarketProducts()).rejects.toThrow(
-      'errors.api.server',
-    );
+    await expect(getMyMarketProducts()).rejects.toThrow('errors.api.server');
   });
 
   it('requires a session for manager routes and withdraws a product by encoded id', async () => {
     mockGetAuth.mockResolvedValueOnce(null);
-    await expect(getMyMarketProducts()).rejects.toThrow(
-      'errors.api.signIn',
-    );
+    await expect(getMyMarketProducts()).rejects.toThrow('errors.api.signIn');
 
     mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
     global.fetch = jest.fn().mockResolvedValue({
@@ -567,9 +561,7 @@ describe('market api', () => {
       ok: false,
       json: async () => ({ total: 0 }),
     }) as jest.Mock;
-    await expect(getAnuncesCount()).rejects.toThrow(
-      'errors.api.newsCount',
-    );
+    await expect(getAnuncesCount()).rejects.toThrow('errors.api.newsCount');
   });
 
   it('encodes the product id', async () => {

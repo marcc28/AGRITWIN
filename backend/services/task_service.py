@@ -821,7 +821,7 @@ def _merge_reason(current: dict | None, translated: dict | None) -> dict | None:
 
 def _crops_in_english(snapshot: list[dict], forms: list[dict[str, str]]) -> list[dict]:
     """The plan reads the crop in English, so the task is not left in Spanish."""
-    for item, form in zip(snapshot, forms):
+    for item, form in zip(snapshot, forms, strict=True):
         item["name"] = form.get("en") or form.get("es") or item["name"]
     return snapshot
 

@@ -7,9 +7,9 @@ from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.crops import CropCreate, CropRead, CropUpdate, FaoCropSuggestion
 from services.crop_names import localize_crop_names, localize_stored_crops, requested_language
-from services.translation_memory import recall, remember
 from services.crops_service import CropService
 from services.fao_crop_catalog import fao_crop_catalog
+from services.translation_memory import recall, remember
 
 router = APIRouter(
     prefix="/crops",

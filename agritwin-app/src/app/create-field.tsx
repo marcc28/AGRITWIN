@@ -247,7 +247,7 @@ export default function CreateFieldScreen() {
     const currentZones = records
       .filter((record) => record.period === 'current')
       .map((record) => record.section ?? '__whole_field__');
-      if (new Set(currentZones).size !== currentZones.length) {
+    if (new Set(currentZones).size !== currentZones.length) {
       setStep(4);
       setErrorMessage(t('settings.fieldPlanting.zoneAlreadyHasCrop'));
       return;
@@ -565,9 +565,7 @@ export default function CreateFieldScreen() {
                 `settings.createField.${excludedZones.length ? 'netAreaLabel' : 'areaLabel'}`,
               )}
               editable={
-                !saving &&
-                !boundary &&
-                !REQUIRES_BOUNDARY.includes(fieldType)
+                !saving && !boundary && !REQUIRES_BOUNDARY.includes(fieldType)
               }
               placeholder={t('settings.createField.sizePlaceholder')}
               placeholderTextColor={Colors.light.textMuted}

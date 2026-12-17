@@ -111,8 +111,7 @@ export default function ManageFieldCropsScreen() {
           throw new Error(t('settings.errors.invalidId'));
         }
         const auth = await getAuth();
-        if (!auth?.token)
-          throw new Error(t('errors.noSession'));
+        if (!auth?.token) throw new Error(t('errors.noSession'));
         const [fieldCrops, crops, fieldZones] = await Promise.all([
           queryClient.query({ ...fieldCropsQuery(fieldId), staleTime: 0 }),
           getCrops(0, CROP_PAGE_SIZE, auth.token),
@@ -192,7 +191,9 @@ export default function ManageFieldCropsScreen() {
       setHasMoreCrops(nextPage.length === CROP_PAGE_SIZE);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? t(error.message) : t('settings.errors.loadCrops'),
+        error instanceof Error
+          ? t(error.message)
+          : t('settings.errors.loadCrops'),
       );
       setHasMoreCrops(false);
     } finally {

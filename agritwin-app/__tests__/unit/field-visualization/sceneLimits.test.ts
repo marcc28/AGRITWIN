@@ -1,13 +1,19 @@
 import { Platform } from 'react-native';
 
 import { nearestPlantIndex } from '@/field-visualization/geometry';
-import { plantBudget, startingQuality } from '@/field-visualization/sceneLimits';
+import {
+  plantBudget,
+  startingQuality,
+} from '@/field-visualization/sceneLimits';
 
 describe('scene limits', () => {
   const previous = Platform.OS;
 
   afterEach(() => {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: previous });
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: previous,
+    });
   });
 
   it('picks the plant closest to the touch', () => {
@@ -21,7 +27,10 @@ describe('scene limits', () => {
   });
 
   it('starts Android lighter and keeps the full detail on other platforms', () => {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: 'android',
+    });
     expect(startingQuality()).toBe('low');
     expect(plantBudget('low', 1)).toBe(240);
     expect(plantBudget('high', 1)).toBe(600);

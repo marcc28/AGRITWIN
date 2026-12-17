@@ -48,7 +48,8 @@ function resolveZonesState(
   return {
     status: 'error',
     data: [],
-    error: query.error instanceof Error ? translate(query.error.message) : loadError,
+    error:
+      query.error instanceof Error ? translate(query.error.message) : loadError,
   };
 }
 

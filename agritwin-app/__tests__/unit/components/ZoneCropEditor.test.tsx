@@ -1,5 +1,11 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 
 import { ZoneCropEditor } from '@/components/ZoneCropEditor';
 import { getAuth } from '@/services/auth';
@@ -75,7 +81,11 @@ describe('ZoneCropEditor', () => {
   it('searches only after two letters and saves the chosen crop in an empty zone', async () => {
     jest.useFakeTimers();
     jest.mocked(suggestFaoCrops).mockResolvedValue([
-      { fao_id: '0112', name: 'Tomate', scientific_name: 'Solanum lycopersicum' },
+      {
+        fao_id: '0112',
+        name: 'Tomate',
+        scientific_name: 'Solanum lycopersicum',
+      },
     ]);
     jest.mocked(resolveFaoCrop).mockResolvedValue({
       id: 9,
@@ -126,12 +136,20 @@ describe('ZoneCropEditor', () => {
   it('updates dates of the crop already in the zone without searching the catalog', async () => {
     const onChanged = jest.fn();
     render(
-      <ZoneCropEditor fieldId={7} zoneId={3} crop={crop} onChanged={onChanged} />,
+      <ZoneCropEditor
+        fieldId={7}
+        zoneId={3}
+        crop={crop}
+        onChanged={onChanged}
+      />,
     );
 
     expect(screen.getByText('Tomate')).toBeTruthy();
     expect(screen.getByRole('checkbox')).toBeTruthy();
-    fireEvent.changeText(screen.getAllByLabelText('settings.manageCrops.selectDate')[0], '2026-03-02');
+    fireEvent.changeText(
+      screen.getAllByLabelText('settings.manageCrops.selectDate')[0],
+      '2026-03-02',
+    );
     fireEvent.press(screen.getByText('fieldCrops.saveZone'));
 
     await waitFor(() => expect(updateFieldCrop).toHaveBeenCalled());
@@ -150,11 +168,18 @@ describe('ZoneCropEditor', () => {
   it('removes the crop when the harvest box is checked', async () => {
     const onChanged = jest.fn();
     render(
-      <ZoneCropEditor fieldId={7} zoneId={3} crop={crop} onChanged={onChanged} />,
+      <ZoneCropEditor
+        fieldId={7}
+        zoneId={3}
+        crop={crop}
+        onChanged={onChanged}
+      />,
     );
 
     fireEvent.press(screen.getByRole('checkbox'));
-    await waitFor(() => expect(deleteFieldCrop).toHaveBeenCalledWith(4, 'token'));
+    await waitFor(() =>
+      expect(deleteFieldCrop).toHaveBeenCalledWith(4, 'token'),
+    );
     expect(onChanged).toHaveBeenCalled();
   });
 });

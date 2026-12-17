@@ -29,7 +29,9 @@ export default function LoginScreen() {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ notice?: string | string[] }>();
-  const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice;
+  const notice = Array.isArray(params.notice)
+    ? params.notice[0]
+    : params.notice;
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

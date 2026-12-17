@@ -111,7 +111,7 @@ async def crop_name_forms(
     base = requested_language(language) or "es"
     if base in ("ca", "it"):
         labels = await _translate_from_spanish(spanish_names, base)
-        for form, label in zip(forms, labels):
+        for form, label in zip(forms, labels, strict=True):
             if label and label.casefold() != form["es"].casefold():
                 form[base] = label
     return forms
@@ -157,6 +157,9 @@ async def localize_stored_crops(
         spanish.append(catalog[0] if catalog else name)
         english.append(catalog[1] if catalog else None)
     return await localize_crop_names(
-        [(fao_id, name, label) for (fao_id, _), name, label in zip(rows, spanish, english)],
+        [
+            (fao_id, name, label)
+            for (fao_id, _), name, label in zip(rows, spanish, english, strict=True)
+        ],
         base,
     )

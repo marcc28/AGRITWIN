@@ -71,7 +71,7 @@ export async function signupProvider(
           .join('\n')
       : typeof detail === 'string'
         ? detail
-        : "errors.api.createProvider";
+        : 'errors.api.createProvider';
 
     throw new Error(message);
   }

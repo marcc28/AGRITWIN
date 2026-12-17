@@ -125,9 +125,7 @@ export default function SignupScreen() {
       console.error('Error loading legal document:', error);
 
       setLegalError(
-        error instanceof Error
-          ? t(error.message)
-          : t('signup.legal.loadError'),
+        error instanceof Error ? t(error.message) : t('signup.legal.loadError'),
       );
     } finally {
       setLegalLoading(false);

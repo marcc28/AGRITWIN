@@ -27,9 +27,7 @@ function mapPasswordApiError(
   ) {
     return t('settings.passwordScreen.errors.unauthenticated');
   }
-  return message
-    ? t(message)
-    : t('settings.passwordScreen.errors.saveFailed');
+  return message ? t(message) : t('settings.passwordScreen.errors.saveFailed');
 }
 
 function passwordFormError(

@@ -119,9 +119,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('oauth.finishing:Google'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:Google')).toBeTruthy();
   });
 
   it('renders the Facebook loading message', () => {
@@ -136,9 +134,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('oauth.finishing:Facebook'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:Facebook')).toBeTruthy();
   });
 
   it('renders the X loading message', () => {
@@ -163,9 +159,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('oauth.missingTicket'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
 
     expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
   });
@@ -177,9 +171,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('oauth.missingTicket'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
   });
 
   it('shows an error when both parameters are missing', () => {
@@ -187,9 +179,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('oauth.missingTicket'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
   });
 
   // Web platform

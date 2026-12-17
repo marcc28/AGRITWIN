@@ -165,11 +165,7 @@ describe('crops api', () => {
       [{ name: 'Ordi', fao_id: '0012' }, 'tok'],
       'errors.api.createCrop',
     ],
-    [
-      updateCrop,
-      [3, { category: 'grain' }, 'tok'],
-      'errors.api.updateCrop',
-    ],
+    [updateCrop, [3, { category: 'grain' }, 'tok'], 'errors.api.updateCrop'],
   ])(
     'uses the fallback error for malformed response details',
     async (api, args, message) => {
@@ -216,9 +212,7 @@ describe('crops api', () => {
         throw new Error('bad json');
       },
     }) as jest.Mock;
-    await expect(deleteCrop(3, 'tok')).rejects.toThrow(
-      'errors.api.deleteCrop',
-    );
+    await expect(deleteCrop(3, 'tok')).rejects.toThrow('errors.api.deleteCrop');
   });
 
   it('uses a delete error detail when available', async () => {

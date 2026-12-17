@@ -39,7 +39,9 @@ export default function PaymentResultScreen() {
               size={22}
               color="#2E8B57"
             />
-            <Text style={styles.statusText}>{t('market.result.sessionOk')}</Text>
+            <Text style={styles.statusText}>
+              {t('market.result.sessionOk')}
+            </Text>
           </View>
         ) : (
           <View style={styles.warningBox}>

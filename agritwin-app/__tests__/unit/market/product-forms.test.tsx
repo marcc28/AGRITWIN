@@ -44,7 +44,6 @@ jest.mock('@/services/api_market', () => ({
   saveProductPromotion: jest.fn(),
   withdrawMarketProduct: jest.fn(),
   getMyMarketProduct: jest.fn(),
-  saveProductPromotion: jest.fn(),
   updateMarketProduct: jest.fn(),
 }));
 

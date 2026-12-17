@@ -1101,25 +1101,8 @@
       "veryHigh": "Molt alt",
       "extreme": "Extrem"
     },
-    "weekdays": [
-      "dg.",
-      "dl.",
-      "dt.",
-      "dc.",
-      "dj.",
-      "dv.",
-      "ds."
-    ],
-    "compass": [
-      "N",
-      "NE",
-      "E",
-      "SE",
-      "S",
-      "SO",
-      "O",
-      "NO"
-    ]
+    "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
+    "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
   },
   "field3d": {
     "title": "Vista 3D del camp",

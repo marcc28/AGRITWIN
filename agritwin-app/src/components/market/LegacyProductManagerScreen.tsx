@@ -189,7 +189,9 @@ export default function ProductManagerScreen() {
                 })
               }
             >
-              <Text style={styles.editButtonText}>{t('market.legacy.edit')}</Text>
+              <Text style={styles.editButtonText}>
+                {t('market.legacy.edit')}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -227,7 +229,9 @@ export default function ProductManagerScreen() {
   if (error && !hasAccess) {
     return (
       <SafeAreaView style={styles.center}>
-        <Text style={styles.noAccessTitle}>{t('market.legacy.loadFailed')}</Text>
+        <Text style={styles.noAccessTitle}>
+          {t('market.legacy.loadFailed')}
+        </Text>
         <Text style={styles.noAccessText}>{error}</Text>
 
         <TouchableOpacity
@@ -254,7 +258,9 @@ export default function ProductManagerScreen() {
     return (
       <SafeAreaView style={styles.center}>
         <Text style={styles.lockIcon}>🔒</Text>
-        <Text style={styles.noAccessTitle}>{t('market.legacy.restricted')}</Text>
+        <Text style={styles.noAccessTitle}>
+          {t('market.legacy.restricted')}
+        </Text>
         <Text style={styles.noAccessText}>
           {t('market.legacy.restrictedBody')}
         </Text>
@@ -305,7 +311,9 @@ export default function ProductManagerScreen() {
               <Text style={styles.createIcon}>＋</Text>
 
               <View style={styles.createTextContainer}>
-                <Text style={styles.createTitle}>{t('market.legacy.create')}</Text>
+                <Text style={styles.createTitle}>
+                  {t('market.legacy.create')}
+                </Text>
                 <Text style={styles.createSubtitle}>
                   {t('market.legacy.createHint')}
                 </Text>
@@ -314,7 +322,9 @@ export default function ProductManagerScreen() {
               <Text style={styles.createArrow}>›</Text>
             </TouchableOpacity>
 
-            <Text style={styles.sectionTitle}>{t('market.legacy.summary')}</Text>
+            <Text style={styles.sectionTitle}>
+              {t('market.legacy.summary')}
+            </Text>
 
             <View style={styles.statsContainer}>
               <View style={styles.statCard}>
@@ -343,7 +353,9 @@ export default function ProductManagerScreen() {
 
             <View style={styles.productsHeading}>
               <View>
-                <Text style={styles.sectionTitle}>{t('market.legacy.yours')}</Text>
+                <Text style={styles.sectionTitle}>
+                  {t('market.legacy.yours')}
+                </Text>
                 <Text style={styles.productsSubtitle}>
                   {t('market.legacy.yoursHint')}
                 </Text>
@@ -356,7 +368,9 @@ export default function ProductManagerScreen() {
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
                 <TouchableOpacity onPress={onRefresh}>
-                  <Text style={styles.retryText}>{t('market.legacy.retry')}</Text>
+                  <Text style={styles.retryText}>
+                    {t('market.legacy.retry')}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : null}

@@ -123,9 +123,7 @@ describe('fields api', () => {
       ok: false,
       json: async () => ({}),
     }) as jest.Mock;
-    await expect(login('ainhoa', 'bad')).rejects.toThrow(
-      'errors.api.login',
-    );
+    await expect(login('ainhoa', 'bad')).rejects.toThrow('errors.api.login');
   });
 
   it('submits login credentials as form data', async () => {
@@ -166,12 +164,8 @@ describe('fields api', () => {
       ok: false,
       json: async () => ({}),
     }) as jest.Mock;
-    await expect(getPrivacyPolicy()).rejects.toThrow(
-      'errors.api.privacy',
-    );
-    await expect(getSecurityPolicy()).rejects.toThrow(
-      'errors.api.security',
-    );
+    await expect(getPrivacyPolicy()).rejects.toThrow('errors.api.privacy');
+    await expect(getSecurityPolicy()).rejects.toThrow('errors.api.security');
   });
 
   it('detects auth errors', () => {

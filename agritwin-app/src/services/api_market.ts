@@ -89,9 +89,7 @@ const appendProductImage = async (
 
   if (Platform.OS === 'web') {
     if (!image.file) {
-      throw new Error(
-        'errors.api.imageFile',
-      );
+      throw new Error('errors.api.imageFile');
     }
     formData.append('images', image.file, imageName);
     return;
@@ -212,10 +210,7 @@ export async function getMarketProduct(
     `${API_URL}/api/v1/conte_mercat/${encodeURIComponent(id)}${query ? `?${query}` : ''}`,
   );
 
-  return readApiResponse<MarketProduct>(
-    response,
-    'errors.api.loadProduct',
-  );
+  return readApiResponse<MarketProduct>(response, 'errors.api.loadProduct');
 }
 
 // --------------------------------------------------
@@ -260,10 +255,7 @@ export async function getcontentfeed(
     `${API_URL}/api/v1/conte_mercat?${params.toString()}`,
   );
 
-  return readApiResponse<MarketProduct[]>(
-    response,
-    'errors.api.loadProducts',
-  );
+  return readApiResponse<MarketProduct[]>(response, 'errors.api.loadProducts');
 }
 
 // --------------------------------------------------
@@ -306,7 +298,10 @@ export async function searchMarketProducts(
     `${API_URL}/api/v1/conte_mercat/search?${params.toString()}`,
   );
 
-  return readApiResponse<MarketProduct[]>(response, 'errors.api.searchProducts');
+  return readApiResponse<MarketProduct[]>(
+    response,
+    'errors.api.searchProducts',
+  );
 }
 
 // --------------------------------------------------

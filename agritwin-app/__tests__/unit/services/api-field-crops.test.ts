@@ -216,16 +216,8 @@ describe('field crops api', () => {
 
   it.each([
     [getFieldCrops, [0, 10, 'token'], 'errors.api.loadFieldCrops'],
-    [
-      getFieldCropsCount,
-      ['token'],
-      'errors.api.fieldCropCount',
-    ],
-    [
-      getFieldCropById,
-      [15, 'token'],
-      'errors.api.loadFieldCrop',
-    ],
+    [getFieldCropsCount, ['token'], 'errors.api.fieldCropCount'],
+    [getFieldCropById, [15, 'token'], 'errors.api.loadFieldCrop'],
     [
       updateFieldCrop,
       [15, { status: 'planted' }, 'token'],
