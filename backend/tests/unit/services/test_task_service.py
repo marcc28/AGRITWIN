@@ -511,6 +511,20 @@ async def test_an_ai_task_can_be_deleted_and_does_not_come_back(sessions, gemini
         assert (await TaskService(session).list_tasks(OWNER, 1))["tasks"] == []
 
 
+async def test_delete_recommendation_rejects_an_unknown_garden_or_notice(sessions):
+    async with sessions() as session:
+        service = TaskService(session)
+        assert await service.delete_recommendation(OTHER, 1, 1) is False
+        assert await service.delete_recommendation(OWNER, 1, 99) is False
+
+
+async def test_a_notice_without_a_signature_is_removed(sessions):
+    await add_rows(sessions, notice(field_id=1, title="Nota", due_on=TODAY, signature=None))
+    async with sessions() as session:
+        assert await TaskService(session).delete_recommendation(OWNER, 1, 1) is True
+    assert await all_tasks(sessions, kind="recommendation") == []
+
+
 async def test_an_ai_notice_can_be_deleted_and_does_not_come_back(sessions, gemini, weather):
     await add_rows(sessions, notice(field_id=1, title="Gelada", due_on=TODAY, signature="frost"))
     async with sessions() as session:
@@ -1186,6 +1200,23 @@ async def test_a_listed_task_replaces_the_spanish_crop_name(sessions, monkeypatc
     async with sessions() as session:
         listed = await TaskService(session).list_tasks(OWNER, 1, "ca")
     assert listed["tasks"][0]["title"] == "Collir el Gira-sol"
+
+
+def test_a_completion_reason_uses_the_crop_name_in_the_reader_language():
+    from services.task_service import _with_crop_names
+
+    shown = _with_crop_names(
+        {
+            "title": "Water Tomate",
+            "details": None,
+            "completion_reason": "Tomate was watered",
+        },
+        [{"es": "Tomate", "ca": "Tomàquet"}],
+        "ca",
+    )
+
+    assert shown["title"] == "Water Tomàquet"
+    assert shown["completion_reason"] == "Tomàquet was watered"
 
 
 def test_a_crop_name_changes_with_the_language_and_keeps_the_rest():

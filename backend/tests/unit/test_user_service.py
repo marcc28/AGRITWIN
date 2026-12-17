@@ -2,6 +2,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 
 from db.schema import User
 from services.user_service import UserService
@@ -257,9 +258,7 @@ async def test_get_user_by_email():
 async def test_get_user_by_login_matches_email_ignoring_case():
     db = MagicMock()
     user = MagicMock(spec=User)
-    db.execute = AsyncMock(
-        side_effect=[mock_result(), mock_result(scalar=user)]
-    )
+    db.execute = AsyncMock(side_effect=[mock_result(), mock_result(scalar=user)])
 
     service = UserService(db)
 
@@ -267,6 +266,78 @@ async def test_get_user_by_login_matches_email_ignoring_case():
 
     assert result == user
     assert db.execute.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_get_user_by_login_returns_a_username_without_an_email_lookup():
+    db = MagicMock()
+    user = MagicMock(spec=User)
+    db.execute = AsyncMock(return_value=mock_result(scalar=user))
+    service = UserService(db)
+
+    assert await service.get_user_by_login("joan") is user
+
+    db.execute.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_link_auth_provider_returns_the_account_already_linked():
+    db = MagicMock()
+    service = UserService(db)
+    existing = MagicMock(spec=User)
+    service.get_user_by_auth_provider = AsyncMock(return_value=existing)
+    user = MagicMock(spec=User)
+
+    assert await service.link_auth_provider(user, "google", "g-1") is existing
+
+    db.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_link_auth_provider_saves_a_new_provider():
+    db = MagicMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    service = UserService(db)
+    service.get_user_by_auth_provider = AsyncMock(return_value=None)
+    user = MagicMock(spec=User)
+    user.id = "user-1"
+
+    assert await service.link_auth_provider(user, "google", "g-1") is user
+
+    db.add.assert_called_once()
+    db.commit.assert_awaited_once()
+    db.refresh.assert_awaited_once_with(user)
+
+
+@pytest.mark.asyncio
+async def test_link_auth_provider_returns_the_winner_of_a_race():
+    db = MagicMock()
+    db.commit = AsyncMock(side_effect=IntegrityError("insert", {}, Exception("duplicate")))
+    db.rollback = AsyncMock()
+    service = UserService(db)
+    winner = MagicMock(spec=User)
+    service.get_user_by_auth_provider = AsyncMock(side_effect=[None, winner])
+    user = MagicMock(spec=User)
+    user.id = "user-1"
+
+    assert await service.link_auth_provider(user, "google", "g-1") is winner
+
+    db.rollback.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_link_auth_provider_reraises_when_the_race_has_no_winner():
+    db = MagicMock()
+    db.commit = AsyncMock(side_effect=IntegrityError("insert", {}, Exception("duplicate")))
+    db.rollback = AsyncMock()
+    service = UserService(db)
+    service.get_user_by_auth_provider = AsyncMock(return_value=None)
+    user = MagicMock(spec=User)
+    user.id = "user-1"
+
+    with pytest.raises(IntegrityError):
+        await service.link_auth_provider(user, "google", "g-1")
 
 
 @pytest.mark.asyncio

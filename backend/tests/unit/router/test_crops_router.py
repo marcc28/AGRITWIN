@@ -51,6 +51,26 @@ async def test_list_count_and_search_crops(service, crop):
 
 
 @pytest.mark.asyncio
+async def test_list_crops_uses_the_name_in_the_reader_language(service, crop, monkeypatch):
+    from api.v1 import crops as crops_router
+
+    crop.fao_id = "0356"
+    service.list_crops.return_value = [crop]
+
+    async def labels(rows, language):
+        assert rows == [("0356", "Ordi")]
+        assert language == "ca"
+        return ["Ordi català"]
+
+    monkeypatch.setattr(crops_router, "localize_stored_crops", labels)
+
+    listed = await get_crops(offset=0, limit=10, name=None, service=service, language="ca")
+
+    assert listed[0].name == "Ordi català"
+    assert listed[0].id == crop.id
+
+
+@pytest.mark.asyncio
 async def test_get_crop_by_id_returns_crop_or_404(service, crop):
     service.get_crop_by_id.return_value = crop
     assert await get_crop_by_id(4, service) is crop
