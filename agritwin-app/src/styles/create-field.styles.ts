@@ -290,7 +290,7 @@ export const styles = StyleSheet.create({
   },
 
   primaryButton: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',

@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -14,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { AuthScroll, authCardStyle } from '../../components/AuthScroll';
 import LegalDocumentContent from '../../components/LegalDocumentContent';
 import { getPrivacyPolicy, getSecurityPolicy } from '../../services/api';
 import { completeSocialSignup } from '../../services/api_oauth';
@@ -25,6 +27,7 @@ import { Gradients } from '@/constants/colors';
 
 export default function SocialSignupScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const { signupToken, email, name, provider } = useLocalSearchParams<{
     signupToken: string;
     email: string;
@@ -38,8 +41,7 @@ export default function SocialSignupScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [privacyAccepted, setPrivacyAccepted] = useState(false);
-  const [securityAccepted, setSecurityAccepted] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
 
   // -----------------------------
   // Legal document modal
@@ -59,7 +61,11 @@ export default function SocialSignupScreen() {
     setLegalContent('');
     setLegalVersion('');
 
-    setLegalTitle(type === 'privacy' ? 'Privacy Notice' : 'Security Policy');
+    setLegalTitle(
+      type === 'privacy'
+        ? t('signup.legal.privacy')
+        : t('signup.legal.security'),
+    );
 
     try {
       const document =
@@ -73,9 +79,7 @@ export default function SocialSignupScreen() {
       console.error('Error loading legal document:', error);
 
       setLegalError(
-        error instanceof Error
-          ? error.message
-          : 'No s’ha pogut carregar el document',
+        error instanceof Error ? t(error.message) : t('signup.legal.loadError'),
       );
     } finally {
       setLegalLoading(false);
@@ -96,31 +100,22 @@ export default function SocialSignupScreen() {
     const trimmedUsername = username.trim();
 
     if (!signupToken) {
-      setErrorMessage(
-        'El registre no és vàlid. Torna a iniciar sessió amb el proveïdor social.',
-      );
+      setErrorMessage(t('signup.social.invalid'));
       return;
     }
 
     if (!trimmedUsername) {
-      setErrorMessage('Introdueix un nom d’usuari.');
+      setErrorMessage(t('signup.social.usernameRequired'));
       return;
     }
 
     if (!email && !signupEmail.trim()) {
-      setErrorMessage(
-        'Introdueix el teu correu electrònic per completar el registre.',
-      );
+      setErrorMessage(t('signup.social.emailRequired'));
       return;
     }
 
-    if (!privacyAccepted) {
-      setErrorMessage('Has d’acceptar la política de privacitat.');
-      return;
-    }
-
-    if (!securityAccepted) {
-      setErrorMessage('Has d’acceptar les condicions de seguretat.');
+    if (!legalAccepted) {
+      setErrorMessage(t('signup.errors.legalRequired'));
       return;
     }
 
@@ -130,8 +125,8 @@ export default function SocialSignupScreen() {
       const result = await completeSocialSignup(
         signupToken,
         trimmedUsername,
-        privacyAccepted,
-        securityAccepted,
+        legalAccepted,
+        legalAccepted,
         signupEmail.trim() || undefined,
       );
 
@@ -141,9 +136,7 @@ export default function SocialSignupScreen() {
       await routeAfterAuth();
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : 'No s’ha pogut completar el registre.';
+        error instanceof Error ? t(error.message) : t('signup.social.failed');
 
       setErrorMessage(message);
     } finally {
@@ -174,171 +167,144 @@ export default function SocialSignupScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.container}>
-        {/* Títol */}
+    <>
+      <AuthScroll>
+        <View style={[styles.container, authCardStyle(width)]}>
+          {/* Títol */}
 
-        <Text style={styles.heading}>AgriTwin</Text>
+          <Text style={styles.heading}>AgriTwin</Text>
 
-        <Text style={styles.subtitle}>
-          Completa el teu registre amb {provider || 'el proveïdor social'}
-        </Text>
-
-        {/* Error */}
-
-        {errorMessage !== '' && (
-          <View testID="social-signup-error">
-            <Alert variant="danger" title="Error">
-              {errorMessage}
-            </Alert>
-          </View>
-        )}
-
-        {/* Informació del compte Google */}
-
-        <Text style={styles.legalText}>
-          Benvingut/da a AgriTwin{name ? `, ${name}` : ''}.
-        </Text>
-
-        <Text style={styles.label}>Correu electrònic</Text>
-
-        <TextInput
-          style={styles.input}
-          value={email || signupEmail}
-          editable={!email && !loading}
-          selectTextOnFocus={Boolean(email)}
-          onChangeText={setSignupEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          placeholder="nom@exemple.com"
-        />
-
-        {/* Username */}
-
-        <TextInput
-          testID="social-signup-username"
-          style={styles.input}
-          placeholder="Nom d'usuari"
-          placeholderTextColor="#aaa"
-          value={username}
-          onChangeText={handleUsernameChange}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!loading}
-        />
-
-        {/* Legal */}
-
-        <View style={styles.legalContainer}>
-          {/* Privacy */}
-
-          <View style={styles.checkboxRow}>
-            <Pressable
-              testID="privacy-checkbox-press"
-              onPress={() => setPrivacyAccepted(!privacyAccepted)}
-              disabled={loading}
-              accessibilityRole="checkbox"
-              accessibilityLabel="Accept privacy notice"
-              accessibilityState={{
-                checked: privacyAccepted,
-                disabled: loading,
-              }}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  privacyAccepted && styles.checkboxChecked,
-                ]}
-              >
-                {privacyAccepted && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-            </Pressable>
-
-            <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
-              <Text
-                testID="privacy-checkbox-open"
-                style={styles.link}
-                onPress={() => openLegalDocument('privacy')}
-              >
-                Privacy Notice
-              </Text>
-              .
-            </Text>
-          </View>
-
-          {/* Security */}
-
-          <View style={styles.checkboxRow}>
-            <Pressable
-              testID="security-checkbox-press"
-              onPress={() => setSecurityAccepted(!securityAccepted)}
-              disabled={loading}
-              accessibilityRole="checkbox"
-              accessibilityLabel="Accept security policy"
-              accessibilityState={{
-                checked: securityAccepted,
-                disabled: loading,
-              }}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  securityAccepted && styles.checkboxChecked,
-                ]}
-              >
-                {securityAccepted && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-            </Pressable>
-
-            <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
-              <Text
-                style={styles.link}
-                onPress={() => openLegalDocument('security')}
-              >
-                Security Policy
-              </Text>
-              .
-            </Text>
-          </View>
-        </View>
-
-        {/* Botons */}
-
-        <View style={styles.buttonsContainer}>
-          {/* Sign Up */}
-
-          <Pressable
-            testID="social-signup-button"
-            style={styles.buttonWrapper}
-            onPress={handleSignUp}
-            disabled={loading}
-          >
-            <LinearGradient colors={Gradients.primary} style={styles.button}>
-              <Text style={styles.buttonText}>
-                {loading ? 'Creant compte...' : 'Sign Up'}
-              </Text>
-            </LinearGradient>
-          </Pressable>
-        </View>
-
-        <View style={styles.signUpTextContainer}>
-          <Text style={styles.signUpNormalText}>
-            {t('signup.alreadyHaveAccount')}
+          <Text style={styles.subtitle}>
+            {t('signup.social.completeWith', {
+              provider: provider || t('signup.social.providerFallback'),
+            })}
           </Text>
 
-          <Pressable
-            testID="social-signup-login"
-            onPress={handleLogIn}
-            disabled={loading}
-            accessibilityRole="button"
-          >
-            <Text style={styles.signUpLinkText}> {t('signup.logIn')}</Text>
-          </Pressable>
+          {/* Error */}
+
+          {errorMessage !== '' && (
+            <View testID="social-signup-error">
+              <Alert variant="danger" title={t('common.error')}>
+                {errorMessage}
+              </Alert>
+            </View>
+          )}
+
+          {/* Informació del compte Google */}
+
+          <Text style={styles.legalText}>
+            {t('signup.social.welcome', { name: name ? `, ${name}` : '' })}
+          </Text>
+
+          <Text style={styles.label}>{t('signup.email')}</Text>
+
+          <TextInput
+            style={styles.input}
+            value={email || signupEmail}
+            editable={!email && !loading}
+            selectTextOnFocus={Boolean(email)}
+            onChangeText={setSignupEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            placeholder={t('signup.social.emailPlaceholder')}
+          />
+
+          {/* Username */}
+
+          <TextInput
+            testID="social-signup-username"
+            style={styles.input}
+            placeholder={t('signup.username')}
+            placeholderTextColor="#aaa"
+            value={username}
+            onChangeText={handleUsernameChange}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
+
+          {/* Legal */}
+
+          <View style={styles.legalContainer}>
+            <View style={styles.checkboxRow}>
+              <Pressable
+                testID="legal-checkbox"
+                onPress={() => setLegalAccepted((current) => !current)}
+                disabled={loading}
+                accessibilityRole="checkbox"
+                accessibilityLabel={t('providerSignup.legal.accessibility')}
+                accessibilityState={{
+                  checked: legalAccepted,
+                  disabled: loading,
+                }}
+              >
+                <View
+                  style={[
+                    styles.checkbox,
+                    legalAccepted && styles.checkboxChecked,
+                  ]}
+                >
+                  {legalAccepted && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+              </Pressable>
+              <Text style={styles.legalText}>
+                {t('providerSignup.legal.acceptPrefix')}{' '}
+                <Text
+                  testID="privacy-checkbox-open"
+                  style={styles.link}
+                  onPress={() => openLegalDocument('privacy')}
+                >
+                  {t('signup.legal.privacy')}
+                </Text>{' '}
+                {t('providerSignup.legal.acceptJoin')}{' '}
+                <Text
+                  testID="security-checkbox-open"
+                  style={styles.link}
+                  onPress={() => openLegalDocument('security')}
+                >
+                  {t('signup.legal.security')}
+                </Text>
+                .
+              </Text>
+            </View>
+          </View>
+
+          {/* Botons */}
+
+          <View style={styles.buttonsContainer}>
+            {/* Sign Up */}
+
+            <Pressable
+              testID="social-signup-button"
+              style={styles.buttonWrapper}
+              onPress={handleSignUp}
+              disabled={loading}
+            >
+              <LinearGradient colors={Gradients.primary} style={styles.button}>
+                <Text style={styles.buttonText}>
+                  {loading ? t('signup.creatingAccount') : t('signup.signUp')}
+                </Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
+
+          <View style={styles.signUpTextContainer}>
+            <Text style={styles.signUpNormalText}>
+              {t('signup.alreadyHaveAccount')}
+            </Text>
+
+            <Pressable
+              testID="social-signup-login"
+              onPress={handleLogIn}
+              disabled={loading}
+              accessibilityRole="button"
+            >
+              <Text style={styles.signUpLinkText}> {t('signup.logIn')}</Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
+      </AuthScroll>
 
       {/* LEGAL MODAL */}
 
@@ -358,7 +324,7 @@ export default function SocialSignupScreen() {
 
                 {legalVersion !== '' && (
                   <Text style={styles.modalVersion}>
-                    Version {legalVersion}
+                    {t('signup.legal.version', { version: legalVersion })}
                   </Text>
                 )}
               </View>
@@ -378,7 +344,7 @@ export default function SocialSignupScreen() {
                 <ActivityIndicator size="large" />
 
                 <Text style={styles.modalLoadingText}>
-                  Carregant document...
+                  {t('signup.legal.loading')}
                 </Text>
               </View>
             ) : legalError !== '' ? (
@@ -398,11 +364,13 @@ export default function SocialSignupScreen() {
             {/* Footer */}
 
             <Pressable style={styles.modalButton} onPress={closeLegalDocument}>
-              <Text style={styles.modalButtonText}>Tancar</Text>
+              <Text style={styles.modalButtonText}>
+                {t('signup.legal.close')}
+              </Text>
             </Pressable>
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }

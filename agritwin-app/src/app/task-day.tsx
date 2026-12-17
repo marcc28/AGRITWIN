@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -6,7 +6,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { MoonIcon } from '@/components/tasks/MoonIcon';
@@ -28,11 +28,40 @@ export default function TaskDayScreen() {
   const { t, i18n } = useTranslation();
   const { width, height } = useWindowDimensions();
   const frame = getPageFrame(width, height, CALENDAR_PHONE);
-  const params = useLocalSearchParams<{ date?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    date?: string | string[];
+    from?: string | string[];
+  }>();
+  const navigation = useNavigation();
   const garden = useGardenTasks();
   const editor = useTaskEditor(garden);
+  const leaving = useRef(false);
 
   const requested = Array.isArray(params.date) ? params.date[0] : params.date;
+  const openedFrom = Array.isArray(params.from) ? params.from[0] : params.from;
+  const openedFromHome = openedFrom === 'home';
+
+  function leaveDay() {
+    if (openedFromHome) {
+      leaving.current = true;
+      router.replace('/app/calendar');
+      return;
+    }
+    router.back();
+  }
+
+  useEffect(() => {
+    if (!openedFromHome) return undefined;
+    return navigation.addListener('beforeRemove', (event) => {
+      const type = event.data.action.type;
+      if (type !== 'GO_BACK' && type !== 'POP') return;
+      if (leaving.current) return;
+      event.preventDefault();
+      leaving.current = true;
+      router.replace('/app/calendar');
+    });
+  }, [navigation, openedFromHome]);
+
   // A link without a valid day opens today.
   const [day, setDay] = useState(() =>
     isIsoDay(requested) ? requested : garden.today,
@@ -59,7 +88,7 @@ export default function TaskDayScreen() {
           <Pressable
             testID="task-day-back"
             accessibilityRole="button"
-            onPress={() => router.back()}
+            onPress={leaveDay}
           >
             <Text style={styles.back}>‹ {t('tasks.back')}</Text>
           </Pressable>
@@ -133,6 +162,7 @@ export default function TaskDayScreen() {
                   item={item}
                   onSeen={(row) => void garden.seeRecommendation(row)}
                   onConvert={(row) => void garden.makeTask(row)}
+                  onDelete={(row) => void garden.removeRecommendation(row)}
                 />
               ))}
             </View>

@@ -8,6 +8,11 @@ import * as WebBrowser from 'expo-web-browser';
 
 jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(),
+  openAuthSessionAsync: jest.fn(),
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn() }),
 }));
 
 jest.mock('@/services/auth', () => ({
@@ -32,7 +37,7 @@ jest.mock('react-i18next', () => {
 });
 
 const mockFetch = jest.fn();
-const mockOpenBrowser = jest.mocked(WebBrowser.openBrowserAsync);
+const mockOpenBrowser = jest.mocked(WebBrowser.openAuthSessionAsync);
 const mockGetAuth = jest.mocked(getAuth);
 const mockAuthenticatedFetch = jest.mocked(authenticatedFetch);
 let mockAlert: jest.SpyInstance;
@@ -57,8 +62,8 @@ describe('CheckoutForm native (Stripe Hosted Checkout)', () => {
       json: async () => checkoutResponse,
     });
     mockOpenBrowser.mockResolvedValue({
-      type: 'opened',
-    } as Awaited<ReturnType<typeof WebBrowser.openBrowserAsync>>);
+      type: 'dismiss',
+    } as Awaited<ReturnType<typeof WebBrowser.openAuthSessionAsync>>);
   });
 
   afterEach(() => {
@@ -73,7 +78,10 @@ describe('CheckoutForm native (Stripe Hosted Checkout)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
 
     await waitFor(() =>
-      expect(mockOpenBrowser).toHaveBeenCalledWith(checkoutResponse.url),
+      expect(mockOpenBrowser).toHaveBeenCalledWith(
+        checkoutResponse.url,
+        'agritwin://payment-complete',
+      ),
     );
     expect(mockGetAuth).toHaveBeenCalled();
     expect(mockAuthenticatedFetch).toHaveBeenCalledWith(
@@ -84,7 +92,11 @@ describe('CheckoutForm native (Stripe Hosted Checkout)', () => {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-token',
         },
-        body: JSON.stringify({ items: [{ productId: '42', quantity: 3 }] }),
+        body: JSON.stringify({
+          items: [{ productId: '42', quantity: 3 }],
+          success_url: 'agritwin://payment-complete',
+          cancel_url: 'agritwin://market/basket',
+        }),
       }),
       'test-token',
     );

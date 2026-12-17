@@ -63,11 +63,10 @@ async def social_google_login(body: SocialLoginRequest):
         user = await service.get_user_by_auth_provider("google", identity["sub"])
         if user:
             return _token_pair(user.username)
-        if await service.get_user_by_email(identity["email"]):
-            raise HTTPException(
-                status_code=409,
-                detail="This email already belongs to an AgriTwin account. Sign in with that account before linking Google.",
-            )
+        existing = await service.get_user_by_email(identity["email"])
+        if existing:
+            linked = await service.link_auth_provider(existing, "google", identity["sub"])
+            return _token_pair(linked.username)
     return {
         "status": "signup_required",
         "signup_token": _signup_token("google", identity),
@@ -144,31 +143,30 @@ async def google_callback(
         service = UserService(db)
         user = await service.get_user_by_auth_provider("google", identity["sub"])
         if not user:
-            if await service.get_user_by_email(identity["email"]):
-                raise HTTPException(
-                    status_code=409,
-                    detail="This email already belongs to an AgriTwin account. Sign in with that account before linking Google.",
+            existing = await service.get_user_by_email(identity["email"])
+            if existing:
+                user = await service.link_auth_provider(existing, "google", identity["sub"])
+            else:
+                signup_token = jwt.encode(
+                    {
+                        "purpose": "google_signup",
+                        "google_sub": identity["sub"],
+                        "email": identity["email"],
+                        "name": identity.get("name") or "",
+                        "exp": datetime.now(UTC) + timedelta(minutes=10),
+                    },
+                    SECRET_KEY,
+                    algorithm=ALGORITHM,
                 )
-            signup_token = jwt.encode(
-                {
-                    "purpose": "google_signup",
-                    "google_sub": identity["sub"],
-                    "email": identity["email"],
-                    "name": identity.get("name") or "",
-                    "exp": datetime.now(UTC) + timedelta(minutes=10),
-                },
-                SECRET_KEY,
-                algorithm=ALGORITHM,
-            )
-            return templates.TemplateResponse(
-                request=request,
-                name="complete_google_signup.html",
-                context={
-                    "name": identity.get("name") or "",
-                    "email": identity["email"],
-                    "signup_token": signup_token,
-                },
-            )
+                return templates.TemplateResponse(
+                    request=request,
+                    name="complete_google_signup.html",
+                    context={
+                        "name": identity.get("name") or "",
+                        "email": identity["email"],
+                        "signup_token": signup_token,
+                    },
+                )
     access_token = create_access_token(
         {"sub": user.username, "type": "access"},
         timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),

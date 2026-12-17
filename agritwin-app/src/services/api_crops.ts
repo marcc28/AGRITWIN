@@ -1,5 +1,7 @@
+import { requestLanguage } from './appLanguage';
 import { authenticatedFetch } from './auth';
 import { invalidateCropCatalog } from './cacheInvalidation';
+import { CACHE_MAX_AGE_MS, queryClient } from './queryClient';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -25,25 +27,40 @@ export type FaoCropSuggestion = {
   scientific_name: string | null;
 };
 
+/** A translated catalogue answer stays on the phone until the cache expires. */
+function rememberCrops<T>(
+  key: readonly unknown[],
+  load: () => Promise<T>,
+): Promise<T> {
+  return queryClient.fetchQuery({
+    queryKey: key,
+    staleTime: CACHE_MAX_AGE_MS,
+    queryFn: load,
+  });
+}
+
 export async function suggestFaoCrops(
   query: string,
   token: string,
-  language = 'ca',
+  language = requestLanguage(),
 ): Promise<FaoCropSuggestion[]> {
-  if (query.trim().length < 2) return [];
-  const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(query.trim())}`,
-    {
-      headers: {
-        ...getHeaders(token),
-        'Accept-Language': language,
+  const normalized = query.trim();
+  if (normalized.length < 2) return [];
+  return rememberCrops(['crops', 'suggest', language, normalized], async () => {
+    const response = await authenticatedFetch(
+      `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(normalized)}`,
+      {
+        headers: {
+          ...getHeaders(token),
+          'Accept-Language': language,
+        },
       },
-    },
-  );
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.detail || 'FAO crop suggestions are unavailable');
-  return data as FaoCropSuggestion[];
+    );
+    const data = await response.json();
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error(data.detail || 'errors.api.faoSuggest');
+    return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
+  });
 }
 
 export async function resolveFaoCrop(
@@ -56,8 +73,7 @@ export async function resolveFaoCrop(
     body: JSON.stringify({ fao_id: crop.fao_id, name: crop.name }),
   });
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.detail || 'The selected FAO crop could not be saved');
+  if (!response.ok) throw new Error(data.detail || 'errors.api.faoSave');
   return data as Crop;
 }
 
@@ -80,10 +96,11 @@ export type CountResponse = {
 // HELPER: AUTH HEADERS
 // --------------------------------------------------
 
-function getHeaders(token: string, contentType = false) {
+function getHeaders(token: string, contentType = false, language = false) {
   return {
     Accept: 'application/json',
     Authorization: `Bearer ${token}`,
+    ...(language ? { 'Accept-Language': requestLanguage() } : {}),
     ...(contentType ? { 'Content-Type': 'application/json' } : {}),
   };
 }
@@ -98,33 +115,40 @@ export async function getCrops(
   token: string,
   name?: string,
 ): Promise<Crop[]> {
-  const params = new URLSearchParams({
-    offset: String(offset),
-    limit: String(limit),
-  });
+  const language = requestLanguage();
+  const trimmed = name?.trim() ?? '';
+  return rememberCrops(
+    ['crops', 'catalog', 'list', language, offset, limit, trimmed],
+    async () => {
+      const params = new URLSearchParams({
+        offset: String(offset),
+        limit: String(limit),
+      });
 
-  if (name?.trim()) {
-    params.append('name', name.trim());
-  }
+      if (trimmed) {
+        params.append('name', trimmed);
+      }
 
-  const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops?${params.toString()}`,
-    {
-      method: 'GET',
-      headers: getHeaders(token),
+      const response = await authenticatedFetch(
+        `${API_URL}/api/v1/crops?${params.toString()}`,
+        {
+          method: 'GET',
+          headers: getHeaders(token, false, true),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'errors.api.loadCrops',
+        );
+      }
+      return data as Crop[];
     },
   );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'Error obtenint els cultius',
-    );
-  }
-  return data as Crop[];
 }
 
 // --------------------------------------------------
@@ -135,25 +159,28 @@ export async function getCropById(
   id: string | number,
   token: string,
 ): Promise<Crop> {
-  const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops/${encodeURIComponent(id)}`,
-    {
-      method: 'GET',
-      headers: getHeaders(token),
+  return rememberCrops(
+    ['crops', 'catalog', 'one', requestLanguage(), String(id)],
+    async () => {
+      const response = await authenticatedFetch(
+        `${API_URL}/api/v1/crops/${encodeURIComponent(id)}`,
+        {
+          method: 'GET',
+          headers: getHeaders(token, false, true),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string' ? data.detail : 'errors.api.loadCrop',
+        );
+      }
+
+      return data as Crop;
     },
   );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'No s’ha pogut carregar el cultiu',
-    );
-  }
-
-  return data as Crop;
 }
 
 // --------------------------------------------------
@@ -164,23 +191,30 @@ export async function searchCrops(
   name: string,
   token: string,
 ): Promise<Crop[]> {
-  const response = await authenticatedFetch(
-    `${API_URL}/api/v1/crops/search?name=${encodeURIComponent(name)}`,
-    {
-      method: 'GET',
-      headers: getHeaders(token),
+  return rememberCrops(
+    ['crops', 'search', requestLanguage(), name],
+    async () => {
+      const response = await authenticatedFetch(
+        `${API_URL}/api/v1/crops/search?name=${encodeURIComponent(name)}`,
+        {
+          method: 'GET',
+          headers: getHeaders(token, false, true),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'errors.api.searchCrops',
+        );
+      }
+
+      return data as Crop[];
     },
   );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string' ? data.detail : 'Error cercant cultius',
-    );
-  }
-
-  return data as Crop[];
 }
 
 // --------------------------------------------------
@@ -199,7 +233,7 @@ export async function getCropsCount(token: string): Promise<number> {
     throw new Error(
       typeof (data as any).detail === 'string'
         ? (data as any).detail
-        : 'Error obtenint el nombre total de cultius',
+        : 'errors.api.cropCount',
     );
   }
 
@@ -224,7 +258,7 @@ export async function createCrop(
 
   if (!response.ok) {
     throw new Error(
-      typeof data.detail === 'string' ? data.detail : 'Error creant el cultiu',
+      typeof data.detail === 'string' ? data.detail : 'errors.api.createCrop',
     );
   }
 
@@ -254,9 +288,7 @@ export async function updateCrop(
 
   if (!response.ok) {
     throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : 'Error actualitzant el cultiu',
+      typeof data.detail === 'string' ? data.detail : 'errors.api.updateCrop',
     );
   }
 
@@ -284,9 +316,7 @@ export async function deleteCrop(
     const data = await response.json().catch(() => null);
 
     throw new Error(
-      typeof data?.detail === 'string'
-        ? data.detail
-        : 'Error eliminant el cultiu',
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.deleteCrop',
     );
   }
 

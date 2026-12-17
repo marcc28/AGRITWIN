@@ -18,6 +18,7 @@ class FaoCrop:
     scientific_name: str | None
     category: str | None
     aliases: tuple[str, ...]
+    english_name: str | None = None
 
 
 def normalize_query(value: str) -> str:
@@ -86,6 +87,7 @@ class FaoCropCatalog:
                         crops = [
                             replace(
                                 crop,
+                                english_name=english[crop.fao_id].name,
                                 aliases=tuple(
                                     sorted(set(crop.aliases) | set(english[crop.fao_id].aliases))
                                 ),

@@ -118,6 +118,7 @@ export const styles = StyleSheet.create({
 
   buttonsContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: -15,
   },
@@ -129,16 +130,20 @@ export const styles = StyleSheet.create({
   },
 
   button: {
-    height: 55,
+    minHeight: 55,
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
 
   buttonText: {
     color: Colors.light.surface,
     fontWeight: 'bold',
     fontSize: 16,
+    textAlign: 'center',
+    flexShrink: 1,
   },
 
   socialIcon: {

@@ -20,8 +20,7 @@ async function signupNewUser() {
 
   await device.pressBack();
 
-  await element(by.id('privacy-checkbox-press')).tap();
-  await element(by.id('security-checkbox-press')).tap();
+  await element(by.id('legal-checkbox')).tap();
 
   await element(by.id('signup-button')).tap();
   await new Promise((resolve) => setTimeout(resolve, 7000));

@@ -1,3 +1,4 @@
+import { requestLanguage } from '@/services/appLanguage';
 import {
   createFieldCrop,
   deleteFieldZone,
@@ -58,6 +59,7 @@ describe('field crops api', () => {
         headers: {
           Accept: 'application/json',
           Authorization: 'Bearer token',
+          'Accept-Language': requestLanguage(),
         },
       },
     );
@@ -108,7 +110,7 @@ describe('field crops api', () => {
     }) as jest.Mock;
 
     await expect(deleteFieldZone(7, 2, 'token')).rejects.toThrow(
-      'No s’ha pogut eliminar la zona',
+      'errors.api.deleteZone',
     );
   });
 
@@ -213,21 +215,13 @@ describe('field crops api', () => {
   });
 
   it.each([
-    [getFieldCrops, [0, 10, 'token'], 'Error obtenint els cultius del camp'],
-    [
-      getFieldCropsCount,
-      ['token'],
-      'Error obtenint el nombre de cultius dels camps',
-    ],
-    [
-      getFieldCropById,
-      [15, 'token'],
-      'No s’ha pogut carregar el cultiu del camp',
-    ],
+    [getFieldCrops, [0, 10, 'token'], 'errors.api.loadFieldCrops'],
+    [getFieldCropsCount, ['token'], 'errors.api.fieldCropCount'],
+    [getFieldCropById, [15, 'token'], 'errors.api.loadFieldCrop'],
     [
       updateFieldCrop,
       [15, { status: 'planted' }, 'token'],
-      'Error actualitzant el cultiu del camp',
+      'errors.api.updateFieldCrop',
     ],
   ])(
     'uses a fallback API error when detail is not a string',
@@ -268,7 +262,7 @@ describe('field crops api', () => {
     }) as jest.Mock;
 
     await expect(deleteFieldCrop(15, 'token')).rejects.toThrow(
-      'Error eliminant el cultiu del camp',
+      'errors.api.deleteFieldCrop',
     );
   });
 

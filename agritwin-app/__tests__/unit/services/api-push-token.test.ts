@@ -52,8 +52,6 @@ describe('push token api', () => {
   it('fails when the backend does not save it', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 422 });
 
-    await expect(savePushToken(TOKEN)).rejects.toThrow(
-      'Could not save the push token',
-    );
+    await expect(savePushToken(TOKEN)).rejects.toThrow('errors.api.pushToken');
   });
 });

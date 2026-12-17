@@ -165,6 +165,15 @@ describe('AccountCard', () => {
     });
     fireEvent.press(screen.getByText('languages.spanish'));
 
+    expect(
+      screen.getByRole('button', { name: 'languages.spanish' }).props
+        .accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(
+      screen.getByRole('button', { name: 'languages.catalan' }).props
+        .accessibilityState,
+    ).toMatchObject({ selected: false });
+
     await waitFor(() => {
       expect(mockChangeLanguage).toHaveBeenCalledWith('es');
       expect(mockedUpdateMe).toHaveBeenCalledWith(

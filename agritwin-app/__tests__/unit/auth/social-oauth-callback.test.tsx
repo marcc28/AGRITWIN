@@ -7,6 +7,13 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { provider?: string }) =>
+      options?.provider ? `${key}:${options.provider}` : key,
+  }),
+}));
+
 import SocialOAuthCallbackScreen from '@/app/auth/oauth-callback';
 
 import {
@@ -112,9 +119,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('Finalitzant la sessió amb Google...'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:Google')).toBeTruthy();
   });
 
   it('renders the Facebook loading message', () => {
@@ -129,9 +134,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('Finalitzant la sessió amb Facebook...'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:Facebook')).toBeTruthy();
   });
 
   it('renders the X loading message', () => {
@@ -144,7 +147,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(screen.getByText('Finalitzant la sessió amb X...')).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:X')).toBeTruthy();
   });
 
   // Missing parameters
@@ -156,9 +159,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
 
     expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
   });
@@ -170,9 +171,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
   });
 
   it('shows an error when both parameters are missing', () => {
@@ -180,9 +179,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
-    ).toBeTruthy();
+    expect(screen.getByText('oauth.missingTicket')).toBeTruthy();
   });
 
   // Web platform
@@ -209,7 +206,10 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith('ticket-123');
+      expect(exchangeGoogleLoginTicket).toHaveBeenCalledWith(
+        'ticket-123',
+        'login',
+      );
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
         'access-token',
@@ -234,6 +234,7 @@ describe('SocialOAuthCallbackScreen', () => {
     await waitFor(() => {
       expect(exchangeFacebookLoginTicket).toHaveBeenCalledWith(
         'facebook-ticket',
+        'login',
       );
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
@@ -255,7 +256,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket');
+      expect(exchangeXLoginTicket).toHaveBeenCalledWith('x-ticket', 'login');
       expect(setAuth).toHaveBeenCalledWith(
         'joan',
         'access-token',
@@ -320,7 +321,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('Proveïdor social no vàlid.')).toBeTruthy();
+      expect(screen.getByText('oauth.invalidProvider')).toBeTruthy();
     });
 
     expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
@@ -352,7 +353,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('No s’ha pogut iniciar sessió.')).toBeTruthy();
+      expect(screen.getByText('oauth.failed')).toBeTruthy();
     });
   });
 
@@ -425,7 +426,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    const loginButton = await screen.findByText('Torna a iniciar sessió');
+    const loginButton = await screen.findByText('oauth.retry');
 
     fireEvent.press(loginButton);
 

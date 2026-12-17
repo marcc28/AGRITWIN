@@ -5,9 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { getField } from '@/services/api';
 import { getCropById, type Crop } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
+import { requestLanguage } from '@/services/appLanguage';
 import { getAuth } from '@/services/auth';
+import { useSceneActive } from '@/hooks/use-scene-active';
 
 import FieldCanvas from './FieldCanvas';
+import { startingQuality } from './sceneLimits';
 import FieldFallback from './FieldFallback';
 import { adaptField, type FieldSceneData, type VisualZone } from './geometry';
 import supports3D from './supports3D';
@@ -62,6 +65,7 @@ export default function FieldVisualization({
   onSelectZone?: (id: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const focused = useSceneActive();
   const [field, setField] = useState<FieldSceneData | null>(null);
   const [fieldType, setFieldType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +86,7 @@ export default function FieldVisualization({
   const [angle, setAngle] = useState(Math.PI / 4);
   const [zoom, setZoom] = useState(1);
   const [wind, setWind] = useState(false);
-  const [quality, setQuality] = useState<'low' | 'high'>('high');
+  const [quality, setQuality] = useState<'low' | 'high'>(startingQuality);
 
   useEffect(() => {
     let active = true;
@@ -125,7 +129,7 @@ export default function FieldVisualization({
     return () => {
       active = false;
     };
-  }, [fieldId]);
+  }, [fieldId, requestLanguage()]);
 
   const selectedZone = useMemo(
     () => field?.zones.find((zone) => zone.id === selectedZoneId),
@@ -159,9 +163,7 @@ export default function FieldVisualization({
         <ActivityIndicator accessibilityLabel={t('field3d.loading')} />
       )}
       {error && (
-        <Text style={{ color: '#a43e3e' }}>
-          {t('field3d.loadError')}: {error}
-        </Text>
+        <Text style={{ color: '#a43e3e' }}>{t('field3d.loadError')}</Text>
       )}
       {!loading && !error && !field && (
         <Text testID="field3d-empty" style={{ color: '#637168' }}>
@@ -184,7 +186,7 @@ export default function FieldVisualization({
           >
             {sceneFailed ? (
               <FieldFallback field={field} message={t('field3d.fallback')} />
-            ) : (
+            ) : focused ? (
               <SceneErrorBoundary onError={() => setSceneFailed(true)}>
                 <FieldCanvas
                   field={field}
@@ -204,6 +206,8 @@ export default function FieldVisualization({
                   onSlow={() => setQuality('low')}
                 />
               </SceneErrorBoundary>
+            ) : (
+              <View testID="field3d-paused" style={{ flex: 1 }} />
             )}
           </View>
           <View

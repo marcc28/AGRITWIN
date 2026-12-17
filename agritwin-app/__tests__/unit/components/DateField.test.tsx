@@ -3,6 +3,10 @@ import { Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import DateTimePicker from '@expo/ui/datetimepicker';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 import { DateField } from '@/components/DateField';
 
 jest.mock('@expo/ui/datetimepicker', () => jest.fn(() => null));
@@ -88,13 +92,13 @@ describe('DateField', () => {
     });
     act(() => props.onValueChange({}, null));
     act(() => props.onValueChange({}, new Date(2026, 1, 3)));
-    fireEvent.press(screen.getByText('Cancel·lar'));
+    fireEvent.press(screen.getByText('common.dismiss'));
     expect(onChange).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByRole('button', { name: 'Plantat el' }));
     const reopenedProps = picker.mock.calls[picker.mock.calls.length - 1][0];
     act(() => reopenedProps.onValueChange({}, new Date(2026, 1, 3)));
-    fireEvent.press(screen.getByText('Fet'));
+    fireEvent.press(screen.getByText('common.done'));
     expect(onChange).toHaveBeenCalledWith('2026-02-03');
   });
 
@@ -112,8 +116,8 @@ describe('DateField', () => {
     let props = picker.mock.calls[picker.mock.calls.length - 1][0];
     expect(props).toMatchObject({
       presentation: 'dialog',
-      positiveButton: { label: 'Fet' },
-      negativeButton: { label: 'Cancel·lar' },
+      positiveButton: { label: 'common.done' },
+      negativeButton: { label: 'common.dismiss' },
     });
     act(() => {
       props.onValueChange({}, null);

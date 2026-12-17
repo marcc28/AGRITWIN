@@ -13,6 +13,7 @@ import {
 import * as WebBrowser from 'expo-web-browser';
 
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { setAuth } from '../services/auth';
 import { routeAfterAuth } from '../services/routeAfterAuth';
@@ -41,7 +42,17 @@ type Props = {
   onLoadingChange: (loading: boolean) => void;
   onError: (message: string) => void;
   title: string;
+  mode?: 'login' | 'signup';
 };
+
+export const SOCIAL_EMAIL_EXISTS = 'socialEmailExists';
+
+function isExistingAccount(error: unknown) {
+  return (
+    error instanceof Error &&
+    /already belongs to an AgriTwin account/i.test(error.message)
+  );
+}
 
 export default function SocialLoginButtons({
   styles,
@@ -49,14 +60,17 @@ export default function SocialLoginButtons({
   onLoadingChange,
   onError,
   title,
+  mode = 'login',
 }: Props) {
+  const { t } = useTranslation();
   const launchOAuthLogin = async (provider: 'google' | 'x' | 'facebook') => {
     try {
       onLoadingChange(true);
       onError('');
 
+      const intent = mode === 'signup' ? 'signup' : 'login';
       const redirectUri = Linking.createURL('auth/oauth-callback', {
-        queryParams: { provider },
+        queryParams: { provider, intent },
       });
       const loginPath =
         provider === 'google'
@@ -77,22 +91,24 @@ export default function SocialLoginButtons({
 
       const ticket = new URL(result.url).searchParams.get('ticket');
       if (!ticket) {
-        throw new Error(`${providerLabel(provider)} login ticket missing`);
+        throw new Error(
+          t('oauth.ticketMissing', { provider: providerLabel(provider) }),
+        );
       }
 
       // On native, the auth session returns the callback URL directly on iOS,
       // while Android may also route the same URL through Expo Router.
       if (Platform.OS !== 'web') {
-        await completeSocialLogin(provider, ticket);
+        await completeSocialLogin(provider, ticket, intent);
         return;
       }
 
       const authResult =
         provider === 'google'
-          ? await exchangeGoogleLoginTicket(ticket)
+          ? await exchangeGoogleLoginTicket(ticket, intent)
           : provider === 'x'
-            ? await exchangeXLoginTicket(ticket)
-            : await exchangeFacebookLoginTicket(ticket);
+            ? await exchangeXLoginTicket(ticket, intent)
+            : await exchangeFacebookLoginTicket(ticket, intent);
 
       if ('signup_token' in authResult) {
         router.push({
@@ -115,11 +131,22 @@ export default function SocialLoginButtons({
       await routeAfterAuth();
     } catch (error) {
       console.error(`${provider} login error:`, error);
+      if (isExistingAccount(error)) {
+        if (mode === 'signup') {
+          router.replace({
+            pathname: '/auth/login',
+            params: { notice: SOCIAL_EMAIL_EXISTS },
+          });
+          return;
+        }
+        onError(SOCIAL_EMAIL_EXISTS);
+        return;
+      }
 
       onError(
         error instanceof Error
-          ? error.message
-          : `${providerLabel(provider)} authentication failed`,
+          ? t(error.message)
+          : t('oauth.authFailed', { provider: providerLabel(provider) }),
       );
     } finally {
       onLoadingChange(false);

@@ -4,6 +4,20 @@ import { Platform, ScrollView, View } from 'react-native';
 
 import { ProductImageCarousel } from '@/components/ProductImageCarousel';
 
+jest.mock('react-i18next', () => {
+  const locale = jest.requireActual('../../../i18n/locales/ca.json');
+  const t = (key: string, options?: Record<string, unknown>) => {
+    const value = key
+      .split('.')
+      .reduce((current: any, part) => current?.[part], locale);
+    if (typeof value !== 'string') return key;
+    return value.replace(/{{(\w+)}}/g, (_match, name) =>
+      String(options?.[name] ?? ''),
+    );
+  };
+  return { useTranslation: () => ({ t }) };
+});
+
 describe('ProductImageCarousel', () => {
   const originalOS = Platform.OS;
 

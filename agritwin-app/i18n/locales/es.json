@@ -2,12 +2,14 @@
   "common": {
     "error": "Error",
     "success": "Éxito",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "done": "Hecho",
+    "confirm": "Confirmar",
+    "dismiss": "Cancelar"
   },
   "home": {
     "titleFirst": "Tu huerto,",
     "titleSecond": "cada día mejor.",
-    "subtitle": "Tareas, tiempo y cultivos adaptados a tu huerto.",
     "workingOn": "Trabajaremos en el campo",
     "todayTasks": "Tareas de hoy",
     "todayTasksHint": "Ver las tareas programadas para hoy",
@@ -57,7 +59,7 @@
       "update": "No se ha podido actualizar la tarea",
       "delete": "No se ha podido borrar la tarea"
     },
-    "recommendations": "Avisos",
+    "recommendations": "Recomendaciones",
     "done": "Hechas",
     "edit": "Editar tarea",
     "aiBadge": "IA",
@@ -109,6 +111,14 @@
     "planted": "Plantado",
     "noDate": "Fecha no disponible",
     "expectedHarvest": "Cosecha prevista",
+    "harvestedAsk": "¿Ya se ha recogido esta plantación?",
+    "searchCrop": "Buscar un cultivo",
+    "searchHint": "Escribe al menos dos letras.",
+    "noCropMatch": "Ningún cultivo coincide con la búsqueda.",
+    "saveZone": "Guardar",
+    "savingZone": "Guardando…",
+    "saveFailed": "No se ha podido guardar el cultivo.",
+    "harvestFailed": "No se ha podido quitar el cultivo de la zona.",
     "status": "Estado",
     "statuses": {
       "planned": "Planificado",
@@ -118,16 +128,18 @@
   },
   "login": {
     "title": "Iniciar sesión",
-    "username": "Nombre de usuario",
+    "username": "Nombre de usuario o correo",
     "password": "Contraseña",
+    "forgotPassword": "¿Has olvidado la contraseña?",
     "socialLogin": "O inicia sesión con",
     "signUp": "Crear cuenta",
     "logIn": "Iniciar sesión",
     "loggingIn": "Iniciando sesión...",
     "errors": {
-      "usernameAndPassword": "Introduce el nombre de usuario y la contraseña",
-      "username": "Introduce el nombre de usuario",
+      "usernameAndPassword": "Introduce el nombre de usuario o el correo y la contraseña",
+      "username": "Introduce el nombre de usuario o el correo",
       "password": "Introduce la contraseña",
+      "socialEmailExists": "Este correo ya tiene una cuenta de AgriTwin. Inicia sesión para entrar.",
       "invalidCredentials": "Contraseña incorrecta. Regístrate si no tienes una cuenta."
     },
     "noAccount": "¿No tienes una cuenta?"
@@ -140,7 +152,7 @@
     "passwordConfirmation": "Repetir contraseña",
     "acceptPrivacy": "Acepto el Aviso de privacidad",
     "acceptSecurity": "Acepto la Política de seguridad",
-    "socialLogin": "O inicia sesión con",
+    "socialLogin": "O crea una cuenta con",
     "logIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
     "createProviderAccount": "Regístrate como proveedor",
@@ -153,7 +165,9 @@
       "invalidEmail": "Formato de correo electrónico incorrecto",
       "passwordMismatch": "Las contraseñas no coinciden",
       "createFailed": "No se ha podido crear la cuenta",
-      "legalRequired": "Debes aceptar la Privacy Notice y la Security Policy para crear una cuenta."
+      "legalRequired": "Debes aceptar el aviso de privacidad y la política de seguridad para crear una cuenta.",
+      "privacyRequired": "Tienes que aceptar el aviso de privacidad",
+      "securityRequired": "Tienes que aceptar la política de seguridad"
     },
     "legal": {
       "privacy": "Aviso de privacidad",
@@ -162,6 +176,17 @@
       "loading": "Cargando documento...",
       "close": "Cerrar",
       "loadError": "No se ha podido cargar el documento"
+    },
+    "createdTitle": "Cuenta creada",
+    "social": {
+      "completeWith": "Completa el registro con {{provider}}",
+      "providerFallback": "el proveedor social",
+      "welcome": "Te damos la bienvenida a AgriTwin{{name}}",
+      "emailPlaceholder": "nombre@ejemplo.com",
+      "invalid": "El registro no es válido. Vuelve a iniciar sesión con el proveedor social.",
+      "usernameRequired": "Escribe un nombre de usuario.",
+      "emailRequired": "Escribe tu correo para completar el registro.",
+      "failed": "No se ha podido completar el registro."
     }
   },
   "providerSignup": {
@@ -435,7 +460,7 @@
       },
       "areaLabel": "Superficie",
       "areaUnitLabel": "Unidad de superficie",
-      "automaticArea": "Superficie calculada a partir de los límites. Cambia la unidad o elimina los límites para introducirla a mano.",
+      "automaticArea": "Superficie calculada a partir de los límites.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -445,7 +470,9 @@
       },
       "boundary": {
         "section": "Límites del campo",
-        "optional": "Opcional: marca las esquinas para calcular la superficie.",
+        "optional": "Opcional. Dibuja una forma aproximada o escribe la superficie.",
+        "required": "Marca las esquinas. La superficie se calcula al aceptar.",
+        "addPoint": "Añadir punto",
         "draw": "Selecciona las esquinas",
         "edit": "Edita los límites",
         "remove": "Elimina los límites e introduce la superficie a mano",
@@ -555,6 +582,14 @@
       "zoneEditorHint": "El contorno verde y las zonas excluidas rojas permanecen fijos. Marca los puntos de la zona en azul.",
       "zoneArea": "Superficie de la zona: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Toca el mapa. Con tres puntos confirma la zona y sigue con la siguiente.",
+      "needShape": "Dibuja el campo en el paso anterior si quieres añadir zonas.",
+      "confirm": "Confirmar zona",
+      "save": "Guardar zona",
+      "corners": "{{count}} puntos",
+      "empty": "Todavía no hay zonas. Puedes seguir sin ellas."
+    },
     "fieldZonePreview": {
       "legend": "Verde: límite del campo · Rojo: zona excluida · Morado: zona dibujada"
     },
@@ -568,6 +603,9 @@
       "allZones": "Todas las zonas",
       "addCrop": "Añadir otro cultivo",
       "selectFaoCrop": "Selecciona un cultivo de las sugerencias de la FAO.",
+      "noMatches": "Ningún cultivo coincide con la búsqueda.",
+      "searchFailed": "No se ha podido buscar. Inténtalo de nuevo.",
+      "pickFromList": "Elige un cultivo de la lista para guardarlo.",
       "zoneAlreadyHasCrop": "Cada zona solo puede tener un cultivo actual. Elige zonas distintas para cultivos distintos.",
       "sectionOutside": "La zona debe quedar completamente dentro del campo.",
       "sectionOverlap": "La zona no puede solaparse con áreas excluidas ni con otras zonas."
@@ -587,18 +625,22 @@
         },
         "characteristics": {
           "title": "Tu campo, al detalle",
-          "hint": "Indica el tipo, el suelo y la superficie. Dibuja su contorno si lo necesitas."
+          "hint": "Elige el tipo y el suelo. En campo abierto, invernadero y frutales marca las esquinas."
+        },
+        "zones": {
+          "title": "Zonas del campo",
+          "hint": "Opcional. Con tres puntos confirma la zona y dibuja la siguiente."
         },
         "crops": {
           "title": "¿Qué estás cultivando?",
-          "hint": "Añade tantos cultivos como quieras e indica las zonas donde los tienes o los tenías."
+          "hint": "Opcional. Un cultivo por zona, o uno solo si no hay zonas."
         },
         "devices": {
           "title": "Conecta con tu campo",
           "hint": "Gestiona tus dispositivos y termina cuando lo tengas todo."
         }
       },
-      "requiredHint": "El nombre, la ubicación, el tipo y la superficie son obligatorios. El suelo, los cultivos y los dispositivos son opcionales.",
+      "requiredHint": "Obligatorios: nombre, ubicación, tipo y superficie.",
       "unknownSoil": "No lo sé",
       "errors": {
         "nameTooLong": "Utiliza un máximo de 100 caracteres.",
@@ -775,6 +817,10 @@
       "addToBasket": "Añadir a la cesta",
       "addingToBasket": "Añadiendo a la cesta…",
       "checkingBasket": "Comprobando la cesta…",
+      "addedTitle": "Producto añadido",
+      "addedMessage": "Se han añadido {{quantity}} kg de {{product}} a la cesta.",
+      "addFailed": "No se ha podido añadir el producto a la cesta.",
+      "removeFailed": "No se ha podido quitar el producto de la cesta.",
       "addedTapToRemove": "Añadido a la cesta · Toca para quitarlo",
       "removeFromBasket": "Eliminar el producto de la cesta",
       "removingFromBasket": "Eliminando de la cesta…",
@@ -790,7 +836,18 @@
       "paymentConfirmation": "Stripe ha completado el proceso de pago. El servidor enviará la confirmación final del pedido.",
       "startFailed": "No se pudo iniciar el pago.",
       "preparing": "Preparando pago…",
-      "buy": "Comprar"
+      "buy": "Comprar",
+      "signIn": "Inicia sesión para poder comprar.",
+      "noStripeUrl": "El servidor no ha devuelto la URL de Stripe.",
+      "completedTitle": "Pago completado",
+      "completedBody": "El pago se ha aceptado. Ya puedes volver al mercado.",
+      "backToMarket": "Volver al mercado"
+    },
+    "photos": {
+      "image": "Imagen {{index}} de {{name}}",
+      "previous": "Imagen anterior",
+      "next": "Imagen siguiente",
+      "show": "Muestra la imagen {{index}}"
     },
     "come_to_merkat": "Volver al mercado",
     "addProduct": {
@@ -871,7 +928,7 @@
       "emptyDescription": "Añade el primer producto para empezar a gestionar tu catálogo.",
       "legalDescription": "Gestiona la información legal del mercado.",
       "termsAndConditions": "Términos y condiciones",
-      "termsDescription": "En este apartado podrás crear, editar y publicar los términos y condiciones de uso del mercado.",
+      "termsDescription": "Consulta el aviso de privacidad y la política de seguridad del mercado.",
       "comingSoon": "Módulo pendiente de conectar con el backend",
       "loading": "Cargando el centro de gestión...",
       "loadFailed": "No se ha podido cargar",
@@ -948,7 +1005,67 @@
         "alreadyExists": "Este producto ya tiene una promoción.",
         "notFound": "Este producto no tiene ninguna promoción."
       }
-    }
+    },
+    "brandEyebrow": "AGRITWIN · MERCADO",
+    "teamEyebrow": "AGRITWIN · EQUIPO",
+    "productDisplay": {
+      "image": "Imagen de {{name}}",
+      "price": "PRECIO DEL PRODUCTO",
+      "perKg": "por kg",
+      "outOfStock": "Sin stock",
+      "available": "{{count}} disponibles",
+      "quantity": "Cantidad",
+      "quantityHint": "Elige los kilos que quieres",
+      "decrease": "Reducir cantidad",
+      "increase": "Aumentar cantidad",
+      "orderTotal": "TOTAL DEL PEDIDO"
+    },
+    "result": {
+      "thanks": "¡Gracias por tu compra!",
+      "stripeReturn": "Hemos recibido la vuelta de Stripe.",
+      "checking": "Comprobando el pago...",
+      "sessionOk": "La sesión de pago se ha recibido correctamente.",
+      "sessionMissing": "No hemos recibido el identificador de la sesión de Stripe.",
+      "body": "Gracias por confiar en AgriTwin y apoyar a los productores locales.",
+      "footer": "AgriTwin · Consumo responsable, futuro sostenible"
+    },
+    "legacy": {
+      "unexpected": "Se ha producido un error inesperado.",
+      "hideTitle": "Ocultar producto",
+      "publishTitle": "Publicar producto",
+      "hideAsk": "¿Quieres ocultar \"{{name}}\" del mercado público?",
+      "publishAsk": "¿Quieres volver a publicar \"{{name}}\"?",
+      "hide": "Ocultar",
+      "publish": "Publicar",
+      "updateFailed": "No se ha podido actualizar el producto.",
+      "private": "Privado",
+      "public": "Público",
+      "units": "{{count}} unidades disponibles",
+      "edit": "✎ Editar",
+      "publishMark": "◎ Publicar",
+      "hideMark": "◉ Ocultar",
+      "loading": "Cargando tu espacio...",
+      "loadFailed": "No se ha podido cargar",
+      "retry": "Volver a intentarlo",
+      "back": "Volver",
+      "restricted": "Acceso restringido",
+      "restrictedBody": "Este espacio es solo para el equipo de gestión del mercado.",
+      "welcome": "¡Te damos la bienvenida a tu espacio!",
+      "welcomeBody": "Gestiona tus productos del mercado desde un solo sitio.",
+      "create": "Crear un producto",
+      "createHint": "Añade un producto nuevo al mercado",
+      "summary": "Tu resumen",
+      "total": "Total",
+      "publicCount": "Públicos",
+      "privateCount": "Privados",
+      "yours": "Tus productos",
+      "yoursHint": "Administra los productos que has creado.",
+      "empty": "Todavía no tienes productos",
+      "emptyHint": "Empieza añadiendo tu primer producto al mercado.",
+      "emptyAction": "Crear el primer producto"
+    },
+    "pricePlaceholder": "0,00 €",
+    "pricePerKgPlaceholder": "0,00 € / kg"
   },
   "weather": {
     "subtitle": "Previsión del tiempo",
@@ -989,7 +1106,7 @@
   },
   "field3d": {
     "title": "Vista 3D del campo",
-    "illustrative": "Las plantas identifican la especie registrada; su posición y aspecto son ilustrativos, no datos de crecimiento real.",
+    "illustrative": "Cada planta es el cultivo registrado en esa zona. La forma y el lugar son una guía, no una medida real.",
     "loading": "Cargando vista del campo",
     "loadError": "No se pudo cargar la geometría del campo",
     "noGeometry": "Este campo no tiene límites registrados. Añádelos para ver su forma real.",
@@ -1167,6 +1284,46 @@
   "startup": {
     "loading": "Preparando tus datos…"
   },
+  "readings": {
+    "subtitleField": "Datos del campo · {{count}} sensores",
+    "subtitleSensor": "Datos del sensor · {{id}}",
+    "latest": "Última lectura",
+    "maxMin": "Máx {{max}} · Mín {{min}}",
+    "evolution": "Evolución",
+    "recent": "Últimas {{count}} lecturas",
+    "first": "Primera {{time}}",
+    "last": "Última {{time}}",
+    "soilDry": "El suelo está seco",
+    "soilOk": "Humedad del suelo correcta",
+    "soilDryAdvice": "La humedad del suelo es baja. Revisa el riego, mejor a primera hora o al atardecer.",
+    "soilOkAdvice": "No hace falta regar ahora. Vuelve a comprobarlo mañana.",
+    "realOne": "Lecturas reales del dispositivo {{id}}.",
+    "realMany": "Media de {{count}} sensores del campo.",
+    "noWeather": "No incluye la previsión meteorológica.",
+    "fieldData": "Datos del campo",
+    "noField": "Todavía no tienes ningún campo.",
+    "noDevice": "Este campo todavía no tiene ningún dispositivo.",
+    "noReading": "Todavía no hay ninguna lectura.",
+    "lastReading": "Última lectura · {{time}}",
+    "measures": {
+      "temperature": {
+        "label": "Temperatura del aire",
+        "short": "Temp."
+      },
+      "air_humidity": {
+        "label": "Humedad del aire",
+        "short": "Aire"
+      },
+      "soil_humidity": {
+        "label": "Humedad del suelo",
+        "short": "Suelo"
+      },
+      "light": {
+        "label": "Luz",
+        "short": "Luz"
+      }
+    }
+  },
   "simulatedData": {
     "badge": "Datos simulados",
     "sensorHint": "Conecta una placa para ver las lecturas reales de tu campo.",
@@ -1205,7 +1362,16 @@
     "cancel": "Cancelar",
     "errors": {
       "checkoutFailed": "No se pudo iniciar la compra.",
-      "removeFailed": "Error al eliminar el producto."
+      "removeFailed": "No se ha podido quitar el producto de la cesta.",
+      "addFailed": "No se ha podido añadir el producto a la cesta.",
+      "loadFailed": "No se ha podido cargar la cesta.",
+      "updateFailed": "No se ha podido actualizar la cesta.",
+      "invalidProduct": "El producto no es válido.",
+      "invalidQuantity": "La cantidad debe ser mayor que cero.",
+      "invalidId": "El identificador del producto no es válido.",
+      "signIn": "Inicia sesión para poder comprar.",
+      "noStripeUrl": "El servidor no ha devuelto la URL de Stripe.",
+      "quantityFailed": "No se ha podido cambiar la cantidad."
     }
   },
   "notifications": {
@@ -1286,5 +1452,91 @@
     "forecastNote": "Previsión: la humedad se estima con el tiempo previsto y el consumo de agua de cada cultivo.",
     "growthGain": "+{{percent}} %",
     "thirstyShort": "Sed"
+  },
+  "oauth": {
+    "missingTicket": "El retorno social no ha incluido el ticket de sesión.",
+    "invalidProvider": "Ese proveedor social no es válido.",
+    "failed": "No se ha podido iniciar sesión.",
+    "retry": "Volver a iniciar sesión",
+    "finishing": "Terminando la sesión con {{provider}}...",
+    "googleFailed": "No se ha podido autenticar con Google",
+    "signupFailed": "No se ha podido completar el registro social",
+    "xFailed": "No se ha podido autenticar con X",
+    "facebookFailed": "No se ha podido autenticar con Facebook",
+    "ticketMissing": "Falta el tique de inicio de sesión de {{provider}}",
+    "authFailed": "No se ha podido autenticar con {{provider}}"
+  },
+  "errors": {
+    "noSession": "No se ha encontrado la sesión.",
+    "searchCrops": "No se han podido buscar cultivos",
+    "api": {
+      "createUser": "No se ha podido crear el usuario",
+      "login": "No se ha podido iniciar sesión",
+      "privacy": "No se ha podido cargar el aviso de privacidad",
+      "security": "No se ha podido cargar la política de seguridad",
+      "dashboard": "No se ha podido cargar el panel",
+      "profile": "No se ha podido cargar el perfil",
+      "saveProfile": "No se ha podido guardar el perfil",
+      "pushToken": "No se ha podido guardar el token de notificaciones",
+      "changeEmail": "No se ha podido cambiar el correo",
+      "changePassword": "No se ha podido cambiar la contraseña",
+      "loadField": "No se ha podido cargar el campo",
+      "loadFields": "No se han podido cargar los campos",
+      "updateDevice": "No se ha podido actualizar el dispositivo",
+      "removeDevice": "No se ha podido quitar el dispositivo",
+      "linkDevice": "No se ha podido vincular el dispositivo",
+      "savePosition": "No se ha podido guardar la posición",
+      "createField": "No se ha podido crear el campo",
+      "locationNotFound": "No se ha encontrado esta ubicación",
+      "saveField": "No se ha podido guardar el campo",
+      "deleteField": "No se ha podido borrar el campo",
+      "addressNotFound": "No se ha encontrado la dirección de esta ubicación",
+      "geometrySupport": "Hay que actualizar el servidor antes de guardar los límites y las zonas",
+      "recoveryEmail": "No se ha podido enviar el correo de recuperación",
+      "loadTasks": "No se han podido cargar las tareas",
+      "createTask": "No se ha podido crear la tarea",
+      "updateTask": "No se ha podido actualizar la tarea",
+      "deleteTask": "No se ha podido borrar la tarea",
+      "deleteRecommendation": "No se ha podido borrar la recomendación",
+      "updateRecommendation": "No se ha podido actualizar la recomendación",
+      "faoSuggest": "Las sugerencias de cultivos FAO no están disponibles",
+      "faoSave": "No se ha podido guardar el cultivo FAO seleccionado",
+      "loadCrops": "No se han podido obtener los cultivos",
+      "loadCrop": "No se ha podido cargar el cultivo",
+      "searchCrops": "No se han podido buscar los cultivos",
+      "cropCount": "No se ha podido obtener el número de cultivos",
+      "createCrop": "No se ha podido crear el cultivo",
+      "updateCrop": "No se ha podido actualizar el cultivo",
+      "deleteCrop": "No se ha podido eliminar el cultivo",
+      "loadZones": "No se han podido cargar las zonas del campo",
+      "deleteZone": "No se ha podido eliminar la zona",
+      "loadFieldCrops": "No se han podido obtener los cultivos del campo",
+      "fieldCropCount": "No se ha podido obtener el número de cultivos de los campos",
+      "loadFieldCrop": "No se ha podido cargar el cultivo del campo",
+      "updateFieldCrop": "No se ha podido actualizar el cultivo del campo",
+      "deleteFieldCrop": "No se ha podido eliminar el cultivo del campo",
+      "imageFile": "El navegador no ha devuelto el archivo de imagen seleccionado.",
+      "readImage": "No se ha podido leer la imagen seleccionada.",
+      "searchNews": "No se han podido buscar las noticias",
+      "loadProduct": "No se ha podido cargar el producto",
+      "loadNews": "No se han podido obtener las noticias",
+      "loadProducts": "No se han podido obtener los productos del mercado",
+      "loadNewsItem": "No se ha podido cargar la noticia",
+      "searchProducts": "No se han podido buscar los productos",
+      "newsCount": "No se ha podido obtener el número de anuncios",
+      "productCount": "No se ha podido obtener el número de productos",
+      "noSession": "No hay ninguna sesión activa. Vuelve a iniciar sesión.",
+      "createProduct": "No se ha podido crear el producto",
+      "signIn": "Tienes que iniciar sesión.",
+      "server": "Se ha producido un error al comunicar con el servidor.",
+      "sessionExpired": "La sesión ha caducado. Vuelve a iniciar sesión.",
+      "createProvider": "No se ha podido crear la cuenta de proveedor",
+      "loadRecommendations": "No se han podido obtener las recomendaciones del campo",
+      "recommendationsInvalid": "La respuesta de las recomendaciones no es válida",
+      "refreshRecommendations": "No se han podido actualizar las recomendaciones",
+      "diagnosis": "No se ha podido completar el diagnóstico",
+      "diagnosisHistory": "No se ha podido cargar el historial de diagnóstico",
+      "managerAccess": "No se ha podido comprobar el acceso de gestor"
+    }
   }
 }

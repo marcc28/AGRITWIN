@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -65,3 +66,5 @@ class SocialSignupRequest(BaseModel):
 
 class SocialTicketRequest(BaseModel):
     ticket: str = Field(min_length=1, max_length=128)
+    # Signup must not take over an existing account. Login may attach the provider.
+    intent: Literal["login", "signup"] = "signup"

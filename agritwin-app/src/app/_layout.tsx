@@ -162,7 +162,12 @@ export default function RootLayout() {
 
     async function keepCreateFieldIfNeeded() {
       try {
-        const fields = await loadGardenPickerFields();
+        let fields = await loadGardenPickerFields();
+        // A list saved before the first garden existed must not send the
+        // user back to the form. Ask the server once before doing that.
+        if (fields.length === 0) {
+          fields = await loadGardenPickerFields(true);
+        }
         if (!active) {
           return;
         }

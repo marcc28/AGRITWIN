@@ -13,6 +13,7 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   images: string[];
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function ProductImageCarousel({ images, productName, style }: Props) {
+  const { t } = useTranslation();
   const scrollRef = useRef<ScrollView>(null);
   const [frameWidth, setFrameWidth] = useState(0);
   const [frameHeight, setFrameHeight] = useState(0);
@@ -114,7 +116,10 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
             >
               <Image
                 source={{ uri }}
-                accessibilityLabel={`Imatge ${index + 1} de ${productName}`}
+                accessibilityLabel={t('market.photos.image', {
+                  index: index + 1,
+                  name: productName,
+                })}
                 resizeMode="contain"
                 style={carouselStyles.image}
               />
@@ -126,7 +131,7 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Imatge anterior"
+              accessibilityLabel={t('market.photos.previous')}
               onPress={() => goToImage(activeIndex - 1)}
               disabled={activeIndex === 0}
               style={[
@@ -139,7 +144,7 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Imatge següent"
+              accessibilityLabel={t('market.photos.next')}
               onPress={() => goToImage(activeIndex + 1)}
               disabled={activeIndex === validImages.length - 1}
               style={[
@@ -161,7 +166,9 @@ export function ProductImageCarousel({ images, productName, style }: Props) {
             <Pressable
               key={index}
               accessibilityRole="tab"
-              accessibilityLabel={`Mostra la imatge ${index + 1}`}
+              accessibilityLabel={t('market.photos.show', {
+                index: index + 1,
+              })}
               accessibilityState={{ selected: activeIndex === index }}
               onPress={() => goToImage(index)}
               style={carouselStyles.dotTarget}

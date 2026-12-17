@@ -193,16 +193,17 @@ export function getMarketStyles(
     TapWrap: {
       alignSelf: 'center',
       width: '100%',
-      maxWidth: layout.contentWidth,
+      maxWidth: layout.maxContentWidth,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      paddingHorizontal: layout.horizontalInset,
+      gap: 6,
       minHeight: search.minHeight,
     },
 
     searchWrap: {
-      alignSelf: 'center',
-      width: '75%',
+      flex: 1,
+      minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
       marginTop: search.marginTop,

@@ -4,6 +4,7 @@ import {
   Pressable,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,12 +12,14 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { AuthScroll, authCardStyle } from '../../components/AuthScroll';
 import { forgotPassword } from '../../services/api';
 import { styles } from '../../styles/login.styles';
 import { Gradients } from '../../constants/theme';
 
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,7 +54,7 @@ export default function ForgotPasswordScreen() {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('forgotPassword.errors.sendFailed'),
       );
     } finally {
@@ -60,8 +63,8 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.container}>
+    <AuthScroll>
+      <View style={[styles.container, authCardStyle(width)]}>
         <Text style={styles.heading}>AgriTwin</Text>
 
         <Text style={styles.subtitle}>{t('forgotPassword.title')}</Text>
@@ -129,6 +132,6 @@ export default function ForgotPasswordScreen() {
           <Text style={styles.linkText}>{t('forgotPassword.back')}</Text>
         </Pressable>
       </View>
-    </View>
+    </AuthScroll>
   );
 }
