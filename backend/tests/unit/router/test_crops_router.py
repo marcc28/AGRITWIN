@@ -273,9 +273,10 @@ async def test_suggest_crops_returns_the_english_catalog_name(monkeypatch):
 async def test_suggest_crops_translates_result_names(monkeypatch):
     from api.v1 import crops as crops_router
 
-    async def translate(content, language, source_language=None):
+    async def translate(content, language, source_language=None, note=None):
         if "query" in content:
             return {"query": "tomate"}
+        assert note
         return {"0": "Tomàquet"}
 
     catalog = AsyncMock(
@@ -307,10 +308,11 @@ async def test_suggest_crops_reuses_a_translation_it_already_has(monkeypatch):
 
     calls = []
 
-    async def translate(content, language, source_language=None):
+    async def translate(content, language, source_language=None, note=None):
         calls.append(content)
         if "query" in content:
             return {"query": "tomate"}
+        assert note
         return {"0": "Tomàquet"}
 
     catalog = AsyncMock(
