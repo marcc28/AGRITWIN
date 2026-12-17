@@ -1,4 +1,4 @@
-import { queryClient } from '@/services/queryClient';
+import { CACHE_MAX_AGE_MS, queryClient } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
 import {
   forgetField,
@@ -113,7 +113,7 @@ describe('query cache', () => {
 
     it('refetches catalogue pages when their preloaded source is stale', async () => {
       queryClient.setQueryData(queryKeys.cropCatalog, catalog, {
-        updatedAt: Date.now() - 2 * 60 * 60 * 1000,
+        updatedAt: Date.now() - CACHE_MAX_AGE_MS - 1000,
       });
       (getCrops as jest.Mock).mockResolvedValue(catalog.slice(1, 51));
 

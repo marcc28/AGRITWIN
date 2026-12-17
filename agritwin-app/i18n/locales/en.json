@@ -2,7 +2,10 @@
   "common": {
     "error": "Error",
     "success": "Success",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "done": "Done",
+    "confirm": "Confirm",
+    "dismiss": "Cancel"
   },
   "home": {
     "titleFirst": "Your garden,",
@@ -162,7 +165,9 @@
       "invalidEmail": "Invalid email format",
       "passwordMismatch": "Passwords do not match",
       "legalRequired": "You must accept the Privacy Notice and Security Policy to create an account.",
-      "createFailed": "The account could not be created"
+      "createFailed": "The account could not be created",
+      "privacyRequired": "You must accept the privacy notice",
+      "securityRequired": "You must accept the security policy"
     },
     "legal": {
       "privacy": "Privacy Notice",
@@ -171,6 +176,17 @@
       "loading": "Loading document...",
       "close": "Close",
       "loadError": "The document could not be loaded"
+    },
+    "createdTitle": "Account created",
+    "social": {
+      "completeWith": "Finish signing up with {{provider}}",
+      "providerFallback": "your social provider",
+      "welcome": "Welcome to AgriTwin{{name}}",
+      "emailPlaceholder": "name@example.com",
+      "invalid": "This signup is not valid. Sign in again with the social provider.",
+      "usernameRequired": "Enter a username.",
+      "emailRequired": "Enter your email to finish signing up.",
+      "failed": "The account could not be created."
     }
   },
   "providerSignup": {
@@ -989,7 +1005,67 @@
         "alreadyExists": "This product already has a promotion.",
         "notFound": "This product has no promotion."
       }
-    }
+    },
+    "brandEyebrow": "AGRITWIN · MARKET",
+    "teamEyebrow": "AGRITWIN · TEAM",
+    "productDisplay": {
+      "image": "Image of {{name}}",
+      "price": "PRODUCT PRICE",
+      "perKg": "per kg",
+      "outOfStock": "Out of stock",
+      "available": "{{count}} available",
+      "quantity": "Quantity",
+      "quantityHint": "Choose how many kilos you want",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "orderTotal": "ORDER TOTAL"
+    },
+    "result": {
+      "thanks": "Thank you for your purchase!",
+      "stripeReturn": "We received the return from Stripe.",
+      "checking": "Checking the payment...",
+      "sessionOk": "The payment session was received.",
+      "sessionMissing": "We did not receive the Stripe session id.",
+      "body": "Thank you for trusting AgriTwin and supporting local growers.",
+      "footer": "AgriTwin · Responsible consumption, a sustainable future"
+    },
+    "legacy": {
+      "unexpected": "Something unexpected went wrong.",
+      "hideTitle": "Hide product",
+      "publishTitle": "Publish product",
+      "hideAsk": "Hide \"{{name}}\" from the public market?",
+      "publishAsk": "Publish \"{{name}}\" again?",
+      "hide": "Hide",
+      "publish": "Publish",
+      "updateFailed": "The product could not be updated.",
+      "private": "Private",
+      "public": "Public",
+      "units": "{{count}} units available",
+      "edit": "✎ Edit",
+      "publishMark": "◎ Publish",
+      "hideMark": "◉ Hide",
+      "loading": "Loading your space...",
+      "loadFailed": "Could not load",
+      "retry": "Try again",
+      "back": "Back",
+      "restricted": "Restricted access",
+      "restrictedBody": "This space is only for members of the market management team.",
+      "welcome": "Welcome to your space!",
+      "welcomeBody": "Manage your market products in one place.",
+      "create": "Create a product",
+      "createHint": "Add a new product to the market",
+      "summary": "Your summary",
+      "total": "Total",
+      "publicCount": "Public",
+      "privateCount": "Private",
+      "yours": "Your products",
+      "yoursHint": "Manage the products you created.",
+      "empty": "You have no products yet",
+      "emptyHint": "Start by adding your first product to the market.",
+      "emptyAction": "Create the first product"
+    },
+    "pricePlaceholder": "0.00 €",
+    "pricePerKgPlaceholder": "0.00 € / kg"
   },
   "weather": {
     "subtitle": "Weather forecast",
@@ -1025,8 +1101,25 @@
       "veryHigh": "Very high",
       "extreme": "Extreme"
     },
-    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "compass": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+    ]
   },
   "field3d": {
     "title": "3D field view",
@@ -1223,7 +1316,30 @@
     "soilOkAdvice": "No need to water right now. Check again tomorrow.",
     "realOne": "Real readings from device {{id}}.",
     "realMany": "Average of {{count}} sensors in the field.",
-    "noWeather": "Weather forecast is not included."
+    "noWeather": "Weather forecast is not included.",
+    "fieldData": "Field data",
+    "noField": "You do not have a field yet.",
+    "noDevice": "This field has no device yet.",
+    "noReading": "There is no reading yet.",
+    "lastReading": "Latest reading · {{time}}",
+    "measures": {
+      "temperature": {
+        "label": "Air temperature",
+        "short": "Temp."
+      },
+      "air_humidity": {
+        "label": "Air humidity",
+        "short": "Air"
+      },
+      "soil_humidity": {
+        "label": "Soil moisture",
+        "short": "Soil"
+      },
+      "light": {
+        "label": "Light",
+        "short": "Light"
+      }
+    }
   },
   "simulatedData": {
     "badge": "Simulated data",
@@ -1353,5 +1469,91 @@
     "forecastNote": "Forecast: moisture is estimated from the expected weather and the water use of each crop.",
     "growthGain": "+{{percent}} %",
     "thirstyShort": "Thirsty"
+  },
+  "oauth": {
+    "missingTicket": "The social return did not include a session ticket.",
+    "invalidProvider": "That social provider is not valid.",
+    "failed": "Could not sign in.",
+    "retry": "Sign in again",
+    "finishing": "Finishing sign-in with {{provider}}...",
+    "googleFailed": "Google authentication failed",
+    "signupFailed": "Could not complete social signup",
+    "xFailed": "X authentication failed",
+    "facebookFailed": "Facebook authentication failed",
+    "ticketMissing": "{{provider}} login ticket missing",
+    "authFailed": "{{provider}} authentication failed"
+  },
+  "errors": {
+    "noSession": "No session was found.",
+    "searchCrops": "Could not search crops",
+    "api": {
+      "createUser": "The account could not be created",
+      "login": "Could not sign in",
+      "privacy": "The privacy notice could not be loaded",
+      "security": "The security policy could not be loaded",
+      "dashboard": "The dashboard could not be loaded",
+      "profile": "The profile could not be loaded",
+      "saveProfile": "The profile could not be saved",
+      "pushToken": "Could not save the push token",
+      "changeEmail": "The email could not be changed",
+      "changePassword": "The password could not be changed",
+      "loadField": "The field could not be loaded",
+      "loadFields": "The fields could not be loaded",
+      "updateDevice": "The device could not be updated",
+      "removeDevice": "The device could not be removed",
+      "linkDevice": "The device could not be linked",
+      "savePosition": "The position could not be saved",
+      "createField": "The field could not be created",
+      "locationNotFound": "This location was not found",
+      "saveField": "The field could not be saved",
+      "deleteField": "The field could not be deleted",
+      "addressNotFound": "Address not found for this location",
+      "geometrySupport": "The backend must be updated before saving field boundaries and zones",
+      "recoveryEmail": "The recovery email could not be sent",
+      "loadTasks": "The tasks could not be loaded",
+      "createTask": "The task could not be created",
+      "updateTask": "The task could not be updated",
+      "deleteTask": "The task could not be deleted",
+      "deleteRecommendation": "The recommendation could not be deleted",
+      "updateRecommendation": "The recommendation could not be updated",
+      "faoSuggest": "FAO crop suggestions are unavailable",
+      "faoSave": "The selected FAO crop could not be saved",
+      "loadCrops": "Could not load crops",
+      "loadCrop": "The crop could not be loaded",
+      "searchCrops": "Could not search crops",
+      "cropCount": "Could not load the crop count",
+      "createCrop": "Could not create the crop",
+      "updateCrop": "Could not update the crop",
+      "deleteCrop": "Could not delete the crop",
+      "loadZones": "Could not load field zones",
+      "deleteZone": "The zone could not be deleted",
+      "loadFieldCrops": "Could not load the field crops",
+      "fieldCropCount": "Could not load the field crop count",
+      "loadFieldCrop": "The field crop could not be loaded",
+      "updateFieldCrop": "Could not update the field crop",
+      "deleteFieldCrop": "Could not delete the field crop",
+      "imageFile": "The browser did not return the selected image.",
+      "readImage": "The selected image could not be read.",
+      "searchNews": "Could not search news",
+      "loadProduct": "The product could not be loaded",
+      "loadNews": "Could not load the news",
+      "loadProducts": "Could not load the market products",
+      "loadNewsItem": "The news item could not be loaded",
+      "searchProducts": "Could not search products",
+      "newsCount": "Could not load the news count",
+      "productCount": "Could not load the product count",
+      "noSession": "There is no active session. Sign in again.",
+      "createProduct": "The product could not be created",
+      "signIn": "Sign in to continue.",
+      "server": "Something went wrong while talking to the server.",
+      "sessionExpired": "The session has expired. Sign in again.",
+      "createProvider": "The provider account could not be created",
+      "loadRecommendations": "Could not load the field recommendations",
+      "recommendationsInvalid": "The recommendations response is not valid",
+      "refreshRecommendations": "The recommendations could not be refreshed",
+      "diagnosis": "The diagnosis could not be completed",
+      "diagnosisHistory": "The diagnosis history could not be loaded",
+      "managerAccess": "Could not check product manager access"
+    }
   }
 }

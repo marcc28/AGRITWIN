@@ -222,7 +222,7 @@ export function WeatherDetails({ weather }: Readonly<Props>) {
               ]}
             >
               <View style={weatherStyles.forecastTop}>
-                <Text style={weatherStyles.forecastDay}>
+                <Text style={weatherStyles.forecastDay} numberOfLines={1}>
                   {dayLabel(t, day.date, index)}
                 </Text>
                 <Text style={weatherStyles.forecastTemp}>

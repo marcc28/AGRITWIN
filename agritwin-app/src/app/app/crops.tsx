@@ -30,6 +30,7 @@ function resolveZonesState(
   field: ReturnType<typeof useCurrentField>,
   query: { data?: FieldZone[]; isError: boolean; error: unknown },
   loadError: string,
+  translate: (key: string) => string,
 ): ZonesState {
   if (
     field === undefined ||
@@ -47,7 +48,7 @@ function resolveZonesState(
   return {
     status: 'error',
     data: [],
-    error: query.error instanceof Error ? query.error.message : loadError,
+    error: query.error instanceof Error ? translate(query.error.message) : loadError,
   };
 }
 
@@ -95,6 +96,7 @@ export default function SettingsScreen() {
     field,
     zonesQuery,
     t('fieldCrops.loadError'),
+    t,
   );
 
   function retryLoading() {

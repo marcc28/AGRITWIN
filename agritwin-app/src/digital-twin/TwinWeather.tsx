@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
+import { ignoreRaycast } from '@/utils/ignoreRaycast';
+
 import type { SceneWeather, Sky } from './twinForecast';
 import type { TwinField } from './twinGeometry';
 import { LOOK_COLORS, NIGHT_LOOK, SKY_LOOK, mixColor } from './twinLook';
@@ -205,6 +207,7 @@ function Celestial({
             ref={starMesh}
             name="stars"
             args={[undefined, undefined, STARS]}
+            raycast={ignoreRaycast}
           >
             <icosahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color="#ffffff" fog={false} />
@@ -418,6 +421,7 @@ function Precipitation({
       name={kind}
       args={[undefined, undefined, count]}
       frustumCulled={false}
+      raycast={ignoreRaycast}
     >
       {kind === 'snow' ? (
         <icosahedronGeometry args={[0.55, 0]} />
@@ -521,6 +525,7 @@ function Lightning({
         name="lightning"
         args={[undefined, undefined, BOLT_SEGMENTS]}
         visible={false}
+        raycast={ignoreRaycast}
       >
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial color={LOOK_COLORS.lightning} fog={false} />

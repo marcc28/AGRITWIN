@@ -74,13 +74,20 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.light.border,
   },
-  buttonsContainer: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  buttonsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 20,
+  },
   buttonWrapper: { flex: 1, borderRadius: 20, overflow: 'hidden' },
   button: {
-    height: 55,
+    minHeight: 55,
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   subtitle: {
     textAlign: 'center',
@@ -139,7 +146,13 @@ export const styles = StyleSheet.create({
     marginVertical: 8,
     marginTop: 25,
   },
-  buttonText: { color: Colors.light.surface, fontWeight: 'bold', fontSize: 16 },
+  buttonText: {
+    color: Colors.light.surface,
+    fontWeight: 'bold',
+    fontSize: 16,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
   socialIcon: { width: 24, height: 24 },
   signUpButton: {
     height: 55,
@@ -150,6 +163,7 @@ export const styles = StyleSheet.create({
   },
   loginButtonContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 35,
   },

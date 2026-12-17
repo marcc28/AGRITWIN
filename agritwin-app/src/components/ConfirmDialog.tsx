@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal as RNModal,
   Pressable,
@@ -25,11 +26,14 @@ export default function ConfirmDialog({
   variant = 'danger',
   title,
   message,
-  confirmText = 'Confirmar',
-  cancelText = 'Cancel·lar',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
+  const confirmLabel = confirmText ?? t('common.confirm');
+  const cancelLabel = cancelText ?? t('common.dismiss');
   const variantStyles = {
     danger: { container: styles.danger, text: styles.dangerText },
     success: { container: styles.success, text: styles.successText },
@@ -67,7 +71,7 @@ export default function ConfirmDialog({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.cancelText}>{cancelText}</Text>
+              <Text style={styles.cancelText}>{cancelLabel}</Text>
             </Pressable>
 
             <Pressable
@@ -79,7 +83,7 @@ export default function ConfirmDialog({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.confirmText}>{confirmText}</Text>
+              <Text style={styles.confirmText}>{confirmLabel}</Text>
             </Pressable>
           </View>
         </View>

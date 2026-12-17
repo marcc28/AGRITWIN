@@ -260,7 +260,7 @@ export default function ProductScreen() {
 
         <View style={styles.scrollContent}>
           <View style={styles.card}>
-            <Text style={styles.eyebrow}>AGRITWIN · MERCAT</Text>
+            <Text style={styles.eyebrow}>{t('market.brandEyebrow')}</Text>
 
             <Text style={styles.title}>{t('market.detail.loading')}</Text>
 

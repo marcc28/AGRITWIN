@@ -89,7 +89,7 @@ describe('signupProvider API', () => {
     });
 
     await expect(signupProvider(payload)).rejects.toThrow(
-      "No s'ha pogut crear el compte de proveïdor",
+      "errors.api.createProvider",
     );
   });
 
@@ -100,7 +100,7 @@ describe('signupProvider API', () => {
     });
 
     await expect(signupProvider(payload)).rejects.toThrow(
-      "No s'ha pogut crear el compte de proveïdor",
+      "errors.api.createProvider",
     );
   });
 

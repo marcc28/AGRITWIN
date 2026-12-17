@@ -6,6 +6,7 @@ import {
   Pressable,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,6 +14,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { AuthScroll, authCardStyle } from '../../components/AuthScroll';
 import { styles } from '../../styles/login.styles';
 import { login } from '../../services/api';
 import { setAuth } from '../../services/auth';
@@ -25,6 +27,7 @@ const SOCIAL_EMAIL_EXISTS = 'socialEmailExists';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ notice?: string | string[] }>();
   const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice;
 
@@ -90,7 +93,7 @@ export default function LoginScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('login.errors.invalidCredentials');
 
       showError(message);
@@ -130,8 +133,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.container}>
+    <AuthScroll>
+      <View style={[styles.container, authCardStyle(width)]}>
         <Text testID="login-title" style={styles.heading}>
           AgriTwin
         </Text>
@@ -215,6 +218,6 @@ export default function LoginScreen() {
           </Pressable>
         </View>
       </View>
-    </View>
+    </AuthScroll>
   );
 }

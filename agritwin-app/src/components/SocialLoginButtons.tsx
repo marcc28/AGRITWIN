@@ -13,6 +13,7 @@ import {
 import * as WebBrowser from 'expo-web-browser';
 
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { setAuth } from '../services/auth';
 import { routeAfterAuth } from '../services/routeAfterAuth';
@@ -61,6 +62,7 @@ export default function SocialLoginButtons({
   title,
   mode = 'login',
 }: Props) {
+  const { t } = useTranslation();
   const launchOAuthLogin = async (provider: 'google' | 'x' | 'facebook') => {
     try {
       onLoadingChange(true);
@@ -89,7 +91,9 @@ export default function SocialLoginButtons({
 
       const ticket = new URL(result.url).searchParams.get('ticket');
       if (!ticket) {
-        throw new Error(`${providerLabel(provider)} login ticket missing`);
+        throw new Error(
+          t('oauth.ticketMissing', { provider: providerLabel(provider) }),
+        );
       }
 
       // On native, the auth session returns the callback URL directly on iOS,
@@ -141,8 +145,8 @@ export default function SocialLoginButtons({
 
       onError(
         error instanceof Error
-          ? error.message
-          : `${providerLabel(provider)} authentication failed`,
+          ? t(error.message)
+          : t('oauth.authFailed', { provider: providerLabel(provider) }),
       );
     } finally {
       onLoadingChange(false);

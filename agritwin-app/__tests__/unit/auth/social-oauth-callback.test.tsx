@@ -7,6 +7,13 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { provider?: string }) =>
+      options?.provider ? `${key}:${options.provider}` : key,
+  }),
+}));
+
 import SocialOAuthCallbackScreen from '@/app/auth/oauth-callback';
 
 import {
@@ -113,7 +120,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     expect(
-      screen.getByText('Finalitzant la sessió amb Google...'),
+      screen.getByText('oauth.finishing:Google'),
     ).toBeTruthy();
   });
 
@@ -130,7 +137,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     expect(
-      screen.getByText('Finalitzant la sessió amb Facebook...'),
+      screen.getByText('oauth.finishing:Facebook'),
     ).toBeTruthy();
   });
 
@@ -144,7 +151,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    expect(screen.getByText('Finalitzant la sessió amb X...')).toBeTruthy();
+    expect(screen.getByText('oauth.finishing:X')).toBeTruthy();
   });
 
   // Missing parameters
@@ -157,7 +164,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
+      screen.getByText('oauth.missingTicket'),
     ).toBeTruthy();
 
     expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
@@ -171,7 +178,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
+      screen.getByText('oauth.missingTicket'),
     ).toBeTruthy();
   });
 
@@ -181,7 +188,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     expect(
-      screen.getByText('El retorn social no ha inclòs el tiquet de sessió.'),
+      screen.getByText('oauth.missingTicket'),
     ).toBeTruthy();
   });
 
@@ -324,7 +331,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('Proveïdor social no vàlid.')).toBeTruthy();
+      expect(screen.getByText('oauth.invalidProvider')).toBeTruthy();
     });
 
     expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
@@ -356,7 +363,7 @@ describe('SocialOAuthCallbackScreen', () => {
     render(<SocialOAuthCallbackScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText('No s’ha pogut iniciar sessió.')).toBeTruthy();
+      expect(screen.getByText('oauth.failed')).toBeTruthy();
     });
   });
 
@@ -429,7 +436,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     render(<SocialOAuthCallbackScreen />);
 
-    const loginButton = await screen.findByText('Torna a iniciar sessió');
+    const loginButton = await screen.findByText('oauth.retry');
 
     fireEvent.press(loginButton);
 

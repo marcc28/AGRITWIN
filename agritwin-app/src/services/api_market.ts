@@ -90,7 +90,7 @@ const appendProductImage = async (
   if (Platform.OS === 'web') {
     if (!image.file) {
       throw new Error(
-        'El navegador no ha retornat el fitxer d’imatge seleccionat.',
+        'errors.api.imageFile',
       );
     }
     formData.append('images', image.file, imageName);
@@ -157,7 +157,7 @@ async function appendImageToFormData(
     const imageResponse = await fetch(image.uri);
 
     if (!imageResponse.ok) {
-      throw new Error('No s’ha pogut llegir la imatge seleccionada.');
+      throw new Error('errors.api.readImage');
     }
 
     const imageBlob = await imageResponse.blob();
@@ -187,7 +187,7 @@ export async function searchNews(title: string): Promise<News[]> {
     },
   );
 
-  return readApiResponse<News[]>(response, 'Error cercant notícies');
+  return readApiResponse<News[]>(response, 'errors.api.searchNews');
 }
 
 // --------------------------------------------------
@@ -214,7 +214,7 @@ export async function getMarketProduct(
 
   return readApiResponse<MarketProduct>(
     response,
-    'No s’ha pogut carregar el producte',
+    'errors.api.loadProduct',
   );
 }
 
@@ -233,7 +233,7 @@ export async function getnews(offset: number, limit: number): Promise<News[]> {
     },
   );
 
-  return readApiResponse<News[]>(response, 'Error obtenint les notícies');
+  return readApiResponse<News[]>(response, 'errors.api.loadNews');
 }
 
 // --------------------------------------------------
@@ -262,7 +262,7 @@ export async function getcontentfeed(
 
   return readApiResponse<MarketProduct[]>(
     response,
-    'Error obtenint els productes del mercat',
+    'errors.api.loadProducts',
   );
 }
 
@@ -281,7 +281,7 @@ export async function getNewsById(id: string): Promise<News> {
     },
   );
 
-  return readApiResponse<News>(response, 'No s’ha pogut carregar la notícia');
+  return readApiResponse<News>(response, 'errors.api.loadNewsItem');
 }
 
 // --------------------------------------------------
@@ -306,7 +306,7 @@ export async function searchMarketProducts(
     `${API_URL}/api/v1/conte_mercat/search?${params.toString()}`,
   );
 
-  return readApiResponse<MarketProduct[]>(response, 'Error cercant productes');
+  return readApiResponse<MarketProduct[]>(response, 'errors.api.searchProducts');
 }
 
 // --------------------------------------------------
@@ -323,7 +323,7 @@ export async function getAnuncesCount(): Promise<number> {
 
   const data = await readApiResponse<CountResponse>(
     response,
-    'Error obtenint el nombre total d’anuncis',
+    'errors.api.newsCount',
   );
 
   return data.total;
@@ -340,7 +340,7 @@ export async function getMarketProductsCount(): Promise<number> {
 
   const data = await readApiResponse<CountResponse>(
     response,
-    'Error obtenint el nombre total de productes',
+    'errors.api.productCount',
   );
 
   return data.total;
@@ -379,7 +379,7 @@ export const createMarketProduct = async (
   const auth = await getAuth();
 
   if (!auth?.token) {
-    throw new Error('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    throw new Error('errors.api.noSession');
   }
 
   const response = await authenticatedFetch(
@@ -398,7 +398,7 @@ export const createMarketProduct = async (
 
   const created = await readApiResponse<MarketProduct>(
     response,
-    'No s’ha pogut crear el producte',
+    'errors.api.createProduct',
   );
   // The new product must appear in the market at once.
   invalidateMarket();
@@ -416,7 +416,7 @@ async function managerRequest<T>(
   const auth = await getAuth();
 
   if (!auth?.token) {
-    throw new Error('Has d’iniciar sessió.');
+    throw new Error('errors.api.signIn');
   }
 
   const response = await authenticatedFetch(
@@ -439,10 +439,10 @@ async function managerRequest<T>(
         ? data.detail
         : Array.isArray(data?.detail)
           ? data.detail.map((item: { msg?: string }) => item.msg).join(', ')
-          : 'S’ha produït un error en comunicar-se amb el servidor.';
+          : 'errors.api.server';
 
     if (response.status === 401) {
-      throw new Error('La sessió ha caducat. Torna a iniciar sessió.');
+      throw new Error('errors.api.sessionExpired');
     }
 
     if (response.status === 403) {

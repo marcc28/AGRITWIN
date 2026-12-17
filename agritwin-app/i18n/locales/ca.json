@@ -2,7 +2,10 @@
   "common": {
     "error": "Error",
     "success": "Èxit",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "done": "Fet",
+    "confirm": "Confirmar",
+    "dismiss": "Cancel·lar"
   },
   "home": {
     "titleFirst": "El teu hort,",
@@ -173,6 +176,17 @@
       "loading": "Carregant document...",
       "close": "Tancar",
       "loadError": "No s'ha pogut carregar el document"
+    },
+    "createdTitle": "Compte creat",
+    "social": {
+      "completeWith": "Completa el teu registre amb {{provider}}",
+      "providerFallback": "el proveïdor social",
+      "welcome": "Benvingut/da a AgriTwin{{name}}",
+      "emailPlaceholder": "nom@exemple.com",
+      "invalid": "El registre no és vàlid. Torna a iniciar sessió amb el proveïdor social.",
+      "usernameRequired": "Introdueix un nom d’usuari.",
+      "emailRequired": "Introdueix el teu correu electrònic per completar el registre.",
+      "failed": "No s’ha pogut completar el registre."
     }
   },
   "providerSignup": {
@@ -218,7 +232,8 @@
       "address": "Adreça *",
       "postalCode": "Codi postal *",
       "city": "Ciutat",
-      "province": "Província *"
+      "province": "Província *",
+      "taxIdHint": "DNI, NIE o NIF de l'empresa"
     },
     "legal": {
       "sectionTitle": "Documents legals",
@@ -990,7 +1005,67 @@
         "alreadyExists": "Aquest producte ja té una promoció.",
         "notFound": "Aquest producte no té cap promoció."
       }
-    }
+    },
+    "brandEyebrow": "AGRITWIN · MERCAT",
+    "teamEyebrow": "AGRITWIN · EQUIP",
+    "productDisplay": {
+      "image": "Imatge de {{name}}",
+      "price": "PREU DEL PRODUCTE",
+      "perKg": "per kg",
+      "outOfStock": "Sense estoc",
+      "available": "{{count}} disponibles",
+      "quantity": "Quantitat",
+      "quantityHint": "Selecciona els kg que vols",
+      "decrease": "Reduir quantitat",
+      "increase": "Augmentar quantitat",
+      "orderTotal": "TOTAL DE LA COMANDA"
+    },
+    "result": {
+      "thanks": "Gràcies per la teva compra!",
+      "stripeReturn": "Hem rebut el retorn de Stripe.",
+      "checking": "Comprovant el pagament...",
+      "sessionOk": "La sessió de pagament s'ha rebut correctament.",
+      "sessionMissing": "No hem rebut l'identificador de la sessió de Stripe.",
+      "body": "Gràcies per confiar en AgriTwin i donar suport als productors locals.",
+      "footer": "AgriTwin · Consum responsable, futur sostenible"
+    },
+    "legacy": {
+      "unexpected": "S’ha produït un error inesperat.",
+      "hideTitle": "Amagar producte",
+      "publishTitle": "Publicar producte",
+      "hideAsk": "Vols amagar \"{{name}}\" del mercat públic?",
+      "publishAsk": "Vols tornar a publicar \"{{name}}\"?",
+      "hide": "Amagar",
+      "publish": "Publicar",
+      "updateFailed": "No s’ha pogut actualitzar el producte.",
+      "private": "Privat",
+      "public": "Públic",
+      "units": "{{count}} unitats disponibles",
+      "edit": "✎ Editar",
+      "publishMark": "◎ Publicar",
+      "hideMark": "◉ Amagar",
+      "loading": "Carregant el teu espai...",
+      "loadFailed": "No s'ha pogut carregar",
+      "retry": "Torna-ho a provar",
+      "back": "Tornar",
+      "restricted": "Accés restringit",
+      "restrictedBody": "Aquest espai és exclusiu per als membres de l'equip de gestió del mercat.",
+      "welcome": "Benvingut/da al teu espai!",
+      "welcomeBody": "Gestiona els teus productes del mercat des d'un sol lloc.",
+      "create": "Crear un producte",
+      "createHint": "Afegeix un producte nou al mercat",
+      "summary": "El teu resum",
+      "total": "Total",
+      "publicCount": "Públics",
+      "privateCount": "Privats",
+      "yours": "Els teus productes",
+      "yoursHint": "Administra els productes que has creat.",
+      "empty": "Encara no tens productes",
+      "emptyHint": "Comença afegint el teu primer producte al mercat.",
+      "emptyAction": "Crear el primer producte"
+    },
+    "pricePlaceholder": "0,00 €",
+    "pricePerKgPlaceholder": "0,00 € / kg"
   },
   "weather": {
     "subtitle": "Previsió del temps",
@@ -1026,8 +1101,25 @@
       "veryHigh": "Molt alt",
       "extreme": "Extrem"
     },
-    "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
-    "compass": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+    "weekdays": [
+      "dg.",
+      "dl.",
+      "dt.",
+      "dc.",
+      "dj.",
+      "dv.",
+      "ds."
+    ],
+    "compass": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SO",
+      "O",
+      "NO"
+    ]
   },
   "field3d": {
     "title": "Vista 3D del camp",
@@ -1224,7 +1316,30 @@
     "soilOkAdvice": "No cal regar ara mateix. Torna a comprovar-ho demà.",
     "realOne": "Lectures reals del dispositiu {{id}}.",
     "realMany": "Mitjana de {{count}} sensors del camp.",
-    "noWeather": "No inclou previsió meteorològica."
+    "noWeather": "No inclou previsió meteorològica.",
+    "fieldData": "Dades del camp",
+    "noField": "Encara no tens cap camp.",
+    "noDevice": "Aquest camp encara no té cap dispositiu.",
+    "noReading": "Encara no hi ha cap lectura.",
+    "lastReading": "Darrera lectura · {{time}}",
+    "measures": {
+      "temperature": {
+        "label": "Temperatura de l’aire",
+        "short": "Temp."
+      },
+      "air_humidity": {
+        "label": "Humitat de l’aire",
+        "short": "Aire"
+      },
+      "soil_humidity": {
+        "label": "Humitat del sòl",
+        "short": "Sòl"
+      },
+      "light": {
+        "label": "Llum",
+        "short": "Llum"
+      }
+    }
   },
   "simulatedData": {
     "badge": "Dades simulades",
@@ -1354,5 +1469,91 @@
     "forecastNote": "Previsió: la humitat s'estima amb el temps previst i el consum d'aigua de cada cultiu.",
     "growthGain": "+{{percent}} %",
     "thirstyShort": "Set"
+  },
+  "oauth": {
+    "missingTicket": "El retorn social no ha inclòs el tiquet de sessió.",
+    "invalidProvider": "Proveïdor social no vàlid.",
+    "failed": "No s’ha pogut iniciar sessió.",
+    "retry": "Torna a iniciar sessió",
+    "finishing": "Finalitzant la sessió amb {{provider}}...",
+    "googleFailed": "No s’ha pogut autenticar amb Google",
+    "signupFailed": "No s’ha pogut completar el registre social",
+    "xFailed": "No s’ha pogut autenticar amb X",
+    "facebookFailed": "No s’ha pogut autenticar amb Facebook",
+    "ticketMissing": "Falta el tiquet d’inici de sessió de {{provider}}",
+    "authFailed": "No s’ha pogut autenticar amb {{provider}}"
+  },
+  "errors": {
+    "noSession": "No s’ha trobat el token d’autenticació",
+    "searchCrops": "Error cercant cultius",
+    "api": {
+      "createUser": "No s'ha pogut crear l'usuari",
+      "login": "Error iniciant sessió",
+      "privacy": "No s’ha pogut carregar la Privacy Notice",
+      "security": "No s’ha pogut carregar la Security Policy",
+      "dashboard": "No s’ha pogut carregar el dashboard",
+      "profile": "No s’ha pogut carregar el perfil",
+      "saveProfile": "No s’ha pogut guardar el perfil",
+      "pushToken": "No s’ha pogut guardar el token de notificacions",
+      "changeEmail": "No s’ha pogut canviar el correu",
+      "changePassword": "No s’ha pogut canviar la contrasenya",
+      "loadField": "No s’ha pogut carregar el camp",
+      "loadFields": "No s’ha pogut carregar els camps",
+      "updateDevice": "No s’ha pogut actualitzar el dispositiu",
+      "removeDevice": "No s’ha pogut treure el dispositiu",
+      "linkDevice": "No s’ha pogut enllaçar el dispositiu",
+      "savePosition": "No s’ha pogut guardar la posició",
+      "createField": "No s’ha pogut crear el camp",
+      "locationNotFound": "No s’ha trobat aquesta ubicació",
+      "saveField": "No s’ha pogut guardar el camp",
+      "deleteField": "No s’ha pogut esborrar el camp",
+      "addressNotFound": "No s’ha trobat l’adreça d’aquesta ubicació",
+      "geometrySupport": "Cal actualitzar el servidor abans de guardar els límits i les zones",
+      "recoveryEmail": "No s’ha pogut enviar el correu de recuperació",
+      "loadTasks": "No s’han pogut carregar les tasques",
+      "createTask": "No s’ha pogut crear la tasca",
+      "updateTask": "No s’ha pogut actualitzar la tasca",
+      "deleteTask": "No s’ha pogut esborrar la tasca",
+      "deleteRecommendation": "No s’ha pogut esborrar la recomanació",
+      "updateRecommendation": "No s’ha pogut actualitzar la recomanació",
+      "faoSuggest": "Els suggeriments de cultius FAO no estan disponibles",
+      "faoSave": "No s’ha pogut guardar el cultiu FAO seleccionat",
+      "loadCrops": "Error obtenint els cultius",
+      "loadCrop": "No s’ha pogut carregar el cultiu",
+      "searchCrops": "Error cercant cultius",
+      "cropCount": "Error obtenint el nombre total de cultius",
+      "createCrop": "Error creant el cultiu",
+      "updateCrop": "Error actualitzant el cultiu",
+      "deleteCrop": "Error eliminant el cultiu",
+      "loadZones": "No s’han pogut carregar les zones del camp",
+      "deleteZone": "No s’ha pogut eliminar la zona",
+      "loadFieldCrops": "Error obtenint els cultius del camp",
+      "fieldCropCount": "Error obtenint el nombre de cultius dels camps",
+      "loadFieldCrop": "No s’ha pogut carregar el cultiu del camp",
+      "updateFieldCrop": "Error actualitzant el cultiu del camp",
+      "deleteFieldCrop": "Error eliminant el cultiu del camp",
+      "imageFile": "El navegador no ha retornat el fitxer d’imatge seleccionat.",
+      "readImage": "No s’ha pogut llegir la imatge seleccionada.",
+      "searchNews": "Error cercant notícies",
+      "loadProduct": "No s’ha pogut carregar el producte",
+      "loadNews": "Error obtenint les notícies",
+      "loadProducts": "Error obtenint els productes del mercat",
+      "loadNewsItem": "No s’ha pogut carregar la notícia",
+      "searchProducts": "Error cercant productes",
+      "newsCount": "Error obtenint el nombre total d’anuncis",
+      "productCount": "Error obtenint el nombre total de productes",
+      "noSession": "No hi ha cap sessió activa. Torna a iniciar sessió.",
+      "createProduct": "No s’ha pogut crear el producte",
+      "signIn": "Has d’iniciar sessió.",
+      "server": "S’ha produït un error en comunicar-se amb el servidor.",
+      "sessionExpired": "La sessió ha caducat. Torna a iniciar sessió.",
+      "createProvider": "No s'ha pogut crear el compte de proveïdor",
+      "loadRecommendations": "Error obtenint les recomanacions del camp",
+      "recommendationsInvalid": "La resposta de les recomanacions no és vàlida",
+      "refreshRecommendations": "No s’han pogut actualitzar les recomanacions",
+      "diagnosis": "No s’ha pogut completar el diagnòstic",
+      "diagnosisHistory": "No s’ha pogut carregar l’historial de diagnòstic",
+      "managerAccess": "No s’ha pogut comprovar l’accés de gestor"
+    }
   }
 }

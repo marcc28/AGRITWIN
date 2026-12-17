@@ -86,7 +86,7 @@ describe('SensorModal', () => {
       />,
     );
 
-    fireEvent.press(screen.getByText('Llum'));
+    fireEvent.press(screen.getByText('readings.measures.light.label'));
     expect(screen.getAllByText(/k lux/).length).toBeGreaterThan(0);
   });
 

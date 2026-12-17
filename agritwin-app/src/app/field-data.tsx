@@ -41,7 +41,7 @@ export default function FieldDataScreen() {
   } else if (!dashboard && result.isError) {
     errorMessage =
       result.error instanceof Error
-        ? result.error.message
+        ? t(result.error.message)
         : t('settings.errors.loadData');
   }
 

@@ -81,7 +81,7 @@ export default function CheckoutForm({
       Alert.alert(
         t('market.checkout.error'),
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('market.checkout.startFailed'),
       );
     } finally {

@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -14,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { AuthScroll, authCardStyle } from '../../components/AuthScroll';
 import LegalDocumentContent from '../../components/LegalDocumentContent';
 import { getPrivacyPolicy, getSecurityPolicy } from '../../services/api';
 import { completeSocialSignup } from '../../services/api_oauth';
@@ -25,6 +27,7 @@ import { Gradients } from '@/constants/colors';
 
 export default function SocialSignupScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const { signupToken, email, name, provider } = useLocalSearchParams<{
     signupToken: string;
     email: string;
@@ -58,7 +61,11 @@ export default function SocialSignupScreen() {
     setLegalContent('');
     setLegalVersion('');
 
-    setLegalTitle(type === 'privacy' ? 'Privacy Notice' : 'Security Policy');
+    setLegalTitle(
+      type === 'privacy'
+        ? t('signup.legal.privacy')
+        : t('signup.legal.security'),
+    );
 
     try {
       const document =
@@ -73,8 +80,8 @@ export default function SocialSignupScreen() {
 
       setLegalError(
         error instanceof Error
-          ? error.message
-          : 'No s’ha pogut carregar el document',
+          ? t(error.message)
+          : t('signup.legal.loadError'),
       );
     } finally {
       setLegalLoading(false);
@@ -96,19 +103,19 @@ export default function SocialSignupScreen() {
 
     if (!signupToken) {
       setErrorMessage(
-        'El registre no és vàlid. Torna a iniciar sessió amb el proveïdor social.',
+        t('signup.social.invalid'),
       );
       return;
     }
 
     if (!trimmedUsername) {
-      setErrorMessage('Introdueix un nom d’usuari.');
+      setErrorMessage(t('signup.social.usernameRequired'));
       return;
     }
 
     if (!email && !signupEmail.trim()) {
       setErrorMessage(
-        'Introdueix el teu correu electrònic per completar el registre.',
+        t('signup.social.emailRequired'),
       );
       return;
     }
@@ -136,8 +143,8 @@ export default function SocialSignupScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : 'No s’ha pogut completar el registre.';
+          ? t(error.message)
+          : t('signup.social.failed');
 
       setErrorMessage(message);
     } finally {
@@ -168,21 +175,24 @@ export default function SocialSignupScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.container}>
+    <>
+    <AuthScroll>
+      <View style={[styles.container, authCardStyle(width)]}>
         {/* Títol */}
 
         <Text style={styles.heading}>AgriTwin</Text>
 
         <Text style={styles.subtitle}>
-          Completa el teu registre amb {provider || 'el proveïdor social'}
+          {t('signup.social.completeWith', {
+            provider: provider || t('signup.social.providerFallback'),
+          })}
         </Text>
 
         {/* Error */}
 
         {errorMessage !== '' && (
           <View testID="social-signup-error">
-            <Alert variant="danger" title="Error">
+            <Alert variant="danger" title={t('common.error')}>
               {errorMessage}
             </Alert>
           </View>
@@ -191,10 +201,10 @@ export default function SocialSignupScreen() {
         {/* Informació del compte Google */}
 
         <Text style={styles.legalText}>
-          Benvingut/da a AgriTwin{name ? `, ${name}` : ''}.
+          {t('signup.social.welcome', { name: name ? `, ${name}` : '' })}
         </Text>
 
-        <Text style={styles.label}>Correu electrònic</Text>
+        <Text style={styles.label}>{t('signup.email')}</Text>
 
         <TextInput
           style={styles.input}
@@ -205,7 +215,7 @@ export default function SocialSignupScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
-          placeholder="nom@exemple.com"
+          placeholder={t('signup.social.emailPlaceholder')}
         />
 
         {/* Username */}
@@ -213,7 +223,7 @@ export default function SocialSignupScreen() {
         <TextInput
           testID="social-signup-username"
           style={styles.input}
-          placeholder="Nom d'usuari"
+          placeholder={t('signup.username')}
           placeholderTextColor="#aaa"
           value={username}
           onChangeText={handleUsernameChange}
@@ -281,7 +291,7 @@ export default function SocialSignupScreen() {
           >
             <LinearGradient colors={Gradients.primary} style={styles.button}>
               <Text style={styles.buttonText}>
-                {loading ? 'Creant compte...' : 'Sign Up'}
+                {loading ? t('signup.creatingAccount') : t('signup.signUp')}
               </Text>
             </LinearGradient>
           </Pressable>
@@ -302,6 +312,7 @@ export default function SocialSignupScreen() {
           </Pressable>
         </View>
       </View>
+    </AuthScroll>
 
       {/* LEGAL MODAL */}
 
@@ -321,7 +332,7 @@ export default function SocialSignupScreen() {
 
                 {legalVersion !== '' && (
                   <Text style={styles.modalVersion}>
-                    Version {legalVersion}
+                    {t('signup.legal.version', { version: legalVersion })}
                   </Text>
                 )}
               </View>
@@ -341,7 +352,7 @@ export default function SocialSignupScreen() {
                 <ActivityIndicator size="large" />
 
                 <Text style={styles.modalLoadingText}>
-                  Carregant document...
+                  {t('signup.legal.loading')}
                 </Text>
               </View>
             ) : legalError !== '' ? (
@@ -361,11 +372,11 @@ export default function SocialSignupScreen() {
             {/* Footer */}
 
             <Pressable style={styles.modalButton} onPress={closeLegalDocument}>
-              <Text style={styles.modalButtonText}>Tancar</Text>
+              <Text style={styles.modalButtonText}>{t('signup.legal.close')}</Text>
             </Pressable>
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }

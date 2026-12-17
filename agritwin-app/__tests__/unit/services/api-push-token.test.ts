@@ -53,7 +53,7 @@ describe('push token api', () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 422 });
 
     await expect(savePushToken(TOKEN)).rejects.toThrow(
-      'Could not save the push token',
+      'errors.api.pushToken',
     );
   });
 });

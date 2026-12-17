@@ -65,7 +65,7 @@ export async function exchangeGoogleLoginTicket(
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Google authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.googleFailed'));
   }
   return data as XLoginResponse;
 }
@@ -103,7 +103,7 @@ export async function socialGoogleLogin(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Google authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.googleFailed'));
   }
 
   return data as SocialLoginResponse;
@@ -133,7 +133,7 @@ export async function completeSocialSignup(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Could not complete social signup'));
+    throw new Error(errorDetail(data, 'oauth.signupFailed'));
   }
 
   return data;
@@ -153,7 +153,7 @@ export async function exchangeXLoginTicket(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'X authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.xFailed'));
   }
 
   return data as XLoginResponse;
@@ -174,7 +174,7 @@ export async function exchangeFacebookLoginTicket(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Facebook authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.facebookFailed'));
   }
 
   return data as FacebookLoginResponse;

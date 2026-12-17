@@ -89,7 +89,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
         }
         setErrorMessage(
           error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('settings.errors.loadProfile'),
         );
       }
@@ -115,7 +115,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.saveProfile'),
       );
       return false;
@@ -185,7 +185,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.changeEmail'),
       );
     } finally {

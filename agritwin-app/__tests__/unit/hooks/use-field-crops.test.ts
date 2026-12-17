@@ -95,7 +95,7 @@ describe('useFieldCrops', () => {
     await waitFor(() => {
       expect(result.current).toMatchObject({
         status: 'error',
-        error: 'Error carregant els cultius',
+        error: 'fieldCrops.loadError',
       });
     });
   });

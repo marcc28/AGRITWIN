@@ -112,7 +112,7 @@ export default function ManageFieldCropsScreen() {
         }
         const auth = await getAuth();
         if (!auth?.token)
-          throw new Error('No s’ha trobat el token d’autenticació');
+          throw new Error(t('errors.noSession'));
         const [fieldCrops, crops, fieldZones] = await Promise.all([
           queryClient.query({ ...fieldCropsQuery(fieldId), staleTime: 0 }),
           getCrops(0, CROP_PAGE_SIZE, auth.token),
@@ -138,7 +138,7 @@ export default function ManageFieldCropsScreen() {
         if (active)
           setErrorMessage(
             error instanceof Error
-              ? error.message
+              ? t(error.message)
               : t('settings.errors.loadCrops'),
           );
       } finally {
@@ -158,7 +158,7 @@ export default function ManageFieldCropsScreen() {
     faoSearchRequest.current += 1;
     try {
       const auth = await getAuth();
-      if (!auth?.token) throw new Error('No s’ha trobat el token');
+      if (!auth?.token) throw new Error(t('errors.noSession'));
       setLoadingCrops(true);
       setCropOffset(0);
       setHasMoreCrops(true);
@@ -169,7 +169,7 @@ export default function ManageFieldCropsScreen() {
       setHasMoreCrops(crops.length === CROP_PAGE_SIZE);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Error cercant cultius',
+        error instanceof Error ? t(error.message) : t('errors.searchCrops'),
       );
     } finally {
       setLoadingCrops(false);
@@ -182,7 +182,7 @@ export default function ManageFieldCropsScreen() {
     setLoadingCrops(true);
     try {
       const auth = await getAuth();
-      if (!auth?.token) throw new Error('No s’ha trobat el token');
+      if (!auth?.token) throw new Error(t('errors.noSession'));
       const nextPage = await getCrops(cropOffset, CROP_PAGE_SIZE, auth.token);
       setAvailableCrops((current) => [
         ...current,
@@ -192,7 +192,7 @@ export default function ManageFieldCropsScreen() {
       setHasMoreCrops(nextPage.length === CROP_PAGE_SIZE);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : t('settings.errors.loadCrops'),
+        error instanceof Error ? t(error.message) : t('settings.errors.loadCrops'),
       );
       setHasMoreCrops(false);
     } finally {
@@ -206,7 +206,7 @@ export default function ManageFieldCropsScreen() {
       const requestId = ++faoSearchRequest.current;
       try {
         const auth = await getAuth();
-        if (!auth?.token) throw new Error('No s’ha trobat el token');
+        if (!auth?.token) throw new Error(t('errors.noSession'));
         setLoadingCrops(true);
         const suggestions = await suggestFaoCrops(query, auth.token, language);
         if (requestId === faoSearchRequest.current) {
@@ -238,7 +238,7 @@ export default function ManageFieldCropsScreen() {
         if (requestId === faoSearchRequest.current) {
           setErrorMessage(
             error instanceof Error
-              ? error.message
+              ? t(error.message)
               : t('settings.errors.loadCrops'),
           );
         }
@@ -325,7 +325,7 @@ export default function ManageFieldCropsScreen() {
       setErrorMessage('');
 
       const auth = await getAuth();
-      if (!auth?.token) throw new Error('No s’ha trobat el token');
+      if (!auth?.token) throw new Error(t('errors.noSession'));
       const crop = await resolveFaoCrop(
         {
           fao_id: selectedCropId,
@@ -419,7 +419,7 @@ export default function ManageFieldCropsScreen() {
 
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t(
               editingCropId !== null
                 ? 'settings.manageCrops.errors.updateFailed'
@@ -439,7 +439,7 @@ export default function ManageFieldCropsScreen() {
       setErrorMessage('');
 
       const auth = await getAuth();
-      if (!auth?.token) throw new Error('No s’ha trobat el token');
+      if (!auth?.token) throw new Error(t('errors.noSession'));
 
       setExistingCrops((current) =>
         current.filter((crop) => String(crop.id) !== String(cropId)),
@@ -452,7 +452,7 @@ export default function ManageFieldCropsScreen() {
 
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.manageCrops.errors.removeFailed'),
       );
     } finally {

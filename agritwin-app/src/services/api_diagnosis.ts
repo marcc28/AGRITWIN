@@ -87,7 +87,7 @@ export async function diagnosePlant(
 
   if (!response.ok) {
     const detail =
-      typeof data?.detail === 'string' ? data.detail : 'Diagnosis failed';
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.diagnosis';
     throw new DiagnosisError(detail, response.status);
   }
 
@@ -122,7 +122,7 @@ export async function getDiagnosisHistory(
 
   if (!response.ok) {
     const detail =
-      typeof data?.detail === 'string' ? data.detail : 'History failed';
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.diagnosisHistory';
     throw new DiagnosisError(detail, response.status);
   }
 

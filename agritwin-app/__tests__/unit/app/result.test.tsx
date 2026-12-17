@@ -22,10 +22,10 @@ describe('PaymentResultScreen', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("La sessió de pagament s'ha rebut correctament."),
+        screen.getByText('market.result.sessionOk'),
       ).toBeTruthy();
     });
-    expect(screen.queryByText('Comprovant el pagament...')).toBeNull();
+    expect(screen.queryByText('market.result.checking')).toBeNull();
   });
 
   it('shows a warning when Stripe did not return a session id', async () => {
@@ -35,7 +35,7 @@ describe('PaymentResultScreen', () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "No hem rebut l'identificador de la sessió de Stripe.",
+          'market.result.sessionMissing',
         ),
       ).toBeTruthy();
     });

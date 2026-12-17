@@ -1,4 +1,4 @@
-import { Pressable, Text, View, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, Text, useColorScheme } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -12,13 +12,13 @@ export default function PaymentCompleteScreen() {
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
   return (
-    <View
-      style={{
-        flex: 1,
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{
+        flexGrow: 1,
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        backgroundColor: colors.background,
       }}
     >
       <Text
@@ -48,17 +48,26 @@ export default function PaymentCompleteScreen() {
         style={{
           marginTop: 28,
           minHeight: 48,
+          maxWidth: '100%',
           paddingHorizontal: 22,
+          paddingVertical: 12,
           borderRadius: 24,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: colors.primary,
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontWeight: '700',
+            textAlign: 'center',
+            flexShrink: 1,
+          }}
+        >
           {t('market.checkout.backToMarket')}
         </Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }

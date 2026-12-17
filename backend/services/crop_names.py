@@ -1,18 +1,18 @@
 """Crop names follow the app language.
 
 The FAO list is stored in Spanish. English names come from the same catalog.
-Catalan and Italian are translated from those Spanish names and kept in memory,
-so a garden does not ask the translator again for a crop it already showed.
+Catalan and Italian are translated from those Spanish names and kept in the
+shared translation memory, so a garden does not ask the translator again for
+a crop it already showed.
 """
 
 import logging
 import re
 
 from services.fao_crop_catalog import fao_crop_catalog
+from services.translation_memory import recall, remember
 
 logger = logging.getLogger(__name__)
-
-_translations: dict[tuple[str, str], str] = {}
 
 
 def requested_language(value: str | None) -> str | None:
@@ -45,7 +45,11 @@ async def _names_by_fao_id() -> dict[str, tuple[str, str | None]]:
 
 
 async def _translate_from_spanish(names: list[str], language: str) -> list[str]:
-    missing = [name for name in dict.fromkeys(names) if (language, name) not in _translations]
+    missing = [
+        name
+        for name in dict.fromkeys(names)
+        if recall("es", language, name) is None
+    ]
     if missing:
         try:
             translated = await _translation_service().translate(
@@ -60,8 +64,8 @@ async def _translate_from_spanish(names: list[str], language: str) -> list[str]:
             for index, name in enumerate(missing):
                 value = translated.get(str(index))
                 if isinstance(value, str) and value.strip():
-                    _translations[(language, name)] = value.strip()
-    return [_translations.get((language, name), name) for name in names]
+                    remember("es", language, name, value)
+    return [recall("es", language, name) or name for name in names]
 
 
 async def localize_crop_names(

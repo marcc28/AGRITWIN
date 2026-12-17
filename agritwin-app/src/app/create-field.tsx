@@ -193,7 +193,7 @@ export default function CreateFieldScreen() {
       }
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.createField.errors.locationNotFound'),
       );
     } finally {
@@ -312,7 +312,7 @@ export default function CreateFieldScreen() {
       }
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.createField.errors.createFailed'),
       );
     } finally {

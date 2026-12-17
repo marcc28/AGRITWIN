@@ -62,7 +62,7 @@ export async function getFieldZones(
   );
   const data = await response.json();
   if (!response.ok)
-    throw new Error(data.detail || 'Could not load field zones');
+    throw new Error(data.detail || 'errors.api.loadZones');
   return data as FieldZone[];
 }
 
@@ -83,7 +83,7 @@ export async function deleteFieldZone(
     throw new Error(
       typeof data?.detail === 'string'
         ? data.detail
-        : 'No s’ha pogut eliminar la zona',
+        : 'errors.api.deleteZone',
     );
   }
 
@@ -161,7 +161,7 @@ export async function getFieldCrops(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error obtenint els cultius del camp',
+        : 'errors.api.loadFieldCrops',
     );
   }
 
@@ -187,7 +187,7 @@ export async function getFieldCropsCount(token: string): Promise<number> {
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error obtenint el nombre de cultius dels camps',
+        : 'errors.api.fieldCropCount',
     );
   }
 
@@ -216,7 +216,7 @@ export async function getFieldCropById(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'No s’ha pogut carregar el cultiu del camp',
+        : 'errors.api.loadFieldCrop',
     );
   }
 
@@ -278,7 +278,7 @@ export async function updateFieldCrop(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error actualitzant el cultiu del camp',
+        : 'errors.api.updateFieldCrop',
     );
   }
 
@@ -308,7 +308,7 @@ export async function deleteFieldCrop(
     throw new Error(
       typeof data?.detail === 'string'
         ? data.detail
-        : 'Error eliminant el cultiu del camp',
+        : 'errors.api.deleteFieldCrop',
     );
   }
 

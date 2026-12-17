@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  useWindowDimensions,
   Text,
   View,
 } from 'react-native';
@@ -49,6 +50,8 @@ function errorKey(error: unknown): string {
 
 export default function DiagnosisScreen() {
   const { t, i18n } = useTranslation();
+  const { width } = useWindowDimensions();
+  const narrow = width < 400;
 
   const [photo, setPhoto] = useState<DiagnosisPhoto | null>(null);
   const [result, setResult] = useState<StoredDiagnosis | null>(null);
@@ -134,12 +137,18 @@ export default function DiagnosisScreen() {
       >
         <View style={styles.container}>
           <Text style={styles.title}>{t('diagnosis.title')}</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <Text style={styles.subtitle}>
             {t('diagnosis.subtitle')}
           </Text>
 
           {result && photo ? (
-            <View style={[styles.card, styles.compactCard]}>
+            <View
+              style={[
+                styles.card,
+                styles.compactCard,
+                narrow && styles.compactCardStacked,
+              ]}
+            >
               <Pressable
                 testID="diagnosis-open-photo"
                 accessibilityRole="imagebutton"
@@ -149,7 +158,10 @@ export default function DiagnosisScreen() {
                 <Image
                   testID="diagnosis-preview"
                   source={{ uri: photo.uri }}
-                  style={styles.thumbnail}
+                  style={[
+                    styles.thumbnail,
+                    narrow && { width: '100%', height: 160 },
+                  ]}
                   resizeMode="cover"
                 />
               </Pressable>

@@ -10,6 +10,7 @@ import {
   updateCrop,
   type Crop,
 } from '@/services/api_crops';
+import { queryClient } from '@/services/queryClient';
 
 jest.mock('@/services/auth', () => ({
   authenticatedFetch: (input: RequestInfo | URL, init?: RequestInit) =>
@@ -26,7 +27,10 @@ const crop: Crop = {
 describe('crops api', () => {
   const originalFetch = global.fetch;
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient.clear();
+  });
   afterAll(() => {
     global.fetch = originalFetch;
   });
@@ -97,7 +101,7 @@ describe('crops api', () => {
         { fao_id: '0012', name: 'Wheat', scientific_name: null },
         'tok',
       ),
-    ).rejects.toThrow('The selected FAO crop could not be saved');
+    ).rejects.toThrow('errors.api.faoSave');
   });
 
   it('searches with an encoded name', async () => {
@@ -152,19 +156,19 @@ describe('crops api', () => {
   });
 
   it.each([
-    [getCrops, [0, 10, 'tok'], 'Error obtenint els cultius'],
-    [getCropById, [3, 'tok'], 'No s’ha pogut carregar el cultiu'],
-    [searchCrops, ['ordi', 'tok'], 'Error cercant cultius'],
-    [getCropsCount, ['tok'], 'Error obtenint el nombre total de cultius'],
+    [getCrops, [0, 10, 'tok'], 'errors.api.loadCrops'],
+    [getCropById, [3, 'tok'], 'errors.api.loadCrop'],
+    [searchCrops, ['ordi', 'tok'], 'errors.api.searchCrops'],
+    [getCropsCount, ['tok'], 'errors.api.cropCount'],
     [
       createCrop,
       [{ name: 'Ordi', fao_id: '0012' }, 'tok'],
-      'Error creant el cultiu',
+      'errors.api.createCrop',
     ],
     [
       updateCrop,
       [3, { category: 'grain' }, 'tok'],
-      'Error actualitzant el cultiu',
+      'errors.api.updateCrop',
     ],
   ])(
     'uses the fallback error for malformed response details',
@@ -213,7 +217,7 @@ describe('crops api', () => {
       },
     }) as jest.Mock;
     await expect(deleteCrop(3, 'tok')).rejects.toThrow(
-      'Error eliminant el cultiu',
+      'errors.api.deleteCrop',
     );
   });
 

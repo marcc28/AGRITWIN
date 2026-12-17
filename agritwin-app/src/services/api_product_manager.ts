@@ -36,7 +36,7 @@ export async function refreshProductManager(): Promise<{
 
   if (!response.ok) {
     throw new Error(
-      `Could not check product manager access (${response.status})`,
+      `errors.api.managerAccess`,
     );
   }
 

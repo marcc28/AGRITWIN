@@ -54,21 +54,25 @@ export function getMeasureValue(reading: Reading, measure: Measure): number {
   return reading[measure.key];
 }
 
-export function formatValue(value: number, measure: Measure): string {
+export function formatValue(
+  value: number,
+  measure: Measure,
+  locale = 'ca',
+): string {
   if (measure.key === 'light' && Math.abs(value) >= 1000) {
-    return `${(value / 1000).toLocaleString('ca', {
+    return `${(value / 1000).toLocaleString(locale, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     })}k`;
   }
-  return value.toLocaleString('ca', {
+  return value.toLocaleString(locale, {
     minimumFractionDigits: measure.decimals,
     maximumFractionDigits: measure.decimals,
   });
 }
 
-export function formatDateTime(timestamp: string): string {
-  return new Date(timestamp).toLocaleString('ca', {
+export function formatDateTime(timestamp: string, locale = 'ca'): string {
+  return new Date(timestamp).toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

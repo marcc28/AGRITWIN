@@ -218,7 +218,7 @@ export default function EditFieldScreen() {
         const auth = await getAuth();
         if (!mounted.current || activeFieldId.current !== fieldId) return;
         if (!auth?.token)
-          throw new Error('No s’ha trobat el token d’autenticació');
+          throw new Error(t('errors.noSession'));
         setPhotoIndex(photo);
         setLoading(false);
       } catch (error) {
@@ -230,7 +230,7 @@ export default function EditFieldScreen() {
         }
         setErrorMessage(
           error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('settings.errors.loadGarden'),
         );
         setLoading(false);
@@ -248,7 +248,7 @@ export default function EditFieldScreen() {
     if (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.loadGarden'),
       );
       setLoading(false);
@@ -298,7 +298,7 @@ export default function EditFieldScreen() {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.createField.errors.deviceSaveFailed'),
       );
     }
@@ -331,7 +331,9 @@ export default function EditFieldScreen() {
         selectedPoint.lat,
         selectedPoint.lon,
       );
-      if (!found.label?.trim()) throw new Error('Address unavailable');
+      if (!found.label?.trim()) {
+        throw new Error(t('settings.createField.errors.addressUnavailable'));
+      }
       setLocation(found.label.slice(0, 255));
     } catch (error) {
       if (isAuthError(error)) {
@@ -385,7 +387,7 @@ export default function EditFieldScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.saveGarden');
       setErrorMessage(message);
     } finally {

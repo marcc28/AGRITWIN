@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { getAuth } from '@/services/auth';
 import { getFieldCrops, type FieldCrop } from '@/services/api_fieldCrops';
-import { NOT_AUTHENTICATED } from '@/services/queries';
+import { NOT_AUTHENTICATED, STEADY_CACHE_MS } from '@/services/queries';
 import { queryClient } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
 
@@ -12,7 +12,7 @@ const PAGE_SIZE = 20;
 
 /** Paginated crop list for the crops screen. */
 export function useInfiniteFieldCrops(fieldId: number | null) {
-  useTranslation();
+  const { t } = useTranslation();
   const query = useInfiniteQuery(
     {
       queryKey: [
@@ -32,7 +32,7 @@ export function useInfiniteFieldCrops(fieldId: number | null) {
       },
       getNextPageParam: (lastPage, pages) =>
         lastPage.length < PAGE_SIZE ? undefined : pages.length * PAGE_SIZE,
-      staleTime: 30_000,
+      staleTime: STEADY_CACHE_MS,
     },
     queryClient,
   );
@@ -88,7 +88,7 @@ export function useInfiniteFieldCrops(fieldId: number | null) {
       error:
         query.error instanceof Error
           ? query.error.message
-          : 'Error carregant els cultius',
+          : t('fieldCrops.loadError'),
       retry: query.refetch,
       loadMore,
       hasMore: false,

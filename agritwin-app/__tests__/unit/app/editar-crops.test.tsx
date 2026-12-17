@@ -372,7 +372,7 @@ describe('editar crops screen', () => {
     (getAuth as jest.Mock).mockResolvedValue(null);
     render(<ManageFieldCropsScreen />);
     expect(
-      await screen.findByText('No s’ha trobat el token d’autenticació'),
+      await screen.findByText('errors.noSession'),
     ).toBeTruthy();
     expect(getCrops).not.toHaveBeenCalled();
   });

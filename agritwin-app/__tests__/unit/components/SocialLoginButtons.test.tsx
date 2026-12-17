@@ -7,6 +7,13 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { provider?: string }) =>
+      options?.provider ? `${key}:${options.provider}` : key,
+  }),
+}));
+
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -315,7 +322,7 @@ describe('SocialLoginButtons', () => {
     fireEvent.press(screen.getByTestId('google-button'));
 
     await waitFor(() => {
-      expect(onError).toHaveBeenCalledWith('Google login ticket missing');
+      expect(onError).toHaveBeenCalledWith('oauth.ticketMissing:Google');
       expect(onLoadingChange).toHaveBeenLastCalledWith(false);
     });
 
@@ -579,7 +586,7 @@ describe('SocialLoginButtons', () => {
     fireEvent.press(screen.getByTestId('google-button'));
 
     await waitFor(() => {
-      expect(onError).toHaveBeenCalledWith('Google authentication failed');
+      expect(onError).toHaveBeenCalledWith('oauth.authFailed:Google');
     });
   });
 

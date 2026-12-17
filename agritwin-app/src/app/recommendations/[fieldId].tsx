@@ -168,7 +168,7 @@ export default function RecommendationsScreen() {
       showAlert(
         t('recommendations.refreshErrorTitle'),
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('recommendations.refreshError'),
       );
     }

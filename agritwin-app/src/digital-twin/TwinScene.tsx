@@ -8,6 +8,8 @@ import {
   visualPlantScale,
   type CropKind as BotanicalKind,
 } from '@/field-visualization/geometry';
+import { plantBudget } from '@/field-visualization/sceneLimits';
+import { ignoreRaycast } from '@/utils/ignoreRaycast';
 
 import { growthVisual, type GrowthVisual, type ZoneGrowth } from './growth';
 import type { SceneWeather, TwinDayView } from './twinForecast';
@@ -273,7 +275,6 @@ function Plants({
   animate,
   windSpeed,
   quality,
-  onSelect,
 }: {
   field: TwinField;
   zone: TwinZone;
@@ -284,7 +285,6 @@ function Plants({
   animate: boolean;
   windSpeed: number;
   quality: 'low' | 'high';
-  onSelect: () => void;
 }) {
   const kind = (zone.cropKind ?? 'generic') as BotanicalKind;
   const lod = quality === 'high' ? 1 : 2;
@@ -348,10 +348,7 @@ function Plants({
       name="plant-botanical"
       args={[model.geometry, undefined, positions.length]}
       castShadow={quality === 'high'}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect();
-      }}
+      raycast={ignoreRaycast}
     >
       <meshStandardMaterial
         vertexColors
@@ -400,6 +397,7 @@ function Puddles({
       ref={mesh}
       name="puddles"
       args={[undefined, undefined, spots.length]}
+      raycast={ignoreRaycast}
     >
       <circleGeometry args={[1, 20]} />
       <meshStandardMaterial
@@ -492,6 +490,7 @@ function Surroundings({
           name="fence-posts"
           args={[undefined, undefined, posts.length]}
           castShadow={quality === 'high'}
+          raycast={ignoreRaycast}
         >
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color={wood} roughness={0.9} />
@@ -624,14 +623,10 @@ export function TwinScene({
   const soaking = isWetSky(scene);
   const shadows = quality === 'high';
   const scale = plantScale(field);
-  const plantedCount = Math.max(
-    1,
-    field.zones.filter((zone) => zone.status !== 'empty').length,
-  );
-  const plantBudget = Math.min(
-    600,
-    Math.max(80, Math.floor((quality === 'high' ? 2200 : 800) / plantedCount)),
-  );
+  const plantedCount = field.zones.filter(
+    (zone) => zone.status !== 'empty',
+  ).length;
+  const budget = plantBudget(quality, plantedCount);
   const moistures = field.zones
     .map((zone) => day?.soil[zone.id]?.moisture)
     .filter((value): value is number => typeof value === 'number');
@@ -740,11 +735,10 @@ export function TwinScene({
                 zone={zone}
                 visual={growthVisual(state)}
                 wilt={wiltOf(soil?.stress ?? null)}
-                budget={plantBudget}
+                budget={budget}
                 animate={animate}
                 windSpeed={scene?.windSpeed ?? 2}
                 quality={quality}
-                onSelect={() => onSelectZone(zone)}
               />
             )}
           </group>

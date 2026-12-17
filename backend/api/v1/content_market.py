@@ -13,6 +13,7 @@ from models.promotion import PromotionWrite
 from services.content_market_service import ConteMercatService
 from services.provider_service import ProviderService
 from services.supabase_storage_service import SupabaseService
+from services.translation_memory import recall, remember
 
 logger = logging.getLogger(__name__)
 
@@ -217,20 +218,41 @@ async def get_conte_mercat(
     return await _translate_products(products, language)
 
 
+def _with_product_names(products, names: list[str]):
+    localized = []
+    for item, name in zip(products, names, strict=True):
+        result = ConteMercatRead.model_validate(item).model_dump()
+        result["product"] = name
+        localized.append(result)
+    return localized
+
+
 async def _translate_products(products, language: str):
     """Translate market-facing names for this response without changing stored rows."""
     normalized_language = _normalize_language(language)
     if normalized_language.split("-")[0] == "ca" or not products:
         return products
 
-    content = [{"product": item.product} for item in products]
+    names = [item.product for item in products]
+    known = [recall("ca", normalized_language, name) for name in names]
+    if all(name is not None for name in known):
+        return _with_product_names(products, known)
+
+    # Ask only for names not translated yet. The first time that is the whole list,
+    # which keeps one request with the same shape as before the cache existed.
+    missing = [name for name, cached in zip(names, known) if cached is None]
+    content = (
+        [{"product": item.product} for item in products]
+        if all(cached is None for cached in known)
+        else [{"product": name} for name in missing]
+    )
     try:
         translated = await _get_translation_service().translate(
             content, normalized_language, source_language="ca"
         )
         if (
             not isinstance(translated, list)
-            or len(translated) != len(products)
+            or len(translated) != len(missing)
             or any(
                 not isinstance(item, dict)
                 or not isinstance(item.get("product"), str)
@@ -242,12 +264,16 @@ async def _translate_products(products, language: str):
     except Exception:
         return products
 
-    localized = []
-    for item, translation in zip(products, translated, strict=True):
-        result = ConteMercatRead.model_validate(item).model_dump()
-        result["product"] = translation["product"]
-        localized.append(result)
-    return localized
+    labels = iter(item["product"].strip() for item in translated)
+    merged: list[str] = []
+    for name, cached in zip(names, known):
+        if cached is not None:
+            merged.append(cached)
+            continue
+        label = next(labels)
+        remember("ca", normalized_language, name, label)
+        merged.append(label)
+    return _with_product_names(products, merged)
 
 
 async def _translate_search_term(product: str, language: str) -> str:
@@ -255,12 +281,18 @@ async def _translate_search_term(product: str, language: str) -> str:
     normalized_language = _normalize_language(language)
     if normalized_language.split("-")[0] == "ca":
         return product
+    known = recall(normalized_language, "ca", product)
+    if known:
+        return known
     try:
         translated = await _get_translation_service().translate(
             {"query": product}, "ca", source_language=normalized_language
         )
         query = translated.get("query") if isinstance(translated, dict) else None
-        return query.strip() if isinstance(query, str) and query.strip() else product
+        if isinstance(query, str) and query.strip():
+            remember(normalized_language, "ca", product, query)
+            return query.strip()
+        return product
     except Exception:
         return product
 

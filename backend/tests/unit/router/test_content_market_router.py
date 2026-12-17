@@ -61,6 +61,10 @@ async def test_translate_market_products_for_requested_language(monkeypatch):
     )
     assert product.product == "Tomàquet"
 
+    again = await content_market._translate_products([product], "en-US")
+    assert again[0]["product"] == "Tomato"
+    translator.translate.assert_awaited_once()
+
 
 def test_market_endpoints_reject_instruction_like_language_before_translation():
     service = AsyncMock()

@@ -81,7 +81,7 @@ describe('product manager API', () => {
     api = loadApi();
     mockAuthenticatedFetch.mockResolvedValueOnce({ ok: false, status: 403 });
     await expect(api.refreshProductManager()).rejects.toThrow(
-      'Could not check product manager access (403)',
+      'errors.api.managerAccess',
     );
   });
 });

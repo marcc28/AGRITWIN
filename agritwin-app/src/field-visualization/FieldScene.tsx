@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import {
+  nearestPlantIndex,
   plantPositions,
   pointInRing,
   visualPlantScale,
@@ -10,9 +11,11 @@ import {
   type LocalPoint,
   type VisualZone,
 } from './geometry';
+import { plantBudget } from './sceneLimits';
 import { makeShape } from './shape';
 import { botanicalModel } from './botanical';
 import { createSoilTexture } from './soil';
+import { ignoreRaycast } from '@/utils/ignoreRaycast';
 
 function ringLine(points: LocalPoint[], y: number) {
   return [...points, points[0]].map((p) => new THREE.Vector3(p.x, y, p.z));
@@ -54,14 +57,12 @@ function Outline({
 function Plants({
   zone,
   field,
-  onSelectPlant,
   wind,
   budget,
   quality,
 }: {
   zone: VisualZone;
   field: FieldSceneData;
-  onSelectPlant: (zone: VisualZone, index: number) => void;
   wind: boolean;
   budget: number;
   quality: 'low' | 'high';
@@ -123,10 +124,7 @@ function Plants({
     <instancedMesh
       ref={ref}
       args={[model.geometry, undefined, positions.length]}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelectPlant(zone, event.instanceId ?? 0);
-      }}
+      raycast={ignoreRaycast}
     >
       <meshStandardMaterial
         vertexColors
@@ -161,14 +159,10 @@ export function FieldScene({
   const soil = useMemo(createSoilTexture, []);
   useEffect(() => () => soil.dispose(), [soil]);
   useEffect(() => () => surface.dispose(), [surface]);
-  const plantedCount = Math.max(
-    1,
-    field.zones.filter((zone) => zone.status === 'planted').length,
-  );
-  const proceduralBudget = Math.min(
-    600,
-    Math.max(80, Math.floor((quality === 'high' ? 2200 : 800) / plantedCount)),
-  );
+  const plantedCount = field.zones.filter(
+    (zone) => zone.status === 'planted',
+  ).length;
+  const proceduralBudget = plantBudget(quality, plantedCount);
   return (
     <>
       <ambientLight intensity={0.9} />
@@ -195,7 +189,6 @@ export function FieldScene({
             quality={quality}
             zone={zone}
             field={field}
-            onSelectPlant={onSelectPlant}
             wind={wind && quality === 'high'}
             budget={proceduralBudget}
           />
@@ -208,6 +201,19 @@ export function FieldScene({
               onClick={(event) => {
                 event.stopPropagation();
                 onSelectZone(zone);
+                const point = event.point;
+                if (!point || zone.status !== 'planted') return;
+                const positions = plantPositions(
+                  field.id,
+                  zone,
+                  field.excluded,
+                  proceduralBudget,
+                );
+                if (!positions.length) return;
+                onSelectPlant(
+                  zone,
+                  nearestPlantIndex(positions, point.x, point.z),
+                );
               }}
             >
               <shapeGeometry args={[shape]} />

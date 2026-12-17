@@ -13,6 +13,8 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
+import { useSceneActive } from '@/hooks/use-scene-active';
+import { startingQuality } from '@/field-visualization/sceneLimits';
 import { styles as cardStyles } from '@/styles/sensor.styles';
 import { twinStyles as styles } from '@/styles/digital-twin.styles';
 
@@ -200,6 +202,9 @@ function DayTimeline({
               style={styles.dayDateHit}
             >
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
                 style={[styles.dayDateOnly, selected && styles.dayNameSelected]}
               >
                 {formatShortDate(day.date, language)}
@@ -224,6 +229,7 @@ export function DigitalTwinCard({
   variant?: 'live' | 'forecast';
 }) {
   const { t, i18n } = useTranslation();
+  const focused = useSceneActive();
   const language = i18n?.resolvedLanguage;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { state, retry } = useTwinField(fieldId);
@@ -231,7 +237,7 @@ export function DigitalTwinCard({
   const [angle, setAngle] = useState(Math.PI / 4);
   const [zoom, setZoom] = useState(START_ZOOM);
   const [animate, setAnimate] = useState(true);
-  const [quality, setQuality] = useState<'low' | 'high'>('high');
+  const [quality, setQuality] = useState<'low' | 'high'>(startingQuality);
   const [sceneFailed, setSceneFailed] = useState(() => !canRender3D());
   const [dayOffset, setDayOffset] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -375,21 +381,25 @@ export function DigitalTwinCard({
           }
         : {})}
     >
-      <SceneBoundary onError={() => setSceneFailed(true)}>
-        <TwinCanvas
-          field={field}
-          growth={growth}
-          selectedZoneId={selectedId}
-          onSelectZone={(zone) => selectZone(zone.id)}
-          animate={animate && quality === 'high'}
-          quality={quality}
-          day={day}
-          angle={angle}
-          zoom={inModal ? zoom * portraitFit(windowWidth, height) : zoom}
-          allowPageGesture={variant === 'forecast'}
-          onSlow={() => setQuality('low')}
-        />
-      </SceneBoundary>
+      {focused ? (
+        <SceneBoundary onError={() => setSceneFailed(true)}>
+          <TwinCanvas
+            field={field}
+            growth={growth}
+            selectedZoneId={selectedId}
+            onSelectZone={(zone) => selectZone(zone.id)}
+            animate={animate && quality === 'high'}
+            quality={quality}
+            day={day}
+            angle={angle}
+            zoom={inModal ? zoom * portraitFit(windowWidth, height) : zoom}
+            allowPageGesture={variant === 'forecast'}
+            onSlow={() => setQuality('low')}
+          />
+        </SceneBoundary>
+      ) : (
+        <View testID="twin-paused" style={{ flex: 1 }} />
+      )}
 
       {weatherBadge && (
         <View testID="twin-weather-badge" style={styles.weatherBadge}>

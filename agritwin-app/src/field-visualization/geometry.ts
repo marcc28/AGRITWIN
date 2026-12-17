@@ -301,3 +301,21 @@ export function plantPositions(
   }
   return positions;
 }
+
+/** Index of the plant closest to a touch on the field plane. */
+export function nearestPlantIndex(
+  positions: LocalPoint[],
+  x: number,
+  z: number,
+): number {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  positions.forEach((point, index) => {
+    const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
+    if (distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}

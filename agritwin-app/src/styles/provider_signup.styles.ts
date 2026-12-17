@@ -424,9 +424,11 @@ export const wizardStyles = StyleSheet.create({
     borderRadius: 26,
   },
   previousText: {
+    flexShrink: 1,
     color: Colors.light.primaryDark,
     fontSize: 14,
     fontWeight: '700',
+    textAlign: 'center',
   },
   nextButton: {
     flex: 1,

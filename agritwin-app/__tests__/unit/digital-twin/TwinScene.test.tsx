@@ -270,7 +270,7 @@ test.each(['lettuce', 'pumpkin', 'corn', 'apple', 'generic'] as const)(
   },
 );
 
-test('selects a zone from the ground or from its plants', () => {
+test('selects a zone from the ground without raycasting the plants', () => {
   const onSelectZone = jest.fn();
   const tree = renderScene(
     [zone()],
@@ -278,16 +278,17 @@ test('selects a zone from the ground or from its plants', () => {
     { onSelectZone, selectedZoneId: 'a' },
   );
   const stopPropagation = jest.fn();
-  plantParts(tree)[0].props.onClick({ stopPropagation });
+  expect(plantParts(tree)[0].props.onClick).toBeUndefined();
+  expect(plantParts(tree)[0].props.raycast).toEqual(expect.any(Function));
   const ground = tree.root
     .findAllByType('mesh' as never)
     .find((mesh) => mesh.props.onClick);
   ground!.props.onClick({ stopPropagation });
-  expect(onSelectZone).toHaveBeenCalledTimes(2);
+  expect(onSelectZone).toHaveBeenCalledTimes(1);
   expect(onSelectZone).toHaveBeenCalledWith(
     expect.objectContaining({ id: 'a' }),
   );
-  expect(stopPropagation).toHaveBeenCalledTimes(2);
+  expect(stopPropagation).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
 

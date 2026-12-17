@@ -7,6 +7,7 @@ from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.crops import CropCreate, CropRead, CropUpdate, FaoCropSuggestion
 from services.crop_names import localize_crop_names, localize_stored_crops, requested_language
+from services.translation_memory import recall, remember
 from services.crops_service import CropService
 from services.fao_crop_catalog import fao_crop_catalog
 
@@ -40,16 +41,19 @@ async def _translate_fao_query(query: str, language: str) -> str:
     if normalized_language.split("-")[0] == "es":
         return query
 
+    known = recall(normalized_language, "es", query)
+    if known:
+        return known
+
     try:
         translated = await _get_translation_service().translate(
             {"query": query}, "es", source_language=normalized_language
         )
         translated_query = translated.get("query") if isinstance(translated, dict) else None
-        return (
-            translated_query.strip()
-            if isinstance(translated_query, str) and translated_query.strip()
-            else query
-        )
+        if isinstance(translated_query, str) and translated_query.strip():
+            remember(normalized_language, "es", query, translated_query)
+            return translated_query.strip()
+        return query
     except Exception:
         return query
 

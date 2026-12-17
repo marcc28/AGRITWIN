@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -14,6 +15,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { authCardStyle } from '../../components/AuthScroll';
 import LegalDocumentContent from '../../components/LegalDocumentContent';
 import {
   getPrivacyPolicy,
@@ -51,6 +53,7 @@ const providerErrorKeys: Record<string, string> = {
 
 export default function SignupScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [passwordconfirm, setPasswordConf] = useState('');
@@ -123,7 +126,7 @@ export default function SignupScreen() {
 
       setLegalError(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('signup.legal.loadError'),
       );
     } finally {
@@ -291,7 +294,7 @@ export default function SignupScreen() {
         errorKey
           ? t(errorKey)
           : error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('providerSignup.errors.createFailed'),
       );
     } finally {
@@ -328,7 +331,7 @@ export default function SignupScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('signup.errors.createFailed');
 
       setErrorMessage(message);
@@ -745,9 +748,10 @@ export default function SignupScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View
-            style={
-              providerStep === 0 ? styles.container : fieldStyles.container
-            }
+            style={[
+              providerStep === 0 ? styles.container : fieldStyles.container,
+              providerStep === 0 ? authCardStyle(width) : null,
+            ]}
           >
             {providerStep === 0 ? (
               <>
@@ -763,7 +767,7 @@ export default function SignupScreen() {
                 </Text>
                 {errorMessage !== '' ? (
                   <View testID="signup-error">
-                    <Alert variant="danger" title="Error">
+                    <Alert variant="danger" title={t('common.error')}>
                       {errorMessage}
                     </Alert>
                   </View>
@@ -875,7 +879,7 @@ export default function SignupScreen() {
                   )}
                   {errorMessage !== '' ? (
                     <View testID="signup-error">
-                      <Alert variant="danger" title="Error">
+                      <Alert variant="danger" title={t('common.error')}>
                         {errorMessage}
                       </Alert>
                     </View>
@@ -977,7 +981,7 @@ export default function SignupScreen() {
         {/* Error */}
         {errorMessage !== '' && (
           <View testID="signup-error">
-            <Alert variant="danger" title="Error">
+            <Alert variant="danger" title={t('common.error')}>
               {errorMessage}
             </Alert>
           </View>
@@ -985,7 +989,7 @@ export default function SignupScreen() {
 
         {successMessage !== '' && (
           <View testID="signup-success-message">
-            <Alert variant="success" title="Compte creat">
+            <Alert variant="success" title={t('signup.createdTitle')}>
               {successMessage}
             </Alert>
           </View>

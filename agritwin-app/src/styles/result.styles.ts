@@ -91,9 +91,11 @@ export const styles = StyleSheet.create({
   },
 
   buttonText: {
+    flexShrink: 1,
     color: C.surface,
     fontSize: 16,
     fontWeight: '700',
+    textAlign: 'center',
   },
 
   footer: {

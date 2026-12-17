@@ -16,7 +16,7 @@ type State = {
  * in the background; it is reloaded right after a crop is added or removed.
  */
 export function useFieldCrops(fieldId: number | null) {
-  useTranslation();
+  const { t } = useTranslation();
   const { data, error, isError, isFetching, refetch } = useCachedQuery({
     ...fieldCropsQuery(fieldId ?? -1),
     enabled: !!fieldId,
@@ -37,7 +37,7 @@ export function useFieldCrops(fieldId: number | null) {
       status: 'error',
       data: data ?? [],
       error:
-        error instanceof Error ? error.message : 'Error carregant els cultius',
+        error instanceof Error ? error.message : t('fieldCrops.loadError'),
     };
   } else {
     state = { status: 'loading', data: data ?? [] };

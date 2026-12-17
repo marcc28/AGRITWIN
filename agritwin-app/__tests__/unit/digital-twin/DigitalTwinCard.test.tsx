@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import {
   act,
   fireEvent,
@@ -26,6 +27,10 @@ jest.mock('@/services/api_fieldCrops', () => ({
   getFieldZones: jest.fn(),
 }));
 jest.mock('@/services/auth', () => ({ getAuth: jest.fn() }));
+let mockSceneActive = true;
+jest.mock('@/hooks/use-scene-active', () => ({
+  useSceneActive: () => mockSceneActive,
+}));
 jest.mock('@/digital-twin/canRender3D', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -134,6 +139,7 @@ const tomato = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSceneActive = true;
   (canRender3D as jest.Mock).mockReturnValue(true);
   (getAuth as jest.Mock).mockResolvedValue({ token: 'test-token' });
   (getField as jest.Mock).mockResolvedValue({
@@ -484,4 +490,25 @@ test('lists today moisture and the sensor reading under crops', async () => {
   expect(screen.queryByTestId('twin-thirsty-11')).toBeNull();
   fireEvent.press(screen.getByTestId('twin-zone-11'));
   expect(screen.getByText('twin.soilMoisture')).toBeTruthy();
+});
+
+test('unmounts the twin canvas while another tab is open', async () => {
+  mockSceneActive = false;
+  render(<DigitalTwinCard fieldId={8} />);
+  await waitFor(() => expect(screen.getByTestId('twin-card')).toBeTruthy());
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  expect(screen.getByTestId('twin-paused')).toBeTruthy();
+});
+
+test('starts the twin in low quality on Android', async () => {
+  const previous = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+  try {
+    render(<DigitalTwinCard fieldId={8} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('canvas-state').props.children).toBe('false:low'),
+    );
+  } finally {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: previous });
+  }
 });

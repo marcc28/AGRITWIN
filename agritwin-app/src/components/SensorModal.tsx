@@ -33,7 +33,8 @@ export function SensorModal({
   onClose,
   asScreen = false,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage || i18n?.language || 'en';
   // The field has no real board yet: the readings come from the simulated device.
   const simulated = dashboard.simulated === true;
   const [selectedKey, setSelectedKey] = useState<MeasureKey>('temperature');
@@ -103,22 +104,24 @@ export function SensorModal({
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {formatValue(getMeasureValue(latest, measure), measure)}{' '}
+              {formatValue(getMeasureValue(latest, measure), measure, language)}{' '}
               {measure.unit}
             </Text>
-            <Text style={styles.heroLabel}>{measure.label}</Text>
+            <Text style={styles.heroLabel}>
+              {t(`readings.measures.${measure.key}.label`)}
+            </Text>
           </View>
         </View>
         <View style={styles.heroRight}>
           <Text style={styles.heroSmall}>{t('readings.latest')}</Text>
           <Text style={styles.heroStrong}>
             {t('readings.maxMin', {
-              max: formatValue(max, measure),
-              min: formatValue(min, measure),
+              max: formatValue(max, measure, language),
+              min: formatValue(min, measure, language),
             })}
           </Text>
           <Text style={styles.heroSmall}>
-            {formatDateTime(latest.timestamp)}
+            {formatDateTime(latest.timestamp, language)}
           </Text>
         </View>
       </View>
@@ -159,7 +162,9 @@ export function SensorModal({
                   size={16}
                   color={Colors.light.primaryDark}
                 />
-                <Text style={styles.gridLabel}>{item.label}</Text>
+                <Text style={styles.gridLabel}>
+                  {t(`readings.measures.${item.key}.label`)}
+                </Text>
               </View>
               <Text
                 style={styles.gridValue}
@@ -167,7 +172,8 @@ export function SensorModal({
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
               >
-                {formatValue(getMeasureValue(latest, item), item)} {item.unit}
+                {formatValue(getMeasureValue(latest, item), item, language)}{' '}
+                {item.unit}
               </Text>
             </Pressable>
           );
@@ -182,7 +188,9 @@ export function SensorModal({
             color={Colors.light.textSecondary}
           />
           <Text style={styles.rangeText}>
-            {t('readings.first', { time: formatDateTime(first.timestamp) })}
+            {t('readings.first', {
+              time: formatDateTime(first.timestamp, language),
+            })}
           </Text>
         </View>
         <View style={styles.rangeItem}>
@@ -192,7 +200,9 @@ export function SensorModal({
             color={Colors.light.textSecondary}
           />
           <Text style={styles.rangeText}>
-            {t('readings.last', { time: formatDateTime(latest.timestamp) })}
+            {t('readings.last', {
+              time: formatDateTime(latest.timestamp, language),
+            })}
           </Text>
         </View>
       </View>
