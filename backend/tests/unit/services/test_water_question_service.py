@@ -252,7 +252,7 @@ async def test_no_irrigation_question_runs_the_simulation_and_uses_geminis_check
     assert result.explanation == text
     assert result.scenario.irrigation == "none"
     assert result.simulation.zones[0].days
-    assert service_sim.simulate.await_args.args[2] == request
+    assert service_sim.simulate.await_args_list[0].args[2] == request
     # The question is only data inside the prompt, and the facts carry the numbers.
     assert json.dumps("Què passa si no rego durant 10 dies?", ensure_ascii=False) in ask.prompts[0]
     assert str(zone.final_soil_moisture_percent) in ask.prompts[1]
@@ -260,7 +260,7 @@ async def test_no_irrigation_question_runs_the_simulation_and_uses_geminis_check
 
 @pytest.mark.asyncio
 async def test_invented_number_falls_back_to_the_template():
-    ask = make_ask({"intent": "no_irrigation", "days": 10}, "La humitat baixarà al 3%.")
+    ask = make_ask({"intent": "no_irrigation", "days": 10}, "La humitat baixarà al 77%.")
     result = await WaterQuestionService(make_simulation_service(), ask).answer(
         USER_ID, 3, question()
     )
@@ -268,7 +268,7 @@ async def test_invented_number_falls_back_to_the_template():
     assert result.explanation_source == "template"
     assert "Bancal 1 (Tomate)" in result.explanation
     assert f"{zone.final_soil_moisture_percent}%" in result.explanation
-    assert "3%" not in result.explanation.replace(f"{zone.final_soil_moisture_percent}%", "")
+    assert "77%" not in result.explanation
 
 
 @pytest.mark.asyncio
@@ -290,7 +290,7 @@ async def test_part_beyond_water_goes_to_gemini_as_a_fact():
     )
     assert result.intent == "no_irrigation"
     assert '"beyond_water": true' in ask.prompts[1]
-    assert "cannot be simulated yet" in ask.prompts[1]
+    assert "cannot be answered here yet" in ask.prompts[1]
 
 
 @pytest.mark.asyncio
@@ -579,18 +579,49 @@ def garden_today(moisture: float, rain_on=(), days=7) -> WaterSimulationResponse
     )
 
 
+def watered_today(moisture: float, rain_on=(), days=7) -> WaterSimulationResponse:
+    """The same garden watered each time the plants get thirsty."""
+    garden = garden_today(moisture, rain_on, days)
+    request = WaterSimulationRequest(days=days, irrigation="auto")
+    zone = simulate_planted_zone(
+        ZONE,
+        field=FIELD,
+        starting_moisture=moisture,
+        weather=forecast(days, rain_on),
+        request=request,
+    )
+    return garden.model_copy(update={"scenario": request, "zones": [zone]})
+
+
 def test_a_dry_soil_without_rain_is_watered_today():
-    now = soil_now(garden_today(40))
+    now = soil_now(garden_today(40), watered_today(40))
     assert now.watering == "water_now"
     assert now.measured_soil_moisture_percent == 40
-    assert now.thirsty_zones_today == ["Bancal 1"]
     assert now.rain_next_2_days_mm == 0
+    assert [day.rain_mm for day in now.rain_next_days] == [0, 0, 0]
+    [zone] = now.zones
+    assert (zone.zone, zone.crop, zone.thirsty_today) == ("Bancal 1", "Tomate", True)
+    # Today's water brings the soil back, in mm and in whole liters for the zone.
+    watered = watered_today(40).zones[0]
+    assert zone.water_today_mm == round(watered.days[0].irrigation_mm, 1)
+    assert zone.water_today_liters == round(watered.days[0].irrigation_mm * watered.area_m2)
+    assert now.water_today_total_liters == zone.water_today_liters
+
+
+def test_no_water_amount_without_the_watered_garden():
+    now = soil_now(garden_today(40))
+    assert now.watering == "water_now"
+    assert now.zones[0].water_today_mm is None
+    assert now.water_today_total_liters is None
 
 
 def test_a_dry_soil_can_wait_for_enough_rain():
-    now = soil_now(garden_today(40, rain_on=(1,)))
+    now = soil_now(garden_today(40, rain_on=(1,)), watered_today(40, rain_on=(1,)))
     assert now.watering == "rain_expected"
     assert now.rain_next_2_days_mm == 30
+    assert [day.rain_mm for day in now.rain_next_days] == [0, 30, 0]
+    # Waiting for the rain: no water to give today.
+    assert now.zones[0].water_today_mm is None
 
 
 def test_too_little_rain_does_not_save_a_very_dry_soil():
@@ -603,7 +634,7 @@ def test_too_little_rain_does_not_save_a_very_dry_soil():
 def test_a_wet_soil_needs_no_water_today():
     now = soil_now(garden_today(52))
     assert now.watering == "no_water_needed"
-    assert now.thirsty_zones_today == []
+    assert not now.zones[0].thirsty_today
 
 
 def test_no_decision_without_a_simulation():
@@ -615,7 +646,7 @@ def test_no_decision_without_a_simulation():
 async def test_a_water_need_question_starts_from_the_real_garden():
     service_sim = make_simulation_service()
     service_sim.simulate.side_effect = lambda _user, _field, request: (
-        garden_today(2) if request.irrigation == "none" else simulation(request)
+        garden_today(2) if request.irrigation == "none" else watered_today(2)
     )
     ask = make_ask({"intent": "water_need", "days": 7}, RuntimeError("down"))
 
@@ -623,39 +654,52 @@ async def test_a_water_need_question_starts_from_the_real_garden():
         USER_ID, 3, question("Devo annaffiare?", "it")
     )
 
-    # The scenario waters by itself, today's decision comes from the garden without water.
+    # The farmer sees the garden as it is; the watered one only gives today's water.
     assert [call.args[2].irrigation for call in service_sim.simulate.await_args_list] == [
-        "auto",
         "none",
+        "auto",
     ]
+    assert result.scenario.irrigation == "none"
     assert result.soil_now.watering == "water_now"
     assert result.explanation.startswith("Il sensore del suolo segna ora il 2%.")
     assert "annaffia oggi" in result.explanation
+    liters = result.soil_now.zones[0].water_today_liters
+    assert f"Acqua da dare oggi: Tomate {int(liters)} litri." in result.explanation
+    # No sentence about a whole week of watering.
+    assert "nei prossimi" not in result.explanation
 
 
 @pytest.mark.asyncio
-async def test_a_no_irrigation_question_is_simulated_once():
+async def test_a_garden_that_is_not_thirsty_is_simulated_once():
     service_sim = make_simulation_service()
+    service_sim.simulate.side_effect = lambda _user, _field, request: garden_today(52)
     ask = make_ask({"intent": "no_irrigation", "days": 7}, RuntimeError("down"))
 
     result = await WaterQuestionService(service_sim, ask).answer(USER_ID, 3, question())
 
     assert service_sim.simulate.await_count == 1
-    assert result.soil_now is not None
+    assert result.soil_now.watering == "no_water_needed"
 
 
 @pytest.mark.asyncio
 async def test_today_goes_to_gemini_as_a_fact():
     service_sim = make_simulation_service()
-    service_sim.simulate.side_effect = lambda _user, _field, request: garden_today(2)
-    ask = make_ask({"intent": "no_irrigation", "days": 7}, "Il suolo è al 2%: annaffia oggi.")
+    service_sim.simulate.side_effect = lambda _user, _field, request: (
+        garden_today(2) if request.irrigation == "none" else watered_today(2)
+    )
+    ask = make_ask({"intent": "water_need", "days": 7}, "Il suolo è al 2%: annaffia oggi.")
 
     await WaterQuestionService(service_sim, ask).answer(USER_ID, 3, question())
 
-    facts = ask.prompts[1]
-    assert '"watering": "water_now"' in facts
-    assert '"measured_soil_moisture_percent": 2.0' in facts
-    assert "start from the real garden of today" in facts
+    prompt = ask.prompts[1]
+    assert '"watering": "water_now"' in prompt
+    assert '"measured_soil_moisture_percent": 2' in prompt
+    assert '"water_today_liters": ' in prompt
+    assert '"rain_next_days": [' in prompt
+    assert "without watering" in prompt
+    # The model reasons about the garden, not about how it is calculated.
+    assert "never mention a plan" in prompt
+    assert "irrigation_plan" not in prompt
 
 
 @pytest.mark.asyncio

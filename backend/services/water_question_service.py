@@ -29,9 +29,11 @@ from google import genai
 
 from models.water_question import (
     RainComparison,
+    RainDay,
     SoilNow,
     WaterQuestionRequest,
     WaterQuestionResponse,
+    ZoneNow,
 )
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
 from prompts.water_question_prompt import INTENTS, build_explain_prompt, build_interpret_prompt
@@ -247,6 +249,10 @@ def scenario_for(interpretation: Interpretation) -> WaterSimulationRequest:
         return WaterSimulationRequest(
             days=days, irrigation="fixed", amount_mm=amount, every_days=every
         )
+    if intent == "water_need":
+        # The garden as it is, with the rain of the forecast: the water to give is
+        # worked out apart (see soil_now), so the farmer sees the real thirst.
+        return WaterSimulationRequest(days=days, irrigation="none")
     return WaterSimulationRequest(days=days, irrigation="auto")
 
 
@@ -256,11 +262,27 @@ def scenario_for(interpretation: Interpretation) -> WaterSimulationRequest:
 RAIN_RESCUE_DAYS = 2
 
 
-def soil_now(without_irrigation: WaterSimulationResponse) -> SoilNow | None:
+# Days of rain the farmer is told about.
+RAIN_DAYS_SHOWN = 3
+
+
+def _round(value: float | None, digits: int = 1) -> float | None:
+    if value is None:
+        return None
+    rounded = round(value, digits)
+    return int(rounded) if float(rounded).is_integer() else rounded
+
+
+def soil_now(
+    without_irrigation: WaterSimulationResponse,
+    watered: WaterSimulationResponse | None = None,
+) -> SoilNow | None:
     """
     The real situation of today, decided by the backend from the soil reading and
     the simulation without irrigation: whether to water today, to wait for the rain
-    or not to water. The model only explains it.
+    or not to water. When the garden must be watered, `watered` (the same garden
+    watered whenever the plants are thirsty) gives the water to bring today.
+    The model only explains it.
     """
     if without_irrigation.status != "ok" or not without_irrigation.zones:
         return None
@@ -275,12 +297,44 @@ def soil_now(without_irrigation: WaterSimulationResponse) -> SoilNow | None:
         watering = "rain_expected"
     else:
         watering = "water_now"
+
+    today_water = {}
+    if watering == "water_now" and watered is not None and watered.status == "ok":
+        for zone in watered.zones:
+            if zone.days and zone.days[0].irrigation_mm > 0:
+                mm = zone.days[0].irrigation_mm
+                liters = mm * zone.area_m2 if zone.area_m2 is not None else None
+                today_water[zone.zone_id] = (_round(mm), _round(liters, 0))
+
+    now_zones = []
+    for zone in zones:
+        mm, liters = today_water.get(zone.zone_id, (None, None))
+        now_zones.append(
+            ZoneNow(
+                zone=zone.zone_name,
+                crop=zone.crop_name,
+                thirsty_today=zone.days[0].water_stress,
+                water_today_mm=mm,
+                water_today_liters=liters,
+            )
+        )
+    all_liters = [zone.water_today_liters for zone in now_zones if zone.water_today_mm]
+    total_liters = _round(sum(all_liters), 0) if all_liters and None not in all_liters else None
     reading = without_irrigation.soil_reading
     return SoilNow(
-        measured_soil_moisture_percent=reading.soil_moisture_percent if reading else None,
-        thirsty_zones_today=[zone.zone_name for zone in thirsty],
-        rain_next_2_days_mm=round(sum(day.rain_mm for day in days[:RAIN_RESCUE_DAYS]), 1),
+        measured_soil_moisture_percent=_round(reading.soil_moisture_percent) if reading else None,
         watering=watering,
+        rain_next_days=[
+            RainDay(
+                date=day.date,
+                rain_mm=_round(day.rain_mm),
+                rain_probability_percent=day.rain_probability_percent,
+            )
+            for day in days[:RAIN_DAYS_SHOWN]
+        ],
+        rain_next_2_days_mm=_round(sum(day.rain_mm for day in days[:RAIN_RESCUE_DAYS])),
+        zones=now_zones,
+        water_today_total_liters=total_liters,
     )
 
 
@@ -309,6 +363,36 @@ def rain_comparison(
     )
 
 
+# What the days of the simulation show, in words for the model (never a "plan").
+SIMULATED_AS = {
+    "none": "the garden as it is, without watering, with the rain of the forecast",
+    "fixed": "the garden watered as the farmer said",
+    "auto": "the garden watered each time the plants get thirsty",
+}
+
+
+def _zone_facts(zone, irrigation: str) -> dict:
+    facts = {
+        "zone": zone.zone_name,
+        "crop": zone.crop_name,
+        "start_soil_moisture_percent": _round(zone.initial_soil_moisture_percent),
+        "end_soil_moisture_percent": _round(zone.final_soil_moisture_percent),
+        "lowest_soil_moisture_percent": _round(
+            min(
+                (day.soil_moisture_percent for day in zone.days),
+                default=zone.final_soil_moisture_percent,
+            )
+        ),
+        "thirsty_days": zone.stress_days,
+        "first_thirsty_date": zone.first_stress_date,
+    }
+    if irrigation != "none":
+        facts["water_given_mm"] = _round(zone.total_irrigation_mm)
+        facts["water_given_liters"] = _round(zone.total_irrigation_liters, 0)
+
+    return facts
+
+
 def build_facts(
     question: str,
     intent: str,
@@ -327,31 +411,18 @@ def build_facts(
         "first_day": first_days[0].date if first_days else None,
         "last_day": first_days[-1].date if first_days else None,
         "simulated_data": simulation.simulated_data,
-        "irrigation_plan": scenario.irrigation,
-        "forecast_rain_mm": round(sum(day.rain_mm for day in first_days), 1),
-        "zones": [
-            {
-                "zone": zone.zone_name,
-                "crop": zone.crop_name,
-                "start_soil_moisture_percent": zone.initial_soil_moisture_percent,
-                "end_soil_moisture_percent": zone.final_soil_moisture_percent,
-                "lowest_soil_moisture_percent": min(
-                    (day.soil_moisture_percent for day in zone.days),
-                    default=zone.final_soil_moisture_percent,
-                ),
-                "water_stress_days": zone.stress_days,
-                "first_water_stress_date": zone.first_stress_date,
-                "irrigation_mm": zone.total_irrigation_mm,
-                "irrigation_liters": zone.total_irrigation_liters,
-            }
-            for zone in simulation.zones
-        ],
+        "days_simulated_as": SIMULATED_AS[scenario.irrigation],
+        "forecast_rain_mm": _round(sum(day.rain_mm for day in first_days)),
+        "zones": [_zone_facts(zone, scenario.irrigation) for zone in simulation.zones],
     }
     if scenario.irrigation == "fixed":
         facts["irrigation_amount_mm"] = scenario.amount_mm
         facts["irrigation_every_days"] = scenario.every_days
     if comparison is not None:
-        facts["rain_comparison"] = comparison.model_dump()
+        facts["rain_comparison"] = {
+            key: _round(value, 0) if key.endswith("_liters") else value
+            for key, value in comparison.model_dump().items()
+        }
     if beyond_water:
         facts["beyond_water"] = True
     if other_part_answered:
@@ -420,6 +491,7 @@ def uses_only_known_numbers(text: str, facts: dict) -> bool:
 
 TEXTS: dict[str, dict[str, str]] = {
     "en": {
+        "now_amount": "Water to give today: {amounts}.",
         "need": "{zone} ({crop}): in the next {days} days it needs {mm} mm of water{liters}.",
         "need_none": "{zone} ({crop}): in the next {days} days it does not need irrigation.",
         "liters": " ({liters} litres)",
@@ -452,6 +524,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "and advice on its crops, fertilizer, pests or the photo diagnoses.",
     },
     "es": {
+        "now_amount": "Agua para dar hoy: {amounts}.",
         "need": "{zone} ({crop}): en los próximos {days} días necesita {mm} mm de agua{liters}.",
         "need_none": "{zone} ({crop}): en los próximos {days} días no necesita riego.",
         "liters": " ({liters} litros)",
@@ -484,6 +557,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "cultivos, el abono, las plagas o los diagnósticos por foto.",
     },
     "ca": {
+        "now_amount": "Aigua per donar avui: {amounts}.",
         "need": "{zone} ({crop}): en els propers {days} dies necessita {mm} mm d'aigua{liters}.",
         "need_none": "{zone} ({crop}): en els propers {days} dies no necessita reg.",
         "liters": " ({liters} litres)",
@@ -515,6 +589,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "cultius, l'adob, les plagues o els diagnòstics per foto.",
     },
     "it": {
+        "now_amount": "Acqua da dare oggi: {amounts}.",
         "need": "{zone} ({crop}): nei prossimi {days} giorni servono {mm} mm di acqua{liters}.",
         "need_none": "{zone} ({crop}): nei prossimi {days} giorni non serve irrigare.",
         "liters": " ({liters} litri)",
@@ -555,7 +630,8 @@ def number(value: float) -> str:
 
 def _amount(texts: dict[str, str], liters: float | None, mm: float) -> str:
     if liters is not None:
-        return texts["litres"].format(value=number(liters))
+        # Whole liters: nobody measures a tenth of a liter in a garden.
+        return texts["litres"].format(value=number(round(liters)))
     return texts["mm"].format(value=number(mm))
 
 
@@ -581,7 +657,7 @@ def _zone_sentence(texts: dict[str, str], intent: str, zone, days: int, scenario
     if zone.total_irrigation_mm <= 0:
         return texts["need_none"].format(**names)
     liters = (
-        texts["liters"].format(liters=number(zone.total_irrigation_liters))
+        texts["liters"].format(liters=number(round(zone.total_irrigation_liters)))
         if zone.total_irrigation_liters is not None
         else ""
     )
@@ -612,10 +688,21 @@ def template_explanation(
             )
         sentences.append(
             texts[f"now_{now.watering}"].format(
-                zones=", ".join(now.thirsty_zones_today),
+                zones=", ".join(zone.crop for zone in now.zones if zone.thirsty_today),
                 rain=number(now.rain_next_2_days_mm),
             )
         )
+        given = [zone for zone in now.zones if zone.water_today_mm]
+        if given:
+            sentences.append(
+                texts["now_amount"].format(
+                    amounts=", ".join(
+                        f"{zone.crop} "
+                        + _amount(texts, zone.water_today_liters, zone.water_today_mm)
+                        for zone in given
+                    )
+                )
+            )
     if comparison is not None:
         sentence = texts["rain"].format(
             with_=_amount(
@@ -631,10 +718,11 @@ def template_explanation(
             sentence += texts["rain_replaces"]
         elif comparison.saved_liters:
             sentence += texts["rain_saves"].format(
-                saved=texts["litres"].format(value=number(comparison.saved_liters))
+                saved=texts["litres"].format(value=number(round(comparison.saved_liters)))
             )
         sentences.append(sentence)
-    else:
+    elif not (intent == "water_need" and now is not None):
+        # For "do I need to water?" today's sentences above are the answer.
         sentences.extend(
             _zone_sentence(texts, intent, zone, days, simulation.scenario)
             for zone in simulation.zones
@@ -684,6 +772,35 @@ class WaterQuestionService:
             return None
         return text
 
+    async def _today(
+        self,
+        user_id: UUID,
+        field_id: int,
+        scenario: WaterSimulationRequest,
+        simulation: WaterSimulationResponse,
+    ) -> SoilNow | None:
+        """
+        Today's decision always comes from the garden as it is, without the watering
+        the question may add; the water to give today from the garden watered each
+        time the plants get thirsty.
+        """
+        days = max(scenario.days, RAIN_RESCUE_DAYS + 1)
+        garden = simulation
+        if scenario.irrigation != "none" or scenario.ignore_rain or scenario.days < days:
+            garden = await self._simulation.simulate(
+                user_id, field_id, WaterSimulationRequest(days=days, irrigation="none")
+            )
+        if garden.status != "ok":
+            return None
+        watered = None
+        if any(zone.days and zone.days[0].water_stress for zone in garden.zones):
+            watered = simulation
+            if scenario.irrigation != "auto" or scenario.ignore_rain:
+                watered = await self._simulation.simulate(
+                    user_id, field_id, WaterSimulationRequest(days=days, irrigation="auto")
+                )
+        return soil_now(garden, watered)
+
     async def answer(
         self, user_id: UUID, field_id: int, request: WaterQuestionRequest
     ) -> WaterQuestionResponse:
@@ -729,22 +846,7 @@ class WaterQuestionService:
 
         now = None
         if simulation.status == "ok":
-            # Today's decision always comes from the garden as it is, without the
-            # watering the scenario may add.
-            without_irrigation = simulation
-            if (
-                scenario.irrigation != "none"
-                or scenario.ignore_rain
-                or scenario.days <= RAIN_RESCUE_DAYS
-            ):
-                without_irrigation = await self._simulation.simulate(
-                    user_id,
-                    field_id,
-                    WaterSimulationRequest(
-                        days=max(scenario.days, RAIN_RESCUE_DAYS + 1), irrigation="none"
-                    ),
-                )
-            now = soil_now(without_irrigation)
+            now = await self._today(user_id, field_id, scenario, simulation)
 
         # A question with a part beyond water (fertilizer, pests...) gets that part
         # answered from the garden data, after the water answer.

@@ -1,5 +1,6 @@
 """Request and response of the what-if water question asked to the garden."""
 
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -44,14 +45,32 @@ class AdviceProduct(BaseModel):
     image_url: str | None = None
 
 
+class RainDay(BaseModel):
+    date: date
+    rain_mm: float
+    rain_probability_percent: float | None = None
+
+
+class ZoneNow(BaseModel):
+    zone: str
+    crop: str
+    thirsty_today: bool
+    # Only when the garden must be watered today: the water to bring the soil back.
+    water_today_mm: float | None = None
+    water_today_liters: float | None = None
+
+
 class SoilNow(BaseModel):
     """The real situation of today, from the soil sensor and the forecast."""
 
     measured_soil_moisture_percent: float | None = None
-    thirsty_zones_today: list[str] = []
-    rain_next_2_days_mm: float = 0.0
-    # "water_now", "rain_expected" or "no_water_needed"
+    # "water_now": thirsty and the rain does not help soon enough; "rain_expected":
+    # thirsty but the rain of the next days is enough; "no_water_needed".
     watering: Literal["water_now", "rain_expected", "no_water_needed"]
+    rain_next_days: list[RainDay] = []
+    rain_next_2_days_mm: float = 0.0
+    zones: list[ZoneNow] = []
+    water_today_total_liters: float | None = None
 
 
 class GardenAdvice(BaseModel):
