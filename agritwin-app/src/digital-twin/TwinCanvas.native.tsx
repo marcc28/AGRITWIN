@@ -2,6 +2,7 @@ import { Canvas, useThree } from '@react-three/fiber/native';
 import { useEffect } from 'react';
 import type { PerspectiveCamera } from 'three';
 
+import RefreshPicture from './RefreshPicture';
 import SlowFrameWatch from './SlowFrameWatch';
 import { placeTwinCamera } from './twinCamera';
 import type { TwinField } from './twinGeometry';
@@ -23,15 +24,6 @@ function CameraRig({
     placeTwinCamera(camera as PerspectiveCamera, field, angle, zoom);
     invalidate();
   }, [camera, field, angle, zoom, invalidate]);
-  return null;
-}
-
-/** One frame after the still picture changes. Rain keeps its own loop. */
-function RefreshPicture({ picture }: { picture: string }) {
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => {
-    invalidate();
-  }, [picture, invalidate]);
   return null;
 }
 

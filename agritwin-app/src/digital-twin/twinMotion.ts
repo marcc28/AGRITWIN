@@ -56,14 +56,14 @@ export function twinPictureKey(input: {
   const scene = input.day?.scene;
   const soil = input.day?.soil ?? {};
   const zones = Object.keys(soil)
-    .sort()
+    .sort((left, right) => left.localeCompare(right))
     .map(
       (id) =>
         `${id}:${bucket(soil[id]?.moisture, MOISTURE_STEP)}:${bucket(soil[id]?.stress, STRESS_STEP)}`,
     )
     .join(',');
   const growth = Object.keys(input.growth)
-    .sort()
+    .sort((left, right) => left.localeCompare(right))
     .map((id) => `${id}:${growthKey(input.growth[id])}`)
     .join(',');
   return [

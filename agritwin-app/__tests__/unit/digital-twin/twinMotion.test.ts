@@ -62,4 +62,60 @@ test('a new forecast or an alert changes the picture', () => {
     picture(weather({ sky: 'storm', precipitationMm: 12 })),
   );
   expect(picture(weather())).not.toBe(picture(weather({ night: true })));
+  expect(picture(weather({ snowCover: 0.42 }))).not.toBe(picture(null));
+});
+
+test('ignores a noisy reading and keeps each crop stage in the picture', () => {
+  const field = { id: 8, width: 20.2, depth: 11.6, zones: [{}, {}] };
+  const calm = weather();
+  const base = {
+    field,
+    day: {
+      offset: 1,
+      date: '2026-06-02',
+      weather: null,
+      live: null,
+      scene: calm,
+      soil: {
+        b: { moisture: 40, stress: 0.2 },
+        a: { moisture: null, stress: null },
+      },
+    } satisfies TwinDayView,
+    growth: {
+      b: null,
+      a: { kind: 'noDate' as const },
+    },
+    selectedZoneId: 'a',
+  };
+  const noisy = twinPictureKey({
+    ...base,
+    day: {
+      ...base.day,
+      soil: {
+        b: { moisture: 40.4, stress: 0.21 },
+        a: { moisture: Number.NaN, stress: Number.NaN },
+      },
+    },
+  });
+  expect(noisy).toBe(twinPictureKey(base));
+
+  const grown = twinPictureKey({
+    ...base,
+    growth: {
+      a: {
+        kind: 'staged',
+        stage: 'growing',
+        progress: 0.33,
+        plantedAt: '2026-03-01',
+        harvestAt: '2026-07-01',
+        estimatedHarvest: true,
+        overdue: false,
+      },
+      b: { kind: 'planned', plantedAt: '2026-04-01' },
+      c: { kind: 'planned', plantedAt: null },
+    },
+    day: { ...base.day, scene: null, soil: {} },
+  });
+  expect(grown).not.toBe(twinPictureKey(base));
+  expect(twinPictureKey({ ...base, day: null })).not.toBe(grown);
 });
