@@ -124,7 +124,13 @@ def test_water_stress_coefficient():
 
 def test_same_inputs_give_the_same_balance():
     weather = dry_days(10)
-    assert asdict(run(weather)) == asdict(run(weather))
+
+    first = run(weather)
+    second = run(weather)
+
+    # Two separate runs, not the same object, give the same days.
+    assert second is not first
+    assert asdict(second) == asdict(first)
 
 
 def test_ten_days_without_irrigation_dry_the_soil_and_mark_stress():
