@@ -77,7 +77,7 @@ export const styles = StyleSheet.create({
   },
 
   retryText: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   emptyText: {
@@ -107,7 +107,7 @@ export const styles = StyleSheet.create({
 
   cropStatus: {
     marginTop: 4,
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
   targetButton: {
     alignItems: 'center',
@@ -535,7 +535,7 @@ export function getFieldCropsStyles(
       ...cropStatusLayout,
       fontSize: responsiveValue(profile, { compact: 12, default: 13 }),
       fontWeight: '600',
-      color: Colors.light.primary,
+      color: Colors.light.primaryDark,
     },
     addIcon: {
       width: responsiveValue(profile, { compact: 28, default: 32 }),
@@ -588,7 +588,7 @@ export function getFieldCropsStyles(
       marginTop: 8,
     },
     retryText: {
-      color: Colors.light.primary,
+      color: Colors.light.primaryDark,
     },
     loadMoreIndicator: {
       marginTop: 12,

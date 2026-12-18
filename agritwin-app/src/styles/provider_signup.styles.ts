@@ -325,7 +325,7 @@ export const styles = StyleSheet.create({
   },
 
   checkmark: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
     fontWeight: '900',
     fontSize: 17,
     lineHeight: 20,
