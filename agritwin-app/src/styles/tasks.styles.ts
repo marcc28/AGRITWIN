@@ -346,7 +346,7 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
   dayNav: {
     flexDirection: 'row',

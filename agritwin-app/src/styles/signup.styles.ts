@@ -194,7 +194,7 @@ export const styles = StyleSheet.create({
   },
 
   link: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },

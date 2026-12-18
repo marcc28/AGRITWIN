@@ -223,7 +223,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
         }}
       />
       {query.trim().length > 0 && query.trim().length < 2 ? (
-        <Text style={{ marginTop: 6, color: '#637168' }}>
+        <Text style={{ marginTop: 6, color: Colors.light.textMuted }}>
           {t('fieldCrops.searchHint')}
         </Text>
       ) : null}
@@ -258,7 +258,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
                 {item.name}
               </Text>
               {item.scientific_name ? (
-                <Text style={{ color: '#637168', fontSize: 12 }}>
+                <Text style={{ color: Colors.light.textMuted, fontSize: 12 }}>
                   {item.scientific_name}
                 </Text>
               ) : null}
@@ -267,7 +267,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
         </View>
       ) : null}
       {searched && !searching && suggestions.length === 0 ? (
-        <Text style={{ marginTop: 6, color: '#637168' }}>
+        <Text style={{ marginTop: 6, color: Colors.light.textMuted }}>
           {t('fieldCrops.noCropMatch')}
         </Text>
       ) : null}

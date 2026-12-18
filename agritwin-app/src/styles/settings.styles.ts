@@ -40,26 +40,30 @@ export const styles = StyleSheet.create({
     color: Colors.light.primaryDark,
   },
 
+  sections: {
+    gap: 12,
+  },
+
   profileCard: {
     backgroundColor: Colors.light.surface,
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    color: Colors.light.textSecondary,
-    marginBottom: 8,
-  },
-
-  preferencesTitle: {
-    marginTop: 16,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: Colors.light.primaryDark,
+    marginBottom: 4,
   },
 
   editRow: {
@@ -197,18 +201,19 @@ export const styles = StyleSheet.create({
   },
 
   logoutText: {
-    color: Colors.light.surface,
+    color: Colors.light.dangerText,
     fontWeight: 'bold',
   },
 
   logoutButton: {
-    marginTop: 22,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 12,
+    padding: 14,
     borderRadius: 20,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: Colors.light.dangerBackground,
+    borderWidth: 1,
+    borderColor: Colors.light.dangerBorder,
   },
 
   logoutIcon: {

@@ -43,7 +43,7 @@ export const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
 
   headerText: {
@@ -72,5 +72,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: Colors.light.primary,
+    borderWidth: 3,
+    borderColor: Colors.light.surfaceSecondary,
   },
 });

@@ -74,7 +74,7 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   manageTextActive: {
@@ -217,7 +217,7 @@ export const styles = StyleSheet.create({
   addText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   modalBackdrop: {
