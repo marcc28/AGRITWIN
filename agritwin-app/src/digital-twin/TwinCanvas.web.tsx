@@ -3,9 +3,11 @@ import { OrbitControls } from '@react-three/drei/core/OrbitControls';
 import { useEffect } from 'react';
 import type { PerspectiveCamera } from 'three';
 
+import RefreshPicture from './RefreshPicture';
 import SlowFrameWatch from './SlowFrameWatch';
 import { placeTwinCamera, twinCameraTarget } from './twinCamera';
 import type { TwinField } from './twinGeometry';
+import { twinFrameloop, twinPictureKey } from './twinMotion';
 import { TwinScene, type TwinSceneProps } from './TwinScene';
 
 export type TwinCanvasProps = TwinSceneProps & {
@@ -40,9 +42,10 @@ export default function TwinCanvas({
   onSlow,
   ...scene
 }: TwinCanvasProps) {
+  const frameloop = twinFrameloop(scene.animate, scene.day?.scene);
   return (
     <Canvas
-      frameloop={scene.animate ? 'always' : 'demand'}
+      frameloop={frameloop}
       shadows={scene.quality === 'high'}
       dpr={[1, 1.5]}
       camera={{ position: [10, 12, 10], fov: 42 }}
@@ -67,8 +70,9 @@ export default function TwinCanvas({
         minPolarAngle={0.2}
         maxPolarAngle={1.35}
       />
-      <SlowFrameWatch active={scene.animate} onSlow={onSlow} />
+      <SlowFrameWatch active={frameloop === 'always'} onSlow={onSlow} />
       <TwinScene {...scene} />
+      <RefreshPicture picture={twinPictureKey(scene)} />
     </Canvas>
   );
 }

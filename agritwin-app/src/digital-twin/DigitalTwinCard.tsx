@@ -248,7 +248,7 @@ export function DigitalTwinCard({
   onDayChange?: (offset: number) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const focused = useSceneActive();
+  const focused = useSceneActive(variant === 'forecast' ? 'forecast' : 'home');
   const language = i18n?.resolvedLanguage;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { state, retry } = useTwinField(fieldId);
