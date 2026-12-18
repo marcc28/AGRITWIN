@@ -130,6 +130,24 @@ export function DateField({
   const selectedDate = fromIsoDate(value);
   const pickerValue = draftDate ?? selectedDate ?? new Date();
 
+  // The Android dialog is a native view. A failure there closes the app,
+  // and the try/catch around the module cannot stop it.
+  if (Platform.OS === 'android') {
+    return (
+      <TextInput
+        testID="date-field-manual"
+        accessibilityLabel={placeholder}
+        value={value}
+        onChangeText={onChange}
+        placeholder="YYYY-MM-DD"
+        autoCorrect={false}
+        autoCapitalize="none"
+        editable={!disabled}
+        style={[styles.manual, styles.manualFirst, disabled && styles.disabled]}
+      />
+    );
+  }
+
   return (
     <View>
       <Pressable
@@ -206,25 +224,6 @@ export function DateField({
           </View>
         </View>
       )}
-
-      {pickerVisible && Platform.OS === 'android' && (
-        <ExpoDatePicker
-          value={pickerValue}
-          mode="date"
-          display="default"
-          presentation="dialog"
-          minimumDate={minimum ?? undefined}
-          maximumDate={maximum ?? undefined}
-          accentColor={Colors.light.primary}
-          positiveButton={{ label: t('common.done') }}
-          negativeButton={{ label: t('common.dismiss') }}
-          onValueChange={(_event, date) => {
-            if (date) onChange(toIsoDate(date));
-            setPickerVisible(false);
-          }}
-          onDismiss={() => setPickerVisible(false)}
-        />
-      )}
     </View>
   );
 }
@@ -262,6 +261,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.border,
     color: Colors.light.text,
     backgroundColor: Colors.light.background,
+  },
+  manualFirst: {
+    marginTop: 0,
   },
   iosPickerPanel: {
     marginTop: 8,

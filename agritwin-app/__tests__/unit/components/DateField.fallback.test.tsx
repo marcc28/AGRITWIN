@@ -32,11 +32,6 @@ describe('DateField without the native calendar', () => {
       />,
     );
 
-    expect(
-      screen.getByRole('button', { name: /2026|març|March/i }),
-    ).toBeTruthy();
-    expect(screen.queryByTestId('date-field-manual')).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: /2026|març|March/i }));
     fireEvent.changeText(screen.getByTestId('date-field-manual'), '2026-04-01');
     expect(onChange).toHaveBeenCalledWith('2026-04-01');
   });
