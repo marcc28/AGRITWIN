@@ -3,7 +3,7 @@ import { usePathname } from 'expo-router';
 
 /** Which screen is allowed to mount the single 3D view. */
 export type ScenePlace =
-  'home' | 'forecast' | 'crops' | 'recommendations' | 'field';
+  'home' | 'forecast' | 'crops' | 'recommendations' | 'field' | 'chat';
 
 let owner: string | null = null;
 const listeners = new Set<() => void>();
@@ -64,6 +64,8 @@ export function scenePlaceMatches(
       return path.endsWith('/home');
     case 'forecast':
       return path.endsWith('/twin-forecast');
+    case 'chat':
+      return path.endsWith('/garden-chat');
     case 'crops':
       return path.endsWith('/crops');
     case 'recommendations':

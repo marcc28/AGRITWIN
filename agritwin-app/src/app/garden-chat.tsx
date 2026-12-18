@@ -215,6 +215,7 @@ export default function GardenChatScreen() {
                 <DigitalTwinCard
                   fieldId={fieldId}
                   variant="forecast"
+                  place="chat"
                   scenarioDays={scenarioDays}
                   onDayChange={setShownDay}
                 />

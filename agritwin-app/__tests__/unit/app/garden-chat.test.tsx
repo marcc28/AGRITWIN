@@ -54,14 +54,20 @@ jest.mock('@/digital-twin/DigitalTwinCard', () => {
       fieldId,
       scenarioDays,
       onDayChange,
+      place,
     }: {
       fieldId: number;
       scenarioDays: (field: TwinField) => { date: string }[];
       onDayChange: (offset: number) => void;
+      place: string;
     }) => {
       const days = scenarioDays(twinField);
       return (
-        <Text testID="chat-twin" onPress={() => onDayChange(1)}>
+        <Text
+          testID="chat-twin"
+          accessibilityHint={place}
+          onPress={() => onDayChange(1)}
+        >
           {`${fieldId}:${days.length}:${days[0]?.date}`}
         </Text>
       );
@@ -155,6 +161,10 @@ describe('GardenChatScreen', () => {
     expect(screen.getByText('Weather data by Open-Meteo.com')).toBeTruthy();
     expect(screen.getByTestId('chat-twin').props.children).toBe(
       '8:5:2026-06-01',
+    );
+    // The chat owns the single 3D view while it is open.
+    expect(screen.getByTestId('chat-twin').props.accessibilityHint).toBe(
+      'chat',
     );
     expect(screen.getByText('gardenChat.shownOn3D')).toBeTruthy();
     expect(screen.queryByTestId('garden-chat-waterNeed')).toBeNull();

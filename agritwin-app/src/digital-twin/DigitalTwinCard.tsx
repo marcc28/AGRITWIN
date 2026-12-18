@@ -13,7 +13,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
-import { useSceneActive } from '@/hooks/use-scene-active';
+import { useSceneActive, type ScenePlace } from '@/hooks/use-scene-active';
 import { startingQuality } from '@/field-visualization/sceneLimits';
 import { styles as cardStyles } from '@/styles/sensor.styles';
 import { twinStyles as styles } from '@/styles/digital-twin.styles';
@@ -236,6 +236,7 @@ export function DigitalTwinCard({
   variant = 'live',
   scenarioDays,
   onDayChange,
+  place,
 }: {
   fieldId: number;
   variant?: 'live' | 'forecast';
@@ -246,9 +247,13 @@ export function DigitalTwinCard({
   scenarioDays?: (field: TwinField) => TwinDayView[];
   /** Tells which scenario day is on the 3D, to show its details elsewhere. */
   onDayChange?: (offset: number) => void;
+  /** Screen that shows the card, when it is not the home or the forecast. */
+  place?: ScenePlace;
 }) {
   const { t, i18n } = useTranslation();
-  const focused = useSceneActive(variant === 'forecast' ? 'forecast' : 'home');
+  const focused = useSceneActive(
+    place ?? (variant === 'forecast' ? 'forecast' : 'home'),
+  );
   const language = i18n?.resolvedLanguage;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { state, retry } = useTwinField(fieldId);
