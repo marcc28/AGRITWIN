@@ -46,10 +46,10 @@ SPRINT 2,Weather alerts for the current garden,9,atnic15,9.5,100%,135,142.5,135,
 SPRINT 3,3D digital twin,12,ainhoaaf,8,100%,180,120,180,60,,,,,,,,
 SPRINT 3,A client-provider opens their products from the market,1,atnic15,1.2,100%,15,18,15,-3,,,,,,,,
 SPRINT 3,A provider manages their own products,10,Tigre44,10,100%,150,150,150,0,,,,,,,,
-SPRINT 3,Ask what happens next on the garden,9,Tigre44,11,40%,135,165,54,-30,,,,,,,,
+SPRINT 3,Ask what happens next on the garden,14,Tigre44,20,60%,210,300,126,-90,,,,,,,,
 SPRINT 3,Calibrate the soil sensor and remount the temperature sensor,3,Tigre44 & marcc28,4,100%,45,60,45,-15,,,,,,,,
 SPRINT 3,Choose the account type when signing up,9.3,flaviaserret04,9.3,100%,139.5,139.5,139.5,0,,,,,,,,
-SPRINT 3,Create and edit a garden,7,marcc28,7,100%,105,105,105,0,,,,,,,,
+SPRINT 3,Create and edit a garden,5,marcc28,5,100%,75,75,75,0,,,,,,,,
 SPRINT 3,Crop catalog and recommendations,7.3,flaviaserret04,7.3,100%,109.5,109.5,109.5,0,,,,,,,,
 SPRINT 3,Crop zones on the field,6,marcc28,6,100%,90,90,90,0,,,,,,,,
 SPRINT 3,Dashboard,6,marcc28 & flaviaserret04 & Tigre44 & ainhoaaf & atnic15,6,100%,90,90,90,0,,,,,,,,
@@ -69,4 +69,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,2.5,ainhoaaf,2.5,100%,37.5,37.5,37.5,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,165.3,,135.2,,2479.5,2028,2038.5,451.5,10168,1.005178,0.822142,10.5,-441,10115.626196,8087.626196,52.373804
+SPRINT 3,TOTAL SPRINT 3,168.3,,142.2,,2524.5,2133,2080.5,391.5,10168,0.975387,0.824124,-52.5,-444,10424.582552,8291.582552,-256.582552
