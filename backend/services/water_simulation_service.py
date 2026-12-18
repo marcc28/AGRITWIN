@@ -52,7 +52,7 @@ FORECAST_ATTRIBUTION = "Weather data by Open-Meteo.com (CC BY 4.0)"
 LATEST_SOIL_READINGS = text(
     """
     SELECT DISTINCT ON (t.device_id)
-        t.device_id, t.soil_moisture_percent, t.timestamp
+        t.device_id, t.soil_moisture_percent, t.timestamp, d.is_simulated
     FROM telemetry t
     JOIN devices d ON d.id = t.device_id
     WHERE d.field_id = :field_id
@@ -122,6 +122,13 @@ def split_zones(rows) -> tuple[list[PlantedZone], list[SkippedZone]]:
 
 
 def average_reading(rows) -> SoilReading | None:
+    """
+    Average of the latest reading of every device. Real data wins: when a real
+    device has a reading, the readings of the simulated device are left out, as
+    the simulated device is only meant for gardens without a real one.
+    """
+    real = [row for row in rows if not getattr(row, "is_simulated", False)]
+    rows = real or list(rows)
     values = [(float(row.soil_moisture_percent), row.timestamp) for row in rows]
     if not values:
         return None

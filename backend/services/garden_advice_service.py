@@ -192,7 +192,8 @@ class GardenAdviceService:
             select(Telemetry, Device.is_simulated)
             .join(Device, Device.id == Telemetry.device_id)
             .where(Device.field_id == field_id)
-            .order_by(Telemetry.timestamp.desc())
+            # Real data wins: the simulated device only counts without a real one.
+            .order_by(Device.is_simulated.asc(), Telemetry.timestamp.desc())
             .limit(1)
         )
         row = result.first()

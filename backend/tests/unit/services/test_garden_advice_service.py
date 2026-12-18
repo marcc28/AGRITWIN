@@ -273,6 +273,27 @@ async def test_garden_summary_reads_the_garden_data(db):
     ]
 
 
+async def test_garden_summary_prefers_the_real_sensor_over_a_newer_simulated_one(db):
+    # The simulated device made before the board was connected keeps writing
+    # readings: they must not hide the real, dry soil.
+    db.add(Device(id="sim-old", field_id=1, battery_status=True, is_simulated=True))
+    await db.flush()
+    db.add(
+        Telemetry(
+            device_id="sim-old",
+            timestamp=datetime(2026, 6, 10, 9),
+            soil_moisture_percent=55,
+            air_temperature_c=19,
+        )
+    )
+    await db.commit()
+
+    summary = await GardenAdviceService(db, Recorder("")).garden_summary(1, TODAY)
+
+    assert summary["latest_sensor_reading"]["soil_moisture_percent"] == 34.2
+    assert summary["latest_sensor_reading"]["simulated"] is False
+
+
 async def test_garden_summary_of_a_whole_field_garden_with_simulated_sensor(db):
     summary = await GardenAdviceService(db, Recorder("")).garden_summary(3, TODAY)
 
