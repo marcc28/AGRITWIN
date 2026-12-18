@@ -9,6 +9,9 @@
    Every number in its text must be one of those numbers: otherwise, or if Gemini
    fails, the backend writes the explanation from a fixed template with the same
    numbers. The model never decides a moisture value.
+
+A question about the garden that is not a water simulation (how it is going, fertilizer,
+pests, the photo diagnoses...) is answered by ``GardenAdviceService`` from the garden data.
 """
 
 import asyncio
@@ -28,6 +31,7 @@ from models.water_question import RainComparison, WaterQuestionRequest, WaterQue
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
 from prompts.water_question_prompt import INTENTS, build_explain_prompt, build_interpret_prompt
 from services.crop_water_params import normalize
+from services.garden_advice_service import GardenAdviceService
 from services.water_forecast_service import MAX_SIMULATION_DAYS
 from services.water_simulation_service import WaterSimulationService
 
@@ -58,6 +62,10 @@ class Interpretation:
     days: int | None = None
     amount_mm: float | None = None
     every_days: int | None = None
+    # The question also asks something that is not simulated (planting, harvest...).
+    beyond_water: bool = False
+    # Only for garden_advice: "fertilizer", "pests" or "general".
+    topic: str | None = None
 
 
 async def ask_gemini(prompt: str) -> str:
@@ -115,6 +123,8 @@ def parse_interpretation(raw: str) -> Interpretation:
         days=int(round(days)) if days else None,
         amount_mm=_positive_number(data.get("amount_mm")),
         every_days=int(round(every)) if every else None,
+        beyond_water=data.get("beyond_water") is True,
+        topic=data.get("topic") if data.get("topic") in ADVICE_TOPICS else None,
     )
 
 
@@ -128,6 +138,30 @@ _WATER = re.compile(
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+ADVICE_TOPICS = ("fertilizer", "pests", "general")
+# Questions about the garden that are not a water simulation: advice, how it is going,
+# crops, photos, fertilizer, pests, harvest, products.
+_ADVICE = re.compile(
+    r"(consigl|consej|consell|advice|advis|recomm|recomien|recoman|raccomand|suggest|"
+    r"sugier|suggeri|how is|how are|how's|come sta|come va|andament|como va|como esta|"
+    r"com va|com esta|garden going|status|"
+    r"foto|photo|diagnos|malatt|enferm|malalt|disease|parassit|plaga|pest|insect|fung|"
+    r"concim|fertili|abon|adob|compost|humus|raccolt|cosecha|collita|harvest|"
+    r"pianto|piantare|planto|plantar|plant |semin|sembr|sow|prodott|producto|product|"
+    r"compr|buy|store|negozio|tienda|botiga|market|mercat|mercado)",
+    re.IGNORECASE,
+)
+# Parts of a question that a soil water simulation cannot answer: planting or sowing,
+# growth, harvest, fertilizer, pests and prices. Verbs only, because "plants" and
+# "piante" also name the plants whose water is simulated.
+_BEYOND_WATER = re.compile(
+    r"\b(pianto|piantare|piantassi|semino|seminare|planto|plantar|plantase|"
+    r"siembro|sembrar|i plant|and plant|then plant|planting|to plant|sow|sowing|"
+    r"raccolt|raccogli|cosecha|collita|harvest|yield|rese|"
+    r"cresc|crece|crecer|creix|grow|"
+    r"concim|fertili|abon|adob|parassit|plaga|pest|prezz|precio|preu|price)",
+    re.IGNORECASE,
+)
 
 
 _DAY_WORDS = r"(?:days?|dias?|dies|giorn[oi])"
@@ -183,12 +217,15 @@ def guess_days(question: str) -> int | None:
 def guess_interpretation(question: str) -> Interpretation:
     """Keyword reading of the question, used when Gemini is not available."""
     days = guess_days(question)
+    beyond = bool(_BEYOND_WATER.search(question))
     if _NO_IRRIGATION.search(question):
-        return Interpretation("no_irrigation", days=days)
+        return Interpretation("no_irrigation", days=days, beyond_water=beyond)
     if _RAIN.search(question):
-        return Interpretation("rain_vs_irrigation", days=days)
+        return Interpretation("rain_vs_irrigation", days=days, beyond_water=beyond)
     if _WATER.search(question):
-        return Interpretation("water_need", days=days)
+        return Interpretation("water_need", days=days, beyond_water=beyond)
+    if _ADVICE.search(normalize(question)):
+        return Interpretation("garden_advice")
     return Interpretation("unsupported")
 
 
@@ -241,6 +278,7 @@ def build_facts(
     intent: str,
     simulation: WaterSimulationResponse,
     comparison: RainComparison | None,
+    beyond_water: bool = False,
 ) -> dict:
     scenario = simulation.scenario
     first_days = simulation.zones[0].days if simulation.zones else []
@@ -276,6 +314,8 @@ def build_facts(
         facts["irrigation_every_days"] = scenario.every_days
     if comparison is not None:
         facts["rain_comparison"] = comparison.model_dump()
+    if beyond_water:
+        facts["beyond_water"] = True
     return facts
 
 
@@ -354,14 +394,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "mm": "{value} mm",
         "litres": "{value} litres",
         "simulated": "The starting moisture comes from simulated data.",
+        "beyond_water": "The other part of your question is not a water simulation: "
+        "ask it in another message and I will answer it from your garden data.",
         "horizon": "The last days of the forecast are less reliable.",
         "no_location": "This garden has no location, so its forecast cannot be read.",
         "no_crop_zone": "This garden has no planted crop to simulate.",
         "no_soil_reading": "This garden has no soil reading from the last 72 hours, so it "
         "cannot be simulated.",
-        "unsupported": "I can answer questions about the water of this garden: how much "
-        "water it needs, what happens without irrigation, or whether the rain replaces "
-        "irrigation.",
+        "unsupported": "I can answer questions about this garden: how much water it "
+        "needs, what happens without irrigation, whether the rain replaces irrigation, "
+        "and advice on its crops, fertilizer, pests or the photo diagnoses.",
     },
     "es": {
         "need": "{zone} ({crop}): en los próximos {days} días necesita {mm} mm de agua{liters}.",
@@ -380,13 +422,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "mm": "{value} mm",
         "litres": "{value} litros",
         "simulated": "La humedad inicial viene de datos simulados.",
+        "beyond_water": "La otra parte de tu pregunta no es una simulación del agua: "
+        "pregúntamela en otro mensaje y te responderé con los datos de tu huerto.",
         "horizon": "Los últimos días de la previsión son menos fiables.",
         "no_location": "Este huerto no tiene ubicación, así que no se puede leer su previsión.",
         "no_crop_zone": "Este huerto no tiene ningún cultivo plantado que simular.",
         "no_soil_reading": "Este huerto no tiene lecturas del suelo de las últimas 72 horas, "
         "así que no se puede simular.",
-        "unsupported": "Puedo responder preguntas sobre el agua de este huerto: cuánta agua "
-        "necesita, qué pasa si no se riega o si la lluvia sustituye el riego.",
+        "unsupported": "Puedo responder preguntas sobre este huerto: cuánta agua necesita, "
+        "qué pasa si no se riega, si la lluvia sustituye el riego, y consejos sobre sus "
+        "cultivos, el abono, las plagas o los diagnósticos por foto.",
     },
     "ca": {
         "need": "{zone} ({crop}): en els propers {days} dies necessita {mm} mm d'aigua{liters}.",
@@ -404,13 +449,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "mm": "{value} mm",
         "litres": "{value} litres",
         "simulated": "La humitat inicial ve de dades simulades.",
+        "beyond_water": "L'altra part de la teva pregunta no és una simulació de l'aigua: "
+        "pregunta-me-la en un altre missatge i et respondré amb les dades del teu hort.",
         "horizon": "Els últims dies de la previsió són menys fiables.",
         "no_location": "Aquest hort no té ubicació, així que no se'n pot llegir la previsió.",
         "no_crop_zone": "Aquest hort no té cap cultiu plantat per simular.",
         "no_soil_reading": "Aquest hort no té lectures del sòl de les últimes 72 hores, així "
         "que no es pot simular.",
-        "unsupported": "Puc respondre preguntes sobre l'aigua d'aquest hort: quanta aigua "
-        "necessita, què passa si no es rega o si la pluja substitueix el reg.",
+        "unsupported": "Puc respondre preguntes sobre aquest hort: quanta aigua necessita, "
+        "què passa si no es rega, si la pluja substitueix el reg, i consells sobre els "
+        "cultius, l'adob, les plagues o els diagnòstics per foto.",
     },
     "it": {
         "need": "{zone} ({crop}): nei prossimi {days} giorni servono {mm} mm di acqua{liters}.",
@@ -429,13 +477,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "mm": "{value} mm",
         "litres": "{value} litri",
         "simulated": "L'umidità di partenza viene da dati simulati.",
+        "beyond_water": "L'altra parte della tua domanda non è una simulazione dell'acqua: "
+        "chiedimela in un altro messaggio e ti rispondo con i dati del tuo orto.",
         "horizon": "Gli ultimi giorni della previsione sono meno affidabili.",
         "no_location": "Questo orto non ha una posizione, quindi non si può leggere la previsione.",
         "no_crop_zone": "Questo orto non ha nessuna coltura piantata da simulare.",
         "no_soil_reading": "Questo orto non ha letture del suolo nelle ultime 72 ore, quindi "
         "non si può simulare.",
-        "unsupported": "Posso rispondere a domande sull'acqua di questo orto: quanta acqua "
-        "serve, cosa succede se non si irriga o se la pioggia sostituisce l'irrigazione.",
+        "unsupported": "Posso rispondere a domande su questo orto: quanta acqua serve, "
+        "cosa succede se non si irriga, se la pioggia sostituisce l'irrigazione, e consigli "
+        "su colture, concime, parassiti o diagnosi da foto.",
     },
 }
 
@@ -484,6 +535,7 @@ def template_explanation(
     language: str,
     simulation: WaterSimulationResponse | None,
     comparison: RainComparison | None = None,
+    beyond_water: bool = False,
 ) -> str:
     texts = TEXTS.get(language, TEXTS["en"])
     if intent == "unsupported" or simulation is None:
@@ -516,6 +568,8 @@ def template_explanation(
             _zone_sentence(texts, intent, zone, days, simulation.scenario)
             for zone in simulation.zones
         )
+    if beyond_water:
+        sentences.append(texts["beyond_water"])
     if simulation.simulated_data:
         sentences.append(texts["simulated"])
     if days > RELIABLE_FORECAST_DAYS:
@@ -527,9 +581,15 @@ def template_explanation(
 
 
 class WaterQuestionService:
-    def __init__(self, simulation: WaterSimulationService, ask: AskModel = ask_gemini):
+    def __init__(
+        self,
+        simulation: WaterSimulationService,
+        ask: AskModel = ask_gemini,
+        advice: GardenAdviceService | None = None,
+    ):
         self._simulation = simulation
         self._ask = ask
+        self._advice = advice
 
     async def _interpret(self, question: str) -> Interpretation:
         try:
@@ -566,7 +626,18 @@ class WaterQuestionService:
                 **values,
             )
 
-        if interpretation.intent == "unsupported":
+        if interpretation.intent == "garden_advice" and self._advice is not None:
+            await self._simulation.ensure_field_of_user(user_id, field_id)
+            result = await self._advice.answer(
+                request.question, request.lang, field_id, interpretation.topic
+            )
+            return response(
+                explanation_source=result.source,
+                explanation=result.explanation,
+                advice=result.advice,
+            )
+
+        if interpretation.intent in ("garden_advice", "unsupported"):
             # Still checks that the garden is the user's own.
             await self._simulation.ensure_field_of_user(user_id, field_id)
             return response(
@@ -587,12 +658,22 @@ class WaterQuestionService:
 
         explanation, source = None, "template"
         if simulation.status == "ok":
-            facts = build_facts(request.question, interpretation.intent, simulation, comparison)
+            facts = build_facts(
+                request.question,
+                interpretation.intent,
+                simulation,
+                comparison,
+                interpretation.beyond_water,
+            )
             explanation = await self._explain(facts, request.lang)
             source = "gemini" if explanation else "template"
         if explanation is None:
             explanation = template_explanation(
-                interpretation.intent, request.lang, simulation, comparison
+                interpretation.intent,
+                request.lang,
+                simulation,
+                comparison,
+                interpretation.beyond_water,
             )
         return response(
             explanation_source=source,

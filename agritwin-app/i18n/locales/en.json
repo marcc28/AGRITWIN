@@ -1216,6 +1216,7 @@
     "today": "Today",
     "subtitle": "Your field in 3D, live: crops, soil moisture and weather.",
     "forecastSubtitle": "Today and the next 3 days, playing: crops, soil moisture and weather.",
+    "scenarioSubtitle": "The answer to your question, day by day.",
     "openForecast": "See the next 3 days",
     "forecastBack": "Back",
     "loading": "Loading the digital twin",
@@ -1287,14 +1288,49 @@
     "growthGain": "+{{percent}} %",
     "thirstyShort": "Thirsty"
   },
-  "whatIf": {
-    "view": {
-      "label": "3D view of the garden with {{zones}} zones, {{stressed}} short of water",
-      "noOutline": "This garden has no saved border, so it cannot be drawn.",
-      "dry": "Dry",
-      "wet": "Wet",
-      "stress": "Short of water",
-      "unplaced": "Zones without a saved outline:"
+  "gardenChat": {
+    "open": "Ask the garden",
+    "title": "Ask the garden",
+    "back": "Back",
+    "intro": "Hi! I'm your garden {{name}}. Ask me what will happen to the water in the next days (I'll show you on the 3D view), how I'm doing or which fertilizer to use.",
+    "suggestionsTitle": "Try asking:",
+    "suggestion": {
+      "waterNeed": "How much water do I need this week?",
+      "noIrrigation": "What happens if I don't water for 5 days?",
+      "progress": "How is my garden going?",
+      "fertilizer": "Which fertilizer do you recommend?"
+    },
+    "placeholder": "Write a question…",
+    "send": "Send",
+    "thinking": "Doing the maths…",
+    "showOn3D": "See on 3D",
+    "shownOn3D": "On 3D",
+    "simulatedDays": "Simulated days: {{days}}",
+    "simulatedSoil": "No sensor has sent data: the starting soil moisture is estimated.",
+    "noGarden": "Choose a garden first.",
+    "day": {
+      "title": "Day {{day}} · {{date}}",
+      "moisture": "Moisture",
+      "thirst": {
+        "fine": "Doing fine",
+        "thirsty": "Getting thirsty",
+        "veryThirsty": "Very thirsty"
+      },
+      "thirstyDays": "Thirsty days: {{days}}",
+      "rain": "Rain: {{mm}} mm",
+      "irrigation": "Water given: {{mm}} mm"
+    },
+    "advice": {
+      "suggested": "From our market",
+      "found": "In our market",
+      "open": "Open {{name}} in the market"
+    },
+    "errors": {
+      "session": "Your session has expired. Log in again to ask questions.",
+      "notFound": "I can't find this garden. Choose another one.",
+      "unavailable": "The server the app is connected to doesn't have the garden chat yet.",
+      "weather": "The weather service isn't answering right now. Try again in a few minutes.",
+      "generic": "I couldn't answer. Try again."
     }
   }
 }

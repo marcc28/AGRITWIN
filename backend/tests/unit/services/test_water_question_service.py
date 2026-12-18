@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock
 import pytest
 
 import services.water_question_service as wq
-from models.water_question import WaterQuestionRequest
+from models.water_question import GardenAdvice, WaterQuestionRequest
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
+from services.garden_advice_service import AdviceResult
 from services.water_balance import DayWeather
 from services.water_question_service import (
     TEXTS,
@@ -115,6 +116,42 @@ def test_parse_interpretation_ignores_invalid_arguments():
     assert parse_interpretation(raw) == Interpretation("no_irrigation")
 
 
+def test_parse_interpretation_reads_a_part_beyond_water():
+    raw = '{"intent":"no_irrigation","days":null,"beyond_water":true}'
+    assert parse_interpretation(raw) == Interpretation("no_irrigation", beyond_water=True)
+    # Only a real true counts.
+    raw = '{"intent":"no_irrigation","beyond_water":"yes"}'
+    assert parse_interpretation(raw).beyond_water is False
+
+
+@pytest.mark.parametrize(
+    ("text", "beyond"),
+    [
+        ("Cosa succede alle mie piante se non le innaffio, e se pianto altro dopo?", True),
+        ("Cosa succede alle mie piante se non le innaffio?", False),
+        ("¿Qué pasa si no riego y luego siembro lechugas?", True),
+        ("¿Qué pasa con mis plantas si no riego?", False),
+        ("Què passa si no rego i després planto tomàquets?", True),
+        ("What if I don't water and plant beans next week?", True),
+        ("What happens to my plants if I don't water?", False),
+        # "Plantes" is the Catalan for plants, "sembro" the Italian for "I seem".
+        ("Què passa amb les plantes si no rego?", False),
+        ("Sembro distratto: quanta acqua serve questa settimana?", False),
+        ("Quanta acqua serve e quanto sarà il raccolto?", True),
+        ("La pioggia basta o devo concimare?", True),
+    ],
+)
+def test_keyword_reading_finds_a_part_beyond_water(text, beyond):
+    assert guess_interpretation(text).beyond_water is beyond
+
+
+def test_parse_interpretation_reads_the_advice_topic():
+    raw = '{"intent":"garden_advice","topic":"fertilizer","days":null}'
+    assert parse_interpretation(raw) == Interpretation("garden_advice", topic="fertilizer")
+    unknown = parse_interpretation('{"intent":"garden_advice","topic":"weather"}')
+    assert unknown.topic is None
+
+
 @pytest.mark.parametrize("raw", ['{"intent":"delete_garden"}', "no json here", "[1, 2]"])
 def test_parse_interpretation_rejects_bad_answers(raw):
     with pytest.raises(ValueError):
@@ -140,6 +177,15 @@ def test_parse_interpretation_rejects_bad_answers(raw):
         ("¿La lluvia de la semana que viene sustituye el riego?", "rain_vs_irrigation", 7),
         ("Quanta acqua serve nei prossimi 7 giorni?", "water_need", 7),
         ("Who won the match yesterday?", "unsupported", None),
+        # Not a water simulation, but about the garden: answered from its data.
+        ("Che concime mi consigli per i pomodori?", "garden_advice", None),
+        ("¿Cómo va mi huerto?", "garden_advice", None),
+        ("Com va l'hort aquesta setmana?", "garden_advice", None),
+        ("What about the photo I sent yesterday?", "garden_advice", None),
+        ("Ho visto dei parassiti sulle fragole", "garden_advice", None),
+        ("Què em recomanes comprar al mercat?", "garden_advice", None),
+        # "È stato" is not a question about the garden state.
+        ("Chi ha vinto ieri? È stato il Barça?", "unsupported", None),
     ],
 )
 def test_keyword_reading_when_gemini_is_down(text, intent, days):
@@ -232,6 +278,40 @@ async def test_gemini_failure_or_bad_text_uses_the_template(explanation):
 
 
 @pytest.mark.asyncio
+async def test_part_beyond_water_goes_to_gemini_as_a_fact():
+    ask = make_ask({"intent": "no_irrigation", "beyond_water": True}, "Senza acqua soffre.")
+    result = await WaterQuestionService(make_simulation_service(), ask).answer(
+        USER_ID, 3, question("E se non annaffio e poi pianto altro?", "it")
+    )
+    assert result.intent == "no_irrigation"
+    assert '"beyond_water": true' in ask.prompts[1]
+    assert "cannot be simulated yet" in ask.prompts[1]
+
+
+@pytest.mark.asyncio
+async def test_template_says_what_it_cannot_simulate():
+    ask = make_ask(RuntimeError("down"), RuntimeError("down"))
+    result = await WaterQuestionService(make_simulation_service(), ask).answer(
+        USER_ID, 3, question("Cosa succede se non annaffio e poi pianto altro?", "it")
+    )
+    assert result.explanation_source == "template"
+    assert TEXTS["it"]["beyond_water"] in result.explanation
+    # The answer about the water comes first.
+    assert result.explanation.index("Bancal 1") < result.explanation.index(
+        TEXTS["it"]["beyond_water"]
+    )
+
+
+@pytest.mark.parametrize("lang", ["ca", "es", "en", "it"])
+def test_beyond_water_template_has_no_number(lang):
+    sim = simulation(WaterSimulationRequest(days=5, irrigation="none"))
+    text = template_explanation("no_irrigation", lang, sim, None, beyond_water=True)
+    assert TEXTS[lang]["beyond_water"] in text
+    assert uses_only_known_numbers(text, build_facts("q", "no_irrigation", sim, None, True))
+    assert TEXTS[lang]["beyond_water"] not in template_explanation("no_irrigation", lang, sim)
+
+
+@pytest.mark.asyncio
 async def test_gemini_down_for_the_question_uses_keywords():
     service_sim = make_simulation_service()
     ask = make_ask(RuntimeError("down"), RuntimeError("down"))
@@ -274,6 +354,48 @@ async def test_unsupported_question_checks_the_garden_and_does_not_simulate():
     assert result.explanation == TEXTS["en"]["unsupported"]
     service_sim.ensure_field_of_user.assert_awaited_once_with(USER_ID, 3)
     service_sim.simulate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_advice_question_is_answered_from_the_garden_data():
+    service_sim = make_simulation_service()
+    advice = SimpleNamespace(
+        answer=AsyncMock(
+            return_value=AdviceResult(
+                explanation="Use a potassium fertilizer.",
+                source="gemini",
+                advice=GardenAdvice(topic="fertilizer"),
+            )
+        )
+    )
+    ask = make_ask({"intent": "garden_advice", "topic": "fertilizer"})
+
+    result = await WaterQuestionService(service_sim, ask, advice).answer(
+        USER_ID, 3, question("Che concime uso?", "it")
+    )
+
+    assert result.intent == "garden_advice"
+    assert result.explanation == "Use a potassium fertilizer."
+    assert result.explanation_source == "gemini"
+    assert result.advice.topic == "fertilizer"
+    assert result.simulation is None
+    # The garden is checked before its data is read, and nothing is simulated.
+    service_sim.ensure_field_of_user.assert_awaited_once_with(USER_ID, 3)
+    advice.answer.assert_awaited_once_with("Che concime uso?", "it", 3, "fertilizer")
+    service_sim.simulate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_advice_question_without_the_advice_service_says_what_it_can_do():
+    ask = make_ask({"intent": "garden_advice", "topic": "general"})
+
+    result = await WaterQuestionService(make_simulation_service(), ask).answer(
+        USER_ID, 3, question("How is my garden going?", "en")
+    )
+
+    assert result.intent == "garden_advice"
+    assert result.explanation == TEXTS["en"]["unsupported"]
+    assert result.advice is None
 
 
 @pytest.mark.asyncio

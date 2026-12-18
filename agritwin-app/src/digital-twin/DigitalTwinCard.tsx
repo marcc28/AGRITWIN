@@ -25,6 +25,7 @@ import {
   twinDays,
   type TwinDayView,
 } from './twinForecast';
+import type { TwinField } from './twinGeometry';
 import { SKY_ICON } from './twinLook';
 import { useTwinField } from './useTwinField';
 import { useTwinForecast } from './useTwinForecast';
@@ -119,14 +120,19 @@ function DayTimeline({
   label: string;
 }) {
   const [width, setWidth] = useState(0);
+  // The what-if simulation plays up to 16 days, the forecast 4.
+  const count = Math.max(TIMELINE_DAYS, days.length);
+  const lastDay = count - 1;
+  // With many days only some dates fit under the track.
+  const dateEvery = Math.ceil(count / TIMELINE_DAYS);
   const pick = (event: GestureResponderEvent) => {
     if (!width) return;
     const offset = Math.round(
-      (event.nativeEvent.locationX / width) * TIMELINE_DAYS - 0.5,
+      (event.nativeEvent.locationX / width) * count - 0.5,
     );
-    onChange(Math.min(LAST_DAY, Math.max(0, offset)));
+    onChange(Math.min(lastDay, Math.max(0, offset)));
   };
-  const share = 100 / TIMELINE_DAYS;
+  const share = 100 / count;
   return (
     <View style={styles.timelineDays}>
       <View
@@ -136,7 +142,7 @@ function DayTimeline({
         accessibilityLabel={label}
         accessibilityValue={{
           min: 0,
-          max: LAST_DAY,
+          max: lastDay,
           now: value,
           text: dayLabel(value),
         }}
@@ -144,7 +150,7 @@ function DayTimeline({
         onAccessibilityAction={(event) =>
           onChange(
             Math.min(
-              LAST_DAY,
+              lastDay,
               Math.max(
                 0,
                 value + (event.nativeEvent.actionName === 'increment' ? 1 : -1),
@@ -189,6 +195,8 @@ function DayTimeline({
       <View style={styles.dayDates}>
         {days.map((day) => {
           const selected = day.offset === value;
+          const dated =
+            selected || day.offset % dateEvery === 0 || day.offset === lastDay;
           return (
             <Pressable
               key={day.offset}
@@ -201,7 +209,7 @@ function DayTimeline({
               <Text
                 style={[styles.dayDateOnly, selected && styles.dayNameSelected]}
               >
-                {formatShortDate(day.date, language)}
+                {dated ? formatShortDate(day.date, language) : ''}
               </Text>
             </Pressable>
           );
@@ -218,9 +226,18 @@ function DayTimeline({
 export function DigitalTwinCard({
   fieldId,
   variant = 'live',
+  scenarioDays,
+  onDayChange,
 }: {
   fieldId: number;
   variant?: 'live' | 'forecast';
+  /**
+   * Days to play instead of the forecast, such as the answer of the what-if
+   * water question (#393). They are played once from the first day.
+   */
+  scenarioDays?: (field: TwinField) => TwinDayView[];
+  /** Tells which scenario day is on the 3D, to show its details elsewhere. */
+  onDayChange?: (offset: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n?.resolvedLanguage;
@@ -241,10 +258,17 @@ export function DigitalTwinCard({
   const forecast = data?.forecast ?? null;
 
   const today = localToday();
-  const days = useMemo(
+  const scenario = useMemo(
+    () => (field && scenarioDays ? scenarioDays(field) : []),
+    [field, scenarioDays],
+  );
+  const playsScenario = scenario.length > 0;
+  const forecastDays = useMemo(
     () => (field ? twinDays(field, forecast, today, data?.live ?? null) : []),
     [field, forecast, today, data],
   );
+  const days = playsScenario ? scenario : forecastDays;
+  const lastDay = playsScenario ? scenario.length - 1 : LAST_DAY;
   const day = days[dayOffset] ?? null;
   const temperatures = useMemo(
     () => forecastTemperatures(forecast),
@@ -264,15 +288,37 @@ export function DigitalTwinCard({
     [field, temperatures, today, dayOffset],
   );
   useEffect(() => {
+    if (playsScenario) onDayChange?.(dayOffset);
+  }, [playsScenario, dayOffset, onDayChange]);
+
+  // A new scenario starts again from its first day.
+  const [scenarioPlaying, setScenarioPlaying] = useState(true);
+  useEffect(() => {
+    setDayOffset(0);
+    setScenarioPlaying(true);
+  }, [scenario]);
+  useEffect(() => {
+    if (playsScenario) {
+      if (!scenarioPlaying || dayOffset >= lastDay) return;
+      const timer = setTimeout(
+        () => setDayOffset((value) => Math.min(lastDay, value + 1)),
+        PLAY_STEP_MS,
+      );
+      return () => clearTimeout(timer);
+    }
     if (variant !== 'forecast') return;
     const timer = setTimeout(
       () => setDayOffset((value) => (value >= LAST_DAY ? 0 : value + 1)),
       PLAY_STEP_MS,
     );
     return () => clearTimeout(timer);
-  }, [variant, dayOffset]);
+  }, [variant, dayOffset, playsScenario, scenarioPlaying, lastDay]);
 
-  const chooseDay = (offset: number) => setDayOffset(offset);
+  const chooseDay = (offset: number) => {
+    // Picking a day stops the scenario where the user wants to look.
+    setScenarioPlaying(false);
+    setDayOffset(offset);
+  };
   const selectZone = (id: string | null) => setSelectedId(id);
   const dayLabel = (offset: number) =>
     offset === 0 ? t('twin.today') : t('twin.dayAhead', { count: offset });
@@ -297,7 +343,13 @@ export function DigitalTwinCard({
         </View>
       </View>
       <Text style={styles.subtitle}>
-        {t(variant === 'forecast' ? 'twin.forecastSubtitle' : 'twin.subtitle')}
+        {t(
+          playsScenario
+            ? 'twin.scenarioSubtitle'
+            : variant === 'forecast'
+              ? 'twin.forecastSubtitle'
+              : 'twin.subtitle',
+        )}
       </Text>
     </>
   );
@@ -432,7 +484,7 @@ export function DigitalTwinCard({
   );
 
   const timeline =
-    variant === 'forecast' ? (
+    variant === 'forecast' || playsScenario ? (
       <View style={styles.timeline}>
         <DayTimeline
           days={days}
@@ -466,7 +518,7 @@ export function DigitalTwinCard({
       )}
 
       {timeline}
-      {variant === 'live' && (
+      {variant === 'live' && !playsScenario && (
         <Pressable
           testID="twin-forecast-open"
           accessibilityRole="button"

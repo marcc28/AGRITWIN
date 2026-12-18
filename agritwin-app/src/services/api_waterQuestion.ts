@@ -20,6 +20,7 @@ export type QuestionIntent =
   | 'no_irrigation'
   | 'rain_vs_irrigation'
   | 'fixed_irrigation'
+  | 'garden_advice'
   | 'unsupported';
 
 export type SimulationStatus =
@@ -100,6 +101,22 @@ export type RainComparison = {
   rain_replaces_irrigation: boolean;
 };
 
+/** A product of our market that fits the advice. */
+export type AdviceProduct = {
+  id: string;
+  name: string;
+  price: number;
+  image_url: string | null;
+};
+
+/** Extra data of an answer to a garden advice question (#393). */
+export type GardenAdvice = {
+  topic: 'fertilizer' | 'pests' | 'general';
+  /** The suggested product, or every product found when the AI was down. */
+  products: AdviceProduct[];
+  suggested_product_id: string | null;
+};
+
 export type WaterAnswer = {
   question: string;
   language: AnswerLanguage;
@@ -109,6 +126,8 @@ export type WaterAnswer = {
   scenario: WaterSimulation['scenario'] | null;
   simulation: WaterSimulation | null;
   rain_comparison: RainComparison | null;
+  /** Only for a garden advice question, answered from the garden data. */
+  advice?: GardenAdvice | null;
 };
 
 export class WaterQuestionError extends Error {

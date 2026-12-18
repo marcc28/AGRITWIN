@@ -39,6 +39,11 @@ jest.mock('../../../src/components/AgritwinLoadingScreen', () => {
   };
 });
 
+// The garden chat button has its own tests.
+jest.mock('../../../src/components/garden-chat/GardenChatButton', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

@@ -1,14 +1,21 @@
 """Request and response of the what-if water question asked to the garden."""
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
 
 QuestionIntent = Literal[
-    "water_need", "no_irrigation", "rain_vs_irrigation", "fixed_irrigation", "unsupported"
+    "water_need",
+    "no_irrigation",
+    "rain_vs_irrigation",
+    "fixed_irrigation",
+    "garden_advice",
+    "unsupported",
 ]
+AdviceTopic = Literal["fertilizer", "pests", "general"]
 AnswerLanguage = Literal["ca", "es", "en", "it"]
 
 
@@ -28,6 +35,24 @@ class RainComparison(BaseModel):
     rain_replaces_irrigation: bool
 
 
+class AdviceProduct(BaseModel):
+    """A product of our market that fits the advice."""
+
+    id: UUID
+    name: str
+    price: float
+    image_url: str | None = None
+
+
+class GardenAdvice(BaseModel):
+    """Extra data of an answer to a garden advice question."""
+
+    topic: AdviceTopic = "general"
+    # The product Gemini suggested, or every product found when Gemini is not available.
+    products: list[AdviceProduct] = []
+    suggested_product_id: UUID | None = None
+
+
 class WaterQuestionResponse(BaseModel):
     question: str
     language: AnswerLanguage
@@ -40,3 +65,5 @@ class WaterQuestionResponse(BaseModel):
     # The daily series the 3D view plays. None for an unsupported question.
     simulation: WaterSimulationResponse | None = None
     rain_comparison: RainComparison | None = None
+    # Only for a garden advice question: answered from the garden data, not simulated.
+    advice: GardenAdvice | None = None

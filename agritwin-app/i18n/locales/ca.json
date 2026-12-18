@@ -1217,6 +1217,7 @@
     "today": "Avui",
     "subtitle": "El teu camp en 3D, en directe: cultius, humitat del sòl i temps.",
     "forecastSubtitle": "Avui i els propers 3 dies, en marxa: cultius, humitat del sòl i temps.",
+    "scenarioSubtitle": "La resposta a la teva pregunta, dia a dia.",
     "openForecast": "Veure els propers 3 dies",
     "forecastBack": "Tornar",
     "loading": "Carregant el bessó digital",
@@ -1288,14 +1289,49 @@
     "growthGain": "+{{percent}} %",
     "thirstyShort": "Set"
   },
-  "whatIf": {
-    "view": {
-      "label": "Vista 3D de l'hort amb {{zones}} zones, {{stressed}} amb manca d'aigua",
-      "noOutline": "Aquest hort no té cap contorn desat, així que no es pot dibuixar.",
-      "dry": "Sec",
-      "wet": "Humit",
-      "stress": "Manca d'aigua",
-      "unplaced": "Zones sense contorn desat:"
+  "gardenChat": {
+    "open": "Pregunta a l'hort",
+    "title": "Pregunta a l'hort",
+    "back": "Enrere",
+    "intro": "Hola! Soc el teu hort {{name}}. Pregunta'm què passarà amb l'aigua els propers dies (t'ho ensenyo en 3D), com vaig o quin adob fer servir.",
+    "suggestionsTitle": "Prova de preguntar:",
+    "suggestion": {
+      "waterNeed": "Quanta aigua necessito aquesta setmana?",
+      "noIrrigation": "Què passa si no rego durant 5 dies?",
+      "progress": "Com va el meu hort?",
+      "fertilizer": "Quin adob em recomanes?"
+    },
+    "placeholder": "Escriu una pregunta…",
+    "send": "Envia",
+    "thinking": "Estic fent els càlculs…",
+    "showOn3D": "Veure en 3D",
+    "shownOn3D": "En 3D",
+    "simulatedDays": "Dies simulats: {{days}}",
+    "simulatedSoil": "Cap sensor ha enviat dades: la humitat inicial del sòl és estimada.",
+    "noGarden": "Tria primer un hort.",
+    "day": {
+      "title": "Dia {{day}} · {{date}}",
+      "moisture": "Humitat",
+      "thirst": {
+        "fine": "Està bé",
+        "thirsty": "Comença a tenir set",
+        "veryThirsty": "Molta set"
+      },
+      "thirstyDays": "Dies amb set: {{days}}",
+      "rain": "Pluja: {{mm}} mm",
+      "irrigation": "Aigua donada: {{mm}} mm"
+    },
+    "advice": {
+      "suggested": "Del nostre mercat",
+      "found": "Al nostre mercat",
+      "open": "Obre {{name}} al mercat"
+    },
+    "errors": {
+      "session": "La sessió ha caducat. Torna a entrar per fer preguntes.",
+      "notFound": "No trobo aquest hort. Tria'n un altre.",
+      "unavailable": "El servidor al qual està connectada l'app encara no té el xat de l'hort.",
+      "weather": "El servei del temps no respon ara. Torna-ho a provar d'aquí a uns minuts.",
+      "generic": "No he pogut respondre. Torna-ho a provar."
     }
   }
 }
