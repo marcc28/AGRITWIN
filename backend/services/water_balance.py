@@ -9,7 +9,8 @@ capacity). Each day:
 
 1. Effective rain and irrigation refill the root zone (``Dr`` goes down, never below 0;
    the extra water drains away).
-2. The crop uses ``ETc = Ks * Kc * ET0`` (``Dr`` goes up, never above ``TAW``).
+2. The crop uses ``ETc = Ks * Kc * ET0`` (``Dr`` goes up, never above ``TAW``; a soil
+   read below the wilting point starts above ``TAW`` and the crop takes no water).
 3. The crop is short of water when ``Dr`` is above the readily available water ``RAW``.
 
 Only soil moisture and plant water stress are simulated. Growth and harvest are not.
