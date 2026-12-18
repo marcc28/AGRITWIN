@@ -54,6 +54,24 @@ def build_interpret_prompt(question: str, max_days: int) -> str:
 
 def build_explain_prompt(facts: dict, language: str) -> str:
     language_name = LANGUAGE_NAMES.get(language, "English")
+    # Rules only for the facts that are there: a rule about a missing fact can make
+    # the model write a sentence that does not apply.
+    extra_rules = ""
+    if facts.get("simulated_data"):
+        extra_rules += "- Say that the starting moisture comes from simulated data.\n"
+    if facts.get("beyond_water"):
+        extra_rules += (
+            "- The farmer also asked something that is not about water: after the "
+            "answer, say in one sentence that this part cannot be answered here yet and "
+            "that the farmer can ask it in another message to get advice from the "
+            "garden data. Never answer that part.\n"
+        )
+    if facts.get("other_part_answered_separately"):
+        extra_rules += (
+            "- The part of the question that is not about water is answered right "
+            "after your text: answer only the water part and say nothing about the "
+            "rest.\n"
+        )
     return (
         "You are an agronomist talking to a farmer about their own garden. The facts "
         "below come from the soil sensor, the weather forecast and a soil water "
@@ -65,8 +83,8 @@ def build_explain_prompt(facts: dict, language: str) -> str:
         "1. Today's soil: the moisture the sensor measures now "
         "('measured_soil_moisture_percent') and whether the plants are thirsty "
         "('thirsty_today').\n"
-        "2. The rain of the next days ('rain_next_days', day by day: say 'tomorrow', "
-        "'the day after tomorrow' or the date) and whether it is enough.\n"
+        "2. The rain of the next days ('rain_next_days', day by day, named by 'when': "
+        "today, tomorrow, the day after tomorrow) and whether it is enough.\n"
         "3. What to do today, following 'now.watering' and never contradicting it. "
         "'water_now': the rain is not enough or comes too late, so water today, and say "
         "how much: 'water_today_liters' in L for the crop and 'water_today_mm' as L "
@@ -74,6 +92,7 @@ def build_explain_prompt(facts: dict, language: str) -> str:
         "the second without liters. Name "
         "the crops, and when there are more than 3, "
         "give the total ('water_today_total_liters') and the crop that needs most. "
+        "When a '_m3' value is there, write that amount in m³ instead of liters. "
         "'rain_expected': the plants are thirsty, but the rain of the next days is "
         "enough, so the farmer can skip watering today and check the soil after the "
         "rain. 'no_water_needed': the plants have enough water, no need to water today.\n"
@@ -90,18 +109,10 @@ def build_explain_prompt(facts: dict, language: str) -> str:
         "- If 'days_simulated_as' says the garden is watered, the water given is the "
         "water the garden needs: never say that no watering is needed when it is "
         "above 0.\n"
-        "- If 'simulated_data' is true, say that the starting moisture comes from "
-        "simulated data.\n"
         "- If 'forecast_days' is above 7, say that the last days of the forecast are "
         "less reliable.\n"
         "- Only soil moisture and the thirst of the plants are calculated: say nothing "
         "about growth or harvest.\n"
-        "- If 'beyond_water' is true, the farmer also asked something that is not "
-        "calculated: after the answer, say in one sentence that this part cannot be "
-        "answered here yet and that the farmer can ask it in another message to get "
-        "advice from the garden data. Never answer that part.\n"
-        "- If 'other_part_answered_separately' is true, the part of the question that is "
-        "not about water is answered right after your text: answer only the water part "
-        "and say nothing about the rest.\n\n"
+        f"{extra_rules}\n"
         f"Facts:\n{json.dumps(facts, ensure_ascii=False, default=str)}"
     )

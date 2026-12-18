@@ -47,6 +47,8 @@ class AdviceProduct(BaseModel):
 
 class RainDay(BaseModel):
     date: date
+    # The forecast starts today: "today", "tomorrow" or "day_after_tomorrow".
+    when: Literal["today", "tomorrow", "day_after_tomorrow"]
     rain_mm: float
     rain_probability_percent: float | None = None
 
@@ -58,6 +60,8 @@ class ZoneNow(BaseModel):
     # Only when the garden must be watered today: the water to bring the soil back.
     water_today_mm: float | None = None
     water_today_liters: float | None = None
+    # Only for 10000 L or more, easier to read in cubic meters.
+    water_today_m3: float | None = None
 
 
 class SoilNow(BaseModel):
@@ -71,6 +75,7 @@ class SoilNow(BaseModel):
     rain_next_2_days_mm: float = 0.0
     zones: list[ZoneNow] = []
     water_today_total_liters: float | None = None
+    water_today_total_m3: float | None = None
 
 
 class GardenAdvice(BaseModel):

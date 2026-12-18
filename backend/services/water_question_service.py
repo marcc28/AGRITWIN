@@ -262,8 +262,27 @@ def scenario_for(interpretation: Interpretation) -> WaterSimulationRequest:
 RAIN_RESCUE_DAYS = 2
 
 
-# Days of rain the farmer is told about.
-RAIN_DAYS_SHOWN = 3
+# Days of rain the farmer is told about: the forecast starts today.
+RAIN_DAY_NAMES = ("today", "tomorrow", "day_after_tomorrow")
+# From this many liters an amount is also given in cubic meters.
+CUBIC_METERS_FROM_LITERS = 10_000
+
+
+def _cubic_meters(liters: float | None) -> float | None:
+    if liters is None or liters < CUBIC_METERS_FROM_LITERS:
+        return None
+    return _round(liters / 1000)
+
+
+def _plain(value):
+    """Whole floats as integers in the facts, so the model writes 0 % and not 0.0 %."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(item) for item in value]
+    return value
 
 
 def _round(value: float | None, digits: int = 1) -> float | None:
@@ -316,6 +335,7 @@ def soil_now(
                 thirsty_today=zone.days[0].water_stress,
                 water_today_mm=mm,
                 water_today_liters=liters,
+                water_today_m3=_cubic_meters(liters),
             )
         )
     all_liters = [zone.water_today_liters for zone in now_zones if zone.water_today_mm]
@@ -327,14 +347,16 @@ def soil_now(
         rain_next_days=[
             RainDay(
                 date=day.date,
+                when=when,
                 rain_mm=_round(day.rain_mm),
                 rain_probability_percent=day.rain_probability_percent,
             )
-            for day in days[:RAIN_DAYS_SHOWN]
+            for day, when in zip(days, RAIN_DAY_NAMES, strict=False)
         ],
         rain_next_2_days_mm=_round(sum(day.rain_mm for day in days[:RAIN_RESCUE_DAYS])),
         zones=now_zones,
         water_today_total_liters=total_liters,
+        water_today_total_m3=_cubic_meters(total_liters),
     )
 
 
@@ -429,7 +451,7 @@ def build_facts(
         facts["other_part_answered_separately"] = True
     if now is not None:
         facts["now"] = {**now.model_dump(), "rain_window_days": RAIN_RESCUE_DAYS}
-    return facts
+    return _plain(facts)
 
 
 # 3. Number check ----------------------------------------------------------------------

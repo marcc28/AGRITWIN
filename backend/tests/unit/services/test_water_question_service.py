@@ -12,6 +12,7 @@ from models.water_simulation import (
     WaterSimulationRequest,
     WaterSimulationResponse,
 )
+from prompts.water_question_prompt import build_explain_prompt
 from services.garden_advice_service import AdviceResult
 from services.water_balance import DayWeather
 from services.water_question_service import (
@@ -730,3 +731,52 @@ async def test_a_water_and_fertilizer_question_gets_both_answers():
     assert result.explanation.endswith("Nel nostro market trovi un concime organico.")
     # The other part is answered, so the water answer does not send the farmer away.
     assert TEXTS["it"]["beyond_water"] not in result.explanation
+
+
+def test_rain_days_are_named_from_today():
+    now = soil_now(garden_today(40, rain_on=(0, 1)))
+    assert [(day.when, day.rain_mm) for day in now.rain_next_days] == [
+        ("today", 30),
+        ("tomorrow", 30),
+        ("day_after_tomorrow", 0),
+    ]
+
+
+def test_big_amounts_are_also_given_in_cubic_meters():
+    big = garden_today(2)
+    big_zone = big.zones[0].model_copy(update={"area_m2": 40_000.0})
+    watered = watered_today(2)
+    watered_zone = watered.zones[0].model_copy(update={"area_m2": 40_000.0})
+    now = soil_now(
+        big.model_copy(update={"zones": [big_zone]}),
+        watered.model_copy(update={"zones": [watered_zone]}),
+    )
+    [zone] = now.zones
+    assert zone.water_today_m3 == round(zone.water_today_liters / 1000, 1)
+    assert now.water_today_total_m3 == zone.water_today_m3
+    # A small garden (or a garden that is not so dry) keeps liters only.
+    assert soil_now(garden_today(40), watered_today(40)).zones[0].water_today_m3 is None
+
+
+def test_facts_write_whole_numbers_without_decimals():
+    garden = garden_today(0)
+    facts = build_facts("q", "water_need", garden, None, now=soil_now(garden))
+    assert facts["now"]["measured_soil_moisture_percent"] == 0
+    assert isinstance(facts["now"]["measured_soil_moisture_percent"], int)
+    assert '"measured_soil_moisture_percent": 0,' in json.dumps(facts, default=str)
+
+
+def test_explain_prompt_has_only_the_rules_that_apply():
+    garden = garden_today(40)
+    plain = build_explain_prompt(build_facts("q", "water_need", garden, None), "it")
+    assert "another message" not in plain
+    assert "answered right after your text" not in plain
+    assert "simulated data" not in plain
+
+    beyond = build_explain_prompt(build_facts("q", "water_need", garden, None, True), "it")
+    assert "another message" in beyond
+    other = build_explain_prompt(
+        build_facts("q", "water_need", garden, None, other_part_answered=True), "it"
+    )
+    assert "answered right after your text" in other
+    assert "another message" not in other
