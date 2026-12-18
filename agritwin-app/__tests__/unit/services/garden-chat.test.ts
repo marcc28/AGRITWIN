@@ -70,7 +70,10 @@ describe('garden chat conversation', () => {
 
   it('says what went wrong from the HTTP status', () => {
     expect(chatErrorOf(401)).toBe('session');
-    expect(chatErrorOf(404)).toBe('notFound');
+    expect(chatErrorOf(404, 'Field not found')).toBe('notFound');
+    // The server has no garden chat: its own 404 has another detail.
+    expect(chatErrorOf(404, 'Not Found')).toBe('unavailable');
+    expect(chatErrorOf(404)).toBe('unavailable');
     expect(chatErrorOf(502)).toBe('weather');
     expect(chatErrorOf(503)).toBe('weather');
     expect(chatErrorOf(500)).toBe('generic');

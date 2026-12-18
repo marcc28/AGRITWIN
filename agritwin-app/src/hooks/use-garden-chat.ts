@@ -49,9 +49,10 @@ export function useGardenChat(fieldId: number | null, language: string) {
         addGardenChatMessage(fieldId, {
           id: newChatMessageId(),
           role: 'error',
-          error: chatErrorOf(
-            error instanceof WaterQuestionError ? error.status : null,
-          ),
+          error:
+            error instanceof WaterQuestionError
+              ? chatErrorOf(error.status, error.message)
+              : chatErrorOf(null),
         });
       } finally {
         setAsking(false);

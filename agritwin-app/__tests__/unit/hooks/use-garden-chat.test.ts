@@ -59,14 +59,15 @@ describe('useGardenChat', () => {
   it('turns a failed question into an error message', async () => {
     ask.mockRejectedValueOnce(new WaterQuestionError('down', 503));
     ask.mockRejectedValueOnce(new Error('network'));
+    ask.mockRejectedValueOnce(new WaterQuestionError('Field not found', 404));
+    ask.mockRejectedValueOnce(new WaterQuestionError('Not Found', 404));
     const { result } = renderHook(() => useGardenChat(8, 'en'));
 
-    await act(async () => {
-      await result.current.ask('How much water?');
-    });
-    await act(async () => {
-      await result.current.ask('How much water?');
-    });
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await act(async () => {
+        await result.current.ask('How much water?');
+      });
+    }
 
     const errors = result.current.messages.filter(
       (message) => message.role === 'error',
@@ -74,6 +75,8 @@ describe('useGardenChat', () => {
     expect(errors).toEqual([
       expect.objectContaining({ error: 'weather' }),
       expect.objectContaining({ error: 'generic' }),
+      expect.objectContaining({ error: 'notFound' }),
+      expect.objectContaining({ error: 'unavailable' }),
     ]);
   });
 

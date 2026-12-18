@@ -5,7 +5,11 @@
 
 import type { WaterAnswer } from './api_waterQuestion';
 
-export type GardenChatError = 'session' | 'notFound' | 'weather' | 'generic';
+export type GardenChatError =
+  'session' | 'notFound' | 'unavailable' | 'weather' | 'generic';
+
+/** What the backend says when the garden is not one of the user's. */
+const GARDEN_NOT_FOUND = 'Field not found';
 
 export type GardenChatMessage =
   | { id: string; role: 'user'; text: string }
@@ -53,12 +57,19 @@ export function subscribeGardenChat(listener: () => void): () => void {
   };
 }
 
-/** What the chat says for a failed question, from the HTTP status. */
+/**
+ * What the chat says for a failed question, from the HTTP status and the
+ * detail of the backend. A 404 without the garden detail means the server
+ * has no garden chat yet (for example an older deploy).
+ */
 export function chatErrorOf(
   status: number | null | undefined,
+  detail?: string | null,
 ): GardenChatError {
   if (status === 401) return 'session';
-  if (status === 404) return 'notFound';
+  if (status === 404) {
+    return detail === GARDEN_NOT_FOUND ? 'notFound' : 'unavailable';
+  }
   if (status === 502 || status === 503) return 'weather';
   return 'generic';
 }
