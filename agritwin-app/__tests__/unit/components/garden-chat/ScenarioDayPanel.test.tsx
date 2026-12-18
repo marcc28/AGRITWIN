@@ -79,6 +79,48 @@ describe('ScenarioDayPanel', () => {
     expect(screen.queryByText(/thirstyDays/)).toBeNull();
   });
 
+  it('says that the moisture is the one expected at the end of the day', () => {
+    render(<ScenarioDayPanel simulation={simulation} offset={2} />);
+
+    expect(screen.getByText('gardenChat.day.endOfDay')).toBeTruthy();
+    // After the first day there is no measured starting point.
+    expect(screen.queryByTestId('scenario-zone-7-now')).toBeNull();
+  });
+
+  it('shows the sensor reading and the evening moisture on the first day', () => {
+    const first = {
+      ...simulation,
+      simulated_data: false,
+      zones: simulation.zones.map((item) => ({
+        ...item,
+        initial_soil_moisture_percent: 0,
+      })),
+    } as unknown as WaterSimulation;
+
+    render(<ScenarioDayPanel simulation={first} offset={0} />);
+
+    expect(screen.getByTestId('scenario-zone-7-now').props.children).toBe(
+      'gardenChat.day.now:{"now":"0","end":"48"}',
+    );
+  });
+
+  it('says when the starting moisture is estimated', () => {
+    const estimated = {
+      ...simulation,
+      simulated_data: true,
+      zones: simulation.zones.map((item) => ({
+        ...item,
+        initial_soil_moisture_percent: 40,
+      })),
+    } as unknown as WaterSimulation;
+
+    render(<ScenarioDayPanel simulation={estimated} offset={0} />);
+
+    expect(screen.getByTestId('scenario-zone-8-now').props.children).toBe(
+      'gardenChat.day.nowEstimated:{"now":"40","end":"60"}',
+    );
+  });
+
   it('shows nothing without simulated days', () => {
     render(<ScenarioDayPanel simulation={null} offset={0} />);
 

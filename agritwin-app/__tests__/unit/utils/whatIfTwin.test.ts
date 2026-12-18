@@ -255,6 +255,7 @@ describe('what-if simulation on the 3D twin', () => {
         zoneName: 'Zone 7',
         cropName: 'Tomate',
         soilMoisturePercent: 25,
+        startMoisturePercent: null,
         thirst: 'veryThirsty',
         thirstyDays: 2,
         rainMm: 3,
@@ -266,6 +267,21 @@ describe('what-if simulation on the 3D twin', () => {
       expect.objectContaining({ thirst: 'thirsty', thirstyDays: 1 }),
     );
     expect(zoneDayStatuses(result, 1)[1].irrigationMm).toBe(4.5);
+  });
+
+  it('gives the starting moisture only on the first day', () => {
+    const result = simulation([
+      zone(7, [day('2026-06-10', 8), day('2026-06-11', 6)]),
+    ]);
+    const start = result.zones[0].initial_soil_moisture_percent;
+
+    expect(zoneDayStatuses(result, 0)[0]).toEqual(
+      expect.objectContaining({
+        startMoisturePercent: start,
+        soilMoisturePercent: 8,
+      }),
+    );
+    expect(zoneDayStatuses(result, 1)[0].startMoisturePercent).toBeNull();
   });
 
   it('has no state outside the simulated days', () => {

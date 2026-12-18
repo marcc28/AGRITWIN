@@ -1570,7 +1570,10 @@
       },
       "thirstyDays": "Giorni di sete: {{days}}",
       "rain": "Pioggia: {{mm}} mm",
-      "irrigation": "Acqua data: {{mm}} mm"
+      "irrigation": "Acqua data: {{mm}} mm",
+      "endOfDay": "Umidità prevista a fine giornata, con il meteo del giorno.",
+      "now": "Adesso {{now}}% (sensore) → stasera {{end}}%",
+      "nowEstimated": "Adesso {{now}}% (stimata) → stasera {{end}}%"
     },
     "advice": {
       "suggested": "Dal nostro market",

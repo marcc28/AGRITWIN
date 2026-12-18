@@ -1570,7 +1570,10 @@
       },
       "thirstyDays": "Dies amb set: {{days}}",
       "rain": "Pluja: {{mm}} mm",
-      "irrigation": "Aigua donada: {{mm}} mm"
+      "irrigation": "Aigua donada: {{mm}} mm",
+      "endOfDay": "Humitat prevista al final del dia, amb el temps del dia.",
+      "now": "Ara {{now}}% (sensor) → aquest vespre {{end}}%",
+      "nowEstimated": "Ara {{now}}% (estimada) → aquest vespre {{end}}%"
     },
     "advice": {
       "suggested": "Del nostre mercat",

@@ -13,7 +13,13 @@ function formatMm(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-function ZoneRow({ zone }: { zone: ZoneDayStatus }) {
+function ZoneRow({
+  zone,
+  estimated,
+}: {
+  zone: ZoneDayStatus;
+  estimated: boolean;
+}) {
   const { t } = useTranslation();
   const look = THIRST_LOOK[zone.thirst];
   const moisture = Math.max(0, Math.min(100, zone.soilMoisturePercent));
@@ -49,6 +55,15 @@ function ZoneRow({ zone }: { zone: ZoneDayStatus }) {
         </View>
         <Text style={styles.value}>{formatMm(zone.soilMoisturePercent)}%</Text>
       </View>
+
+      {zone.startMoisturePercent !== null && (
+        <Text testID={`scenario-zone-${zone.zoneId}-now`} style={styles.detail}>
+          {t(estimated ? 'gardenChat.day.nowEstimated' : 'gardenChat.day.now', {
+            now: formatMm(zone.startMoisturePercent),
+            end: formatMm(zone.soilMoisturePercent),
+          })}
+        </Text>
+      )}
 
       {(zone.thirstyDays > 1 || zone.rainMm > 0 || zone.irrigationMm > 0) && (
         <Text style={styles.detail}>
@@ -96,8 +111,13 @@ export default function ScenarioDayPanel({
       <Text style={styles.title}>
         {t('gardenChat.day.title', { day: offset + 1, date: shownDate })}
       </Text>
+      <Text style={styles.detail}>{t('gardenChat.day.endOfDay')}</Text>
       {zones.map((zone) => (
-        <ZoneRow key={zone.zoneId} zone={zone} />
+        <ZoneRow
+          key={zone.zoneId}
+          zone={zone}
+          estimated={simulation?.simulated_data ?? false}
+        />
       ))}
     </View>
   );

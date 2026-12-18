@@ -1570,7 +1570,10 @@
       },
       "thirstyDays": "Días con sed: {{days}}",
       "rain": "Lluvia: {{mm}} mm",
-      "irrigation": "Agua dada: {{mm}} mm"
+      "irrigation": "Agua dada: {{mm}} mm",
+      "endOfDay": "Humedad prevista al final del día, con el tiempo del día.",
+      "now": "Ahora {{now}}% (sensor) → esta noche {{end}}%",
+      "nowEstimated": "Ahora {{now}}% (estimada) → esta noche {{end}}%"
     },
     "advice": {
       "suggested": "De nuestro mercado",

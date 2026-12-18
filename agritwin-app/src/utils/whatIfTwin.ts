@@ -124,7 +124,10 @@ export type ZoneDayStatus = {
   zoneId: number;
   zoneName: string;
   cropName: string;
+  /** Expected soil moisture at the end of the day. */
   soilMoisturePercent: number;
+  /** Only on the first day: the moisture the simulation starts from (the sensor). */
+  startMoisturePercent: number | null;
   thirst: ZoneThirst;
   /** Days in a row the plants have been thirsty, up to this day. */
   thirstyDays: number;
@@ -160,6 +163,8 @@ export function zoneDayStatuses(
         zoneName: zone.zone_name,
         cropName: zone.crop_name,
         soilMoisturePercent: day.soil_moisture_percent,
+        startMoisturePercent:
+          offset === 0 ? (zone.initial_soil_moisture_percent ?? null) : null,
         thirst: thirstOf(stressOfSimulatedDay(day)),
         thirstyDays,
         rainMm: day.rain_mm,
