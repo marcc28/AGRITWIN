@@ -1,3 +1,6 @@
+// Runs first: three needs it before any 3D view is created.
+import '../polyfills/finalizationRegistry';
+
 import { useEffect, useState } from 'react';
 import { Appearance, Platform, View } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
