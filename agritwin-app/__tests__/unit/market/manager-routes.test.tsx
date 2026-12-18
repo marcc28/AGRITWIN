@@ -207,9 +207,8 @@ describe('market product management routes', () => {
       screen.getAllByText('Termes legals')[1].parent?.parent as never,
     );
     expect(screen.getByText('Termes i condicions')).toBeTruthy();
-    expect(
-      screen.getByText('Mòdul pendent de connectar amb el backend'),
-    ).toBeTruthy();
+    expect(screen.getByText('Avís de privacitat')).toBeTruthy();
+    expect(screen.getByText('Política de seguretat')).toBeTruthy();
   });
 
   it('lets managers create and edit products from the catalog', async () => {

@@ -286,11 +286,11 @@ export const styles = StyleSheet.create({
   arduinoLinkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   primaryButton: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',

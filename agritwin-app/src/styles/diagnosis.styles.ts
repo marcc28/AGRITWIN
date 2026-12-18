@@ -72,6 +72,11 @@ export const styles = StyleSheet.create({
     gap: 12,
   },
 
+  compactCardStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+
   thumbnail: {
     width: 150,
     height: 112,
@@ -109,6 +114,7 @@ export const styles = StyleSheet.create({
 
   buttonRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 12,
   },
@@ -127,9 +133,11 @@ export const styles = StyleSheet.create({
   },
 
   secondaryButtonText: {
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: '600',
     color: C.primaryDark,
+    textAlign: 'center',
   },
 
   primaryButton: {
@@ -148,9 +156,11 @@ export const styles = StyleSheet.create({
   },
 
   primaryButtonText: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+    textAlign: 'center',
   },
 
   loadingRow: {

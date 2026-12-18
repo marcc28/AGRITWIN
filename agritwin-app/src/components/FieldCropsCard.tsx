@@ -6,6 +6,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from 'react-native';
 import Svg, { Circle, Polygon } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import type { FieldCrop, FieldZone } from '../services/api_fieldCrops';
 import { getFieldCropsStyles } from '@/styles/fieldcrops.styles';
 import { FieldCropDetails } from './FieldCropDetails';
+import { ZoneCropEditor } from './ZoneCropEditor';
 
 type CardState = {
   status: 'loading' | 'success' | 'error';
@@ -40,6 +42,10 @@ type Props = {
   showAddAction?: boolean;
   showEditAction?: boolean;
   onDeleteZone?: (zone: FieldZone) => void;
+  /** Edit each zone here, instead of opening another screen. */
+  editable?: boolean;
+  fieldId?: number;
+  onCropsChanged?: () => void;
 };
 
 function CardHeaderActions({
@@ -131,31 +137,33 @@ function ZoneMapPreview({
   const polygonPoints = projected.map(({ x, y }) => `${x},${y}`).join(' ');
 
   return (
-    <View style={styles.zoneMap}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 200">
-        <Polygon
-          points={polygonPoints}
-          fill="rgba(89, 151, 105, 0.38)"
-          stroke="#357D4B"
-          strokeWidth={3}
-          strokeLinejoin="round"
-        />
-        {projected.map((point, index) => (
-          <Circle
-            key={`${index}-${point.x}-${point.y}`}
-            cx={point.x}
-            cy={point.y}
-            r={4}
-            fill="#FFFFFF"
+    <View style={styles.zoneMapBlock}>
+      <View style={styles.zoneMap}>
+        <Svg width="100%" height="100%" viewBox="0 0 360 200">
+          <Polygon
+            points={polygonPoints}
+            fill="rgba(89, 151, 105, 0.38)"
             stroke="#357D4B"
-            strokeWidth={2}
+            strokeWidth={3}
+            strokeLinejoin="round"
           />
-        ))}
-      </Svg>
-      <View style={styles.zoneMapFieldBadge}>
-        <Text style={styles.zoneMapFieldBadgeText} numberOfLines={1}>
-          {fieldName}
-        </Text>
+          {projected.map((point, index) => (
+            <Circle
+              key={`${index}-${point.x}-${point.y}`}
+              cx={point.x}
+              cy={point.y}
+              r={4}
+              fill="#FFFFFF"
+              stroke="#357D4B"
+              strokeWidth={2}
+            />
+          ))}
+        </Svg>
+        <View style={styles.zoneMapFieldBadge}>
+          <Text style={styles.zoneMapFieldBadgeText} numberOfLines={1}>
+            {fieldName}
+          </Text>
+        </View>
       </View>
       <Text style={styles.zoneMapCaption}>
         {t('fieldCrops.perimeterPoints', { count: points.length })}
@@ -176,12 +184,25 @@ export function FieldCropsCard({
   showAddAction = true,
   showEditAction = true,
   onDeleteZone,
+  editable = false,
+  fieldId,
+  onCropsChanged,
 }: Props) {
   const { t, i18n } = useTranslation();
   const dimensions = useWindowDimensions();
   const [expandedZones, setExpandedZones] = useState<Set<number> | null>(null);
+  const [cardWidth, setCardWidth] = useState(0);
   const availableWidth = Math.max(320, dimensions.width - 32);
-  const styles = getFieldCropsStyles(availableWidth, dimensions.height);
+  const styles = getFieldCropsStyles(
+    availableWidth,
+    dimensions.height,
+    cardWidth,
+  );
+
+  function handleCardLayout(event: LayoutChangeEvent) {
+    const next = Math.round(event.nativeEvent.layout.width);
+    setCardWidth((current) => (current === next ? current : next));
+  }
   const groupedByZone = zonesState !== undefined;
   const resolvedZonesState =
     zonesState ?? ({ status: 'success', data: [] } as const);
@@ -237,7 +258,7 @@ export function FieldCropsCard({
   }
 
   return (
-    <View style={styles.card}>
+    <View style={styles.card} onLayout={handleCardLayout}>
       <View style={styles.titleRow}>
         <View style={styles.zoneCardHeading}>
           <Text style={styles.fieldEyebrow}>{fieldName}</Text>
@@ -255,14 +276,14 @@ export function FieldCropsCard({
 
       {groupedByZone ? (
         <View style={styles.zonesHeading}>
-          <View>
+          <View style={styles.zonesHeadingCopy}>
             <Text style={styles.zonesTitle}>{t('fieldCrops.byZoneTitle')}</Text>
             <Text style={styles.zonesSubtitle}>
               {t('fieldCrops.byZoneDescription')}
             </Text>
           </View>
           {resolvedZonesState.status === 'success' ? (
-            <Text style={styles.zoneCount}>
+            <Text style={styles.zoneCount} numberOfLines={1}>
               {t('fieldCrops.zoneCount', { count: zones.length })}
             </Text>
           ) : null}
@@ -393,7 +414,14 @@ export function FieldCropsCard({
                       />
                     </View>
                     <View style={styles.zoneCropColumn}>
-                      {crop ? (
+                      {editable && fieldId != null && onCropsChanged ? (
+                        <ZoneCropEditor
+                          fieldId={fieldId}
+                          zoneId={zone.id}
+                          crop={crop ?? null}
+                          onChanged={onCropsChanged}
+                        />
+                      ) : crop ? (
                         <>
                           <View style={styles.cropStateRow}>
                             <Text style={styles.cropEyebrow}>

@@ -126,10 +126,15 @@ def total_available_water(soil: SoilParams, root_depth_m: float) -> float:
 
 
 def initial_depletion(soil_moisture_percent: float, soil: SoilParams, root_depth_m: float) -> float:
-    """Dr at the start, from the latest soil reading, between 0 and TAW."""
+    """
+    Dr at the start, from the latest soil reading.
+
+    A real soil can be drier than the wilting point (a sensor in very dry sand reads
+    a few %): the reading is kept as it is, so Dr can be above TAW. The crop then
+    takes no water (Ks = 0) and only rain or irrigation can bring the soil back.
+    """
     theta = moisture_to_theta(soil_moisture_percent, soil)
-    taw = total_available_water(soil, root_depth_m)
-    return _clamp(1000.0 * (soil.theta_fc - theta) * root_depth_m, 0.0, taw)
+    return max(1000.0 * (soil.theta_fc - theta) * root_depth_m, 0.0)
 
 
 def depletion_to_moisture(depletion_mm: float, soil: SoilParams, root_depth_m: float) -> float:
@@ -201,10 +206,11 @@ def simulate_zone(
         # 1. Water in: anything above field capacity drains away.
         depletion = max(depletion - rain - irrigation, 0.0)
 
-        # 2. Water out: the crop uses less water when it is short of it.
+        # 2. Water out: the crop uses less water when it is short of it, and none
+        # below the wilting point, so the soil never dries past it by itself.
         ks = water_stress_coefficient(depletion, taw, raw)
         etc = ks * kc * et0
-        depletion = min(depletion + etc, taw)
+        depletion = min(depletion + etc, max(taw, depletion))
 
         days.append(
             DayBalance(

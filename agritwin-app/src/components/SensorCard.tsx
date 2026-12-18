@@ -38,8 +38,9 @@ export function SensorCard({
   subtitle,
   hint,
 }: Props) {
-  const { t } = useTranslation();
-  const heading = title ?? 'Dades del camp';
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage || i18n?.language || 'en';
+  const heading = title ?? t('readings.fieldData');
 
   if (errorMessage) {
     return <EmptyCard title={heading} message={errorMessage} />;
@@ -54,20 +55,15 @@ export function SensorCard({
   }
 
   if (dashboard.field_name === null) {
-    return <EmptyCard title={heading} message="Encara no tens cap camp." />;
+    return <EmptyCard title={heading} message={t('readings.noField')} />;
   }
 
   if (dashboard.device_ids.length === 0) {
-    return (
-      <EmptyCard
-        title={heading}
-        message="Aquest camp encara no té cap dispositiu."
-      />
-    );
+    return <EmptyCard title={heading} message={t('readings.noDevice')} />;
   }
 
   if (!dashboard.latest) {
-    return <EmptyCard title={heading} message="Encara no hi ha cap lectura." />;
+    return <EmptyCard title={heading} message={t('readings.noReading')} />;
   }
 
   const { latest } = dashboard;
@@ -81,7 +77,9 @@ export function SensorCard({
             <Text style={styles.cardSubtitle}>{subtitle}</Text>
           ) : null}
           <Text style={styles.cardHint}>
-            Darrera lectura · {formatDateTime(latest.timestamp)}
+            {t('readings.lastReading', {
+              time: formatDateTime(latest.timestamp, language),
+            })}
           </Text>
           {hint ? <Text style={styles.cardHint}>{hint}</Text> : null}
           {dashboard.simulated ? (
@@ -113,14 +111,16 @@ export function SensorCard({
       <View style={styles.measureRow}>
         {MEASURES.map((measure) => (
           <View key={measure.key} style={styles.measureColumn}>
-            <Text style={styles.measureLabel}>{measure.shortLabel}</Text>
+            <Text style={styles.measureLabel}>
+              {t(`readings.measures.${measure.key}.short`)}
+            </Text>
             <Ionicons
               name={measure.icon}
               size={22}
               color={Colors.light.primaryDark}
             />
             <Text style={styles.measureValue}>
-              {formatValue(getMeasureValue(latest, measure), measure)}
+              {formatValue(getMeasureValue(latest, measure), measure, language)}
             </Text>
             <Text style={styles.measureUnit}>{measure.unit}</Text>
           </View>

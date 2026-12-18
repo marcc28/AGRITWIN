@@ -789,3 +789,6 @@ CREATE TABLE IF NOT EXISTS product_promotions (
 
 -- Only the backend reads and writes promotions.
 ALTER TABLE product_promotions ENABLE ROW LEVEL SECURITY;
+
+-- A deleted AI task or notice stays hidden without being written again.
+ALTER TABLE garden_tasks ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP;

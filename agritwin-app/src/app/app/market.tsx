@@ -29,6 +29,7 @@ import {
   getBasketCount,
   getCachedBasketCount,
   getBasket,
+  basketErrorText,
   subscribeBasketCount,
 } from '@/services/api_basket';
 import { CLIENT_PROVIDER_PRODUCTS_ROUTE } from '@/services/accountType';
@@ -1078,12 +1079,12 @@ export function MarketScreen({ canBuy = true }: MarketScreenProps) {
       basketCountMutation.rollback();
 
       Alert.alert(
-        'Error',
-        error instanceof Error
-          ? error.message
-          : removing
-            ? 'No s’ha pogut eliminar el producte. Torna-ho a provar.'
-            : 'No s’ha pogut afegir el producte. Torna-ho a provar.',
+        t('common.error'),
+        basketErrorText(
+          error,
+          t,
+          removing ? 'basket.errors.removeFailed' : 'basket.errors.addFailed',
+        ),
       );
     } finally {
       const remainingAddingIds = new Set(addingProductIdsRef.current);

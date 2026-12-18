@@ -391,6 +391,53 @@ async def test_checkout_session_passes_multiple_lines_and_basket_metadata(
         "payment_flow": "basket_checkout",
     }
     assert created["payment_intent_data"]["metadata"] == created["metadata"]
+    assert created["success_url"] == "https://app.test/success"
+
+
+def test_an_active_percent_offer_lowers_the_basket_price():
+    from services.payment_service import apply_active_offer
+
+    full = {"price": Decimal("10.00"), "price_per_kg": Decimal("10.00")}
+    assert apply_active_offer(full) is full
+
+    reduced = apply_active_offer(
+        {
+            "price": Decimal("10.00"),
+            "price_per_kg": Decimal("10.00"),
+            "promotion_type": "percent_20",
+        }
+    )
+    assert reduced["price"] == Decimal("8.00")
+    assert reduced["price_per_kg"] == Decimal("8.00")
+    assert "promotion_type" not in reduced
+
+    same = apply_active_offer(
+        {"price": Decimal("10.00"), "promotion_type": "two_for_one"}
+    )
+    assert same["price"] == Decimal("10.00")
+
+
+@pytest.mark.asyncio
+async def test_checkout_returns_to_the_app_when_the_buyer_asks(
+    payment_service, monkeypatch, stripe_urls
+):
+    payment_service._get_products = AsyncMock(
+        return_value=[{"id": uuid4(), "product": "Tomata", "price": "2.50", "quantity": "1"}]
+    )
+    created = {}
+
+    def create_session(**kwargs):
+        created.update(kwargs)
+        return SimpleNamespace(url="https://stripe.test/session")
+
+    monkeypatch.setattr(stripe.checkout.Session, "create", create_session)
+    await payment_service.create_checkout_session(
+        uuid4(),
+        success_url="agritwin://payment-complete",
+        cancel_url="https://evil.test/steal",
+    )
+    assert created["success_url"] == "agritwin://payment-complete"
+    assert created["cancel_url"] == "https://app.test/cancel"
 
 
 @pytest.mark.asyncio

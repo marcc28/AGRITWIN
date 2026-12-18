@@ -150,8 +150,7 @@ describe('HomeScreen', () => {
     expect(
       screen.getByText(/home\.titleFirst[\s\S]*home\.titleSecond/),
     ).toBeTruthy();
-
-    expect(screen.getByText('home.subtitle')).toBeTruthy();
+    expect(screen.queryByText('home.subtitle')).toBeNull();
   });
 
   it('says which field is active, under the welcome text', () => {
@@ -284,7 +283,7 @@ describe('HomeScreen', () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/task-day',
-      params: { date: isoDate(new Date()) },
+      params: { date: isoDate(new Date()), from: 'home' },
     });
   });
 
@@ -293,10 +292,7 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByTestId('home-add-crop'));
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/editar_crops',
-      params: { id: '2' },
-    });
+    expect(router.push).toHaveBeenCalledWith('/app/crops');
   });
 
   it('retries the weather', () => {

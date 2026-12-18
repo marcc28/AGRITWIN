@@ -28,6 +28,8 @@ jest.mock('react-i18next', () => ({
 jest.mock('expo-router', () => ({
   router: {
     replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: jest.fn(() => true),
   },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
   useIsFocused: () => mockIsFocused(),
@@ -87,6 +89,7 @@ describe('FieldDataScreen', () => {
     mockedGetDashboard.mockReset();
     mockUseLocalSearchParams.mockReturnValue({ id: '3' });
     mockIsFocused.mockReturnValue(true);
+    jest.mocked(router.canGoBack).mockReturnValue(true);
     mockIsAuthError.mockReset();
     mockIsAuthError.mockReturnValue(false);
   });
@@ -254,6 +257,33 @@ describe('FieldDataScreen', () => {
     });
     fireEvent.press(screen.getByText('settings.fieldDetail.dataBack'));
 
+    expect(router.back).toHaveBeenCalled();
+    expect(mockedRouterReplace).not.toHaveBeenCalled();
+  });
+
+  it('opens the field page when this screen has no history', async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    mockedGetDashboard.mockResolvedValue({
+      field_name: 'Hort',
+      device_ids: ['dev-1'],
+      latest: {
+        timestamp: '2026-01-01T00:00:00Z',
+        temperature: 20,
+        air_humidity: 40,
+        soil_humidity: 30,
+        light: 100,
+      },
+      history: [],
+    });
+
+    render(<FieldDataScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByText('sensor-modal')).toBeTruthy();
+    });
+    fireEvent.press(screen.getByText('settings.fieldDetail.dataBack'));
+
+    expect(router.back).not.toHaveBeenCalled();
     expect(mockedRouterReplace).toHaveBeenCalledWith({
       pathname: '/field-detail',
       params: { id: '3' },

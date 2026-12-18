@@ -191,6 +191,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 560,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 14,
   },
@@ -208,9 +209,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.border,
   },
   previousText: {
+    flexShrink: 1,
     color: Colors.light.primaryDark,
     fontWeight: '700',
     fontSize: 14,
+    textAlign: 'center',
   },
   next: {
     minHeight: 50,
@@ -222,6 +225,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: Colors.light.primary,
   },
-  nextText: { color: Colors.light.surface, fontWeight: '700', fontSize: 14 },
+  nextText: {
+    flexShrink: 1,
+    color: Colors.light.surface,
+    fontWeight: '700',
+    fontSize: 14,
+    textAlign: 'center',
+  },
   disabled: { opacity: 0.5 },
 });

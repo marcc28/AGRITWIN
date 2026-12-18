@@ -51,6 +51,26 @@ async def test_list_count_and_search_crops(service, crop):
 
 
 @pytest.mark.asyncio
+async def test_list_crops_uses_the_name_in_the_reader_language(service, crop, monkeypatch):
+    from api.v1 import crops as crops_router
+
+    crop.fao_id = "0356"
+    service.list_crops.return_value = [crop]
+
+    async def labels(rows, language):
+        assert rows == [("0356", "Ordi")]
+        assert language == "ca"
+        return ["Ordi català"]
+
+    monkeypatch.setattr(crops_router, "localize_stored_crops", labels)
+
+    listed = await get_crops(offset=0, limit=10, name=None, service=service, language="ca")
+
+    assert listed[0].name == "Ordi català"
+    assert listed[0].id == crop.id
+
+
+@pytest.mark.asyncio
 async def test_get_crop_by_id_returns_crop_or_404(service, crop):
     service.get_crop_by_id.return_value = crop
     assert await get_crop_by_id(4, service) is crop
@@ -171,9 +191,8 @@ async def test_suggest_crops_translates_query_and_uses_requested_page(monkeypatc
             "scientific_name": "Solanum lycopersicum",
         }
     ]
-    translator.assert_awaited_once_with(
-        {"query": "Tomàquet"}, "es", source_language="ca-ad"
-    )
+    translator.assert_any_await({"query": "Tomàquet"}, "es", source_language="ca-ad")
+    assert translator.await_count == 2
     catalog.assert_awaited_once_with(query="tomate", limit=5, offset=20)
 
 
@@ -240,3 +259,102 @@ async def test_suggest_crops_maps_catalog_errors_and_skips_spanish_translation(
     assert error.value.detail == "catalog unavailable"
     translator.assert_not_awaited()
     catalog.assert_awaited_once_with(query="tomate", limit=20, offset=0)
+
+
+@pytest.mark.asyncio
+async def test_suggest_crops_returns_the_english_catalog_name(monkeypatch):
+    from api.v1 import crops as crops_router
+
+    translator = AsyncMock(return_value={"query": "tomate"})
+    catalog = AsyncMock(
+        return_value=[
+            SimpleNamespace(
+                fao_id="0356",
+                name="Tomate",
+                english_name="Tomato",
+                scientific_name="Solanum lycopersicum",
+            )
+        ]
+    )
+    monkeypatch.setattr(
+        crops_router,
+        "_get_translation_service",
+        lambda: SimpleNamespace(translate=translator),
+    )
+    monkeypatch.setattr(crops_router.fao_crop_catalog, "search", catalog)
+
+    suggestions = await suggest_crops("tomato", offset=0, limit=20, language="en")
+
+    assert suggestions[0].name == "Tomato"
+    translator.assert_awaited_once_with({"query": "tomato"}, "es", source_language="en")
+
+
+@pytest.mark.asyncio
+async def test_suggest_crops_translates_result_names(monkeypatch):
+    from api.v1 import crops as crops_router
+
+    async def translate(content, language, source_language=None, note=None):
+        if "query" in content:
+            return {"query": "tomate"}
+        assert note
+        return {"0": "Tomàquet"}
+
+    catalog = AsyncMock(
+        return_value=[
+            SimpleNamespace(
+                fao_id="0356",
+                name="Tomate",
+                english_name="Tomato",
+                scientific_name="Solanum lycopersicum",
+            )
+        ]
+    )
+    monkeypatch.setattr(
+        crops_router,
+        "_get_translation_service",
+        lambda: SimpleNamespace(translate=translate),
+    )
+    monkeypatch.setattr(crops_router.fao_crop_catalog, "search", catalog)
+
+    suggestions = await suggest_crops("tomàquet", offset=0, limit=20, language="ca")
+
+    assert suggestions[0].name == "Tomàquet"
+    assert suggestions[0].fao_id == "0356"
+
+
+@pytest.mark.asyncio
+async def test_suggest_crops_reuses_a_translation_it_already_has(monkeypatch):
+    from api.v1 import crops as crops_router
+
+    calls = []
+
+    async def translate(content, language, source_language=None, note=None):
+        calls.append(content)
+        if "query" in content:
+            return {"query": "tomate"}
+        assert note
+        return {"0": "Tomàquet"}
+
+    catalog = AsyncMock(
+        return_value=[
+            SimpleNamespace(
+                fao_id="0356",
+                name="Tomate",
+                english_name="Tomato",
+                scientific_name="Solanum lycopersicum",
+            )
+        ]
+    )
+    monkeypatch.setattr(
+        crops_router,
+        "_get_translation_service",
+        lambda: SimpleNamespace(translate=translate),
+    )
+    monkeypatch.setattr(crops_router.fao_crop_catalog, "search", catalog)
+
+    first = await suggest_crops("tomàquet", offset=0, limit=20, language="ca")
+    second = await suggest_crops("tomàquet", offset=0, limit=20, language="ca")
+
+    assert first[0].name == "Tomàquet"
+    assert second[0].name == "Tomàquet"
+    assert calls == [{"query": "tomàquet"}, {"0": "Tomate"}]

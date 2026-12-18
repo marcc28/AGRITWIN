@@ -61,6 +61,10 @@ async def test_translate_market_products_for_requested_language(monkeypatch):
     )
     assert product.product == "Tomàquet"
 
+    again = await content_market._translate_products([product], "en-US")
+    assert again[0]["product"] == "Tomato"
+    translator.translate.assert_awaited_once()
+
 
 def test_market_endpoints_reject_instruction_like_language_before_translation():
     service = AsyncMock()
@@ -112,6 +116,37 @@ async def test_translate_market_products_falls_back_on_invalid_translation(monke
 
     translator.translate.return_value = [{"product": " "}]
     assert await content_market._translate_products([product], "en") == [product]
+
+
+@pytest.mark.asyncio
+@pytest.mark.asyncio
+async def test_translate_market_products_keeps_a_name_it_already_knows(monkeypatch):
+    from services.translation_memory import remember
+
+    remember("ca", "en", "Tomàquet", "Tomato")
+    known = market_product(product="Tomàquet")
+    fresh = market_product(product="Poma")
+    translator = SimpleNamespace(translate=AsyncMock(return_value=[{"product": "Apple"}]))
+    monkeypatch.setattr(content_market, "_get_translation_service", lambda: translator)
+
+    translated = await content_market._translate_products([known, fresh], "en")
+
+    assert [item["product"] for item in translated] == ["Tomato", "Apple"]
+    translator.translate.assert_awaited_once_with([{"product": "Poma"}], "en", source_language="ca")
+
+
+@pytest.mark.asyncio
+async def test_translate_search_term_reuses_a_known_word(monkeypatch):
+    from services.translation_memory import remember
+
+    remember("en", "ca", "tomato", "tomàquet")
+
+    def unexpected_translation_service():
+        raise AssertionError("a remembered search term must not call the model")
+
+    monkeypatch.setattr(content_market, "_get_translation_service", unexpected_translation_service)
+
+    assert await content_market._translate_search_term("tomato", "en") == "tomàquet"
 
 
 @pytest.mark.asyncio
@@ -812,26 +847,20 @@ async def test_delete_product_image_checks_manager_ownership_and_membership(
 
     service.is_product_manager.return_value = False
     with pytest.raises(HTTPException) as denied:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert denied.value.status_code == 403
 
     service.is_product_manager.return_value = True
     service.get_any_conte_mercat_by_id.return_value = None
     with pytest.raises(HTTPException) as missing:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert missing.value.status_code == 404
 
     service.get_any_conte_mercat_by_id.return_value = market_product(
         id=product_id, created_by=uuid4()
     )
     with pytest.raises(HTTPException) as wrong_owner:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert wrong_owner.value.status_code == 403
     assert wrong_owner.value.detail == content_market.PRODUCT_NOT_OWNED
 
@@ -839,9 +868,7 @@ async def test_delete_product_image_checks_manager_ownership_and_membership(
         id=product_id, created_by=user.id, image_urls=[]
     )
     with pytest.raises(HTTPException) as not_attached:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert not_attached.value.status_code == 404
 
 
@@ -879,9 +906,7 @@ async def test_delete_product_image_removes_storage_and_updates_product(
     storage = Storage()
     monkeypatch.setattr(content_market, "SupabaseService", lambda: storage)
 
-    result = await content_market.delete_conte_mercat_image(
-        product_id, image_url, user, service
-    )
+    result = await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
 
     assert result is updated
     assert storage.deleted == f"{product_id}/tomato.png"
@@ -899,9 +924,7 @@ async def test_delete_product_image_reports_storage_and_database_failures(
     user = SimpleNamespace(id=uuid4())
     product_id = uuid4()
     image_url = "https://example.test/tomato.png"
-    product = market_product(
-        id=product_id, created_by=user.id, image_urls=[image_url]
-    )
+    product = market_product(id=product_id, created_by=user.id, image_urls=[image_url])
     service.is_product_manager.return_value = True
     service.get_any_conte_mercat_by_id.return_value = product
 
@@ -914,9 +937,7 @@ async def test_delete_product_image_reports_storage_and_database_failures(
 
     monkeypatch.setattr(content_market, "SupabaseService", BrokenStorage)
     with pytest.raises(HTTPException) as storage_error:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert storage_error.value.status_code == 500
 
     class Storage:
@@ -929,7 +950,5 @@ async def test_delete_product_image_reports_storage_and_database_failures(
     monkeypatch.setattr(content_market, "SupabaseService", Storage)
     service.update_conte_mercat.return_value = None
     with pytest.raises(HTTPException) as database_error:
-        await content_market.delete_conte_mercat_image(
-            product_id, image_url, user, service
-        )
+        await content_market.delete_conte_mercat_image(product_id, image_url, user, service)
     assert database_error.value.status_code == 404

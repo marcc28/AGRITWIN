@@ -165,6 +165,7 @@ export default function FieldSelectionScreen() {
                   color={managing ? Colors.light.surface : Colors.light.primary}
                 />
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.manageText,
                     managing && styles.manageTextActive,

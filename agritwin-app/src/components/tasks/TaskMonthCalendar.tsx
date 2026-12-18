@@ -45,7 +45,13 @@ export function TaskMonthCalendar({
         >
           <Text style={styles.monthArrow}>{'‹'}</Text>
         </Pressable>
-        <Text testID="calendar-month" style={styles.monthLabel}>
+        <Text
+          testID="calendar-month"
+          style={styles.monthLabel}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           {month.toLocaleDateString(i18n.language, {
             month: 'long',
             year: 'numeric',

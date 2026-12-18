@@ -19,6 +19,7 @@ import MarketProductFormFields, {
   FieldError,
 } from '@/components/market/MarketProductFormFields';
 import MarketProductImages from '@/components/market/MarketProductImages';
+import MarketPromotionFields from '@/components/market/MarketPromotionFields';
 
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -28,7 +29,10 @@ import { Colors } from '@/constants/theme';
 import { useProductFormErrors } from '@/hooks/use-product-form-errors';
 import { getProductStyles } from '@/styles/add_product.styles';
 import { ownProductsRoute } from '@/services/accountType';
-import { createMarketProduct } from '@/services/api_market';
+import {
+  createMarketProduct,
+  saveProductPromotion,
+} from '@/services/api_market';
 import {
   INITIAL_MARKET_PRODUCT_FORM,
   normalizeDecimalInput,
@@ -38,6 +42,12 @@ import {
   productErrorMessage,
   type MarketProductFormValues,
 } from '@/utils/marketProductForm';
+import {
+  EMPTY_PROMOTION_FORM,
+  getPromotionError,
+  isPromotionEmpty,
+  type PromotionFormValues,
+} from '@/utils/marketPromotion';
 
 export default function AddProductScreen() {
   const { t } = useTranslation();
@@ -52,6 +62,11 @@ export default function AddProductScreen() {
 
   const [form, setForm] = React.useState<MarketProductFormValues>(
     INITIAL_MARKET_PRODUCT_FORM,
+  );
+  const [promotion, setPromotion] =
+    React.useState<PromotionFormValues>(EMPTY_PROMOTION_FORM);
+  const [promotionError, setPromotionError] = React.useState<string | null>(
+    null,
   );
   const [saving, setSaving] = React.useState(false);
 
@@ -149,16 +164,19 @@ export default function AddProductScreen() {
     // Every wrong field shows its message under it. The photo is required,
     // so it counts as one more field to check.
     const errors = getMarketProductFieldErrors(form, t, selectedImages.length);
+    const promotionMessage = getPromotionError(promotion, t);
+    setPromotionError(promotionMessage);
     if (Object.keys(errors).length > 0) {
       fieldErrors.showErrors(errors);
       return;
     }
     fieldErrors.clearAll();
+    if (promotionMessage) return;
 
     setSaving(true);
 
     try {
-      await createMarketProduct({
+      const created = await createMarketProduct({
         product: form.product.trim(),
         tecnical_name: form.tecnical_name.trim() || null,
         description: form.description.trim() || null,
@@ -168,6 +186,18 @@ export default function AddProductScreen() {
         is_hidden: form.is_hidden,
         images: selectedImages,
       });
+
+      if (!isPromotionEmpty(promotion) && promotion.type) {
+        await saveProductPromotion(
+          String(created.id),
+          {
+            type: promotion.type,
+            starts_on: promotion.starts_on,
+            ends_on: promotion.ends_on,
+          },
+          false,
+        );
+      }
 
       showAlert(
         t('market.addProduct.successMessage'),
@@ -221,7 +251,7 @@ export default function AddProductScreen() {
           </View>
 
           <View style={styles.header}>
-            <Text style={styles.eyebrow}>AGRITWIN · MARKET</Text>
+            <Text style={styles.eyebrow}>{t('market.brandEyebrow')}</Text>
 
             <Text style={styles.title}>{t('market.addProduct.title')}</Text>
 
@@ -301,6 +331,18 @@ export default function AddProductScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+          <View style={styles.separator} />
+          <MarketPromotionFields
+            value={promotion}
+            onChange={(value) => {
+              setPromotion(value);
+              setPromotionError(null);
+            }}
+            error={promotionError}
+            disabled={saving}
+            styles={styles}
+            colors={colors}
+          />
           {/* Guardar */}
           <Pressable
             accessibilityRole="button"

@@ -2,9 +2,11 @@ import { Canvas, useThree } from '@react-three/fiber/native';
 import { useEffect } from 'react';
 import type { PerspectiveCamera } from 'three';
 
+import RefreshPicture from './RefreshPicture';
 import SlowFrameWatch from './SlowFrameWatch';
 import { placeTwinCamera } from './twinCamera';
 import type { TwinField } from './twinGeometry';
+import { twinFrameloop, twinPictureKey } from './twinMotion';
 import { TwinScene } from './TwinScene';
 import type { TwinCanvasProps } from './TwinCanvas.web';
 
@@ -29,19 +31,22 @@ export default function TwinCanvas({
   angle,
   zoom,
   onSlow,
+  allowPageGesture: _allowPageGesture,
   ...scene
 }: TwinCanvasProps) {
+  const frameloop = twinFrameloop(scene.animate, scene.day?.scene);
   return (
     <Canvas
-      frameloop={scene.animate ? 'always' : 'demand'}
+      frameloop={frameloop}
       shadows={scene.quality === 'high'}
       camera={{ position: [10, 12, 10], fov: 42 }}
       gl={{ antialias: scene.quality === 'high' }}
       style={{ flex: 1 }}
     >
       <CameraRig field={scene.field} angle={angle} zoom={zoom} />
-      <SlowFrameWatch active={scene.animate} onSlow={onSlow} />
+      <SlowFrameWatch active={frameloop === 'always'} onSlow={onSlow} />
       <TwinScene {...scene} />
+      <RefreshPicture picture={twinPictureKey(scene)} />
     </Canvas>
   );
 }

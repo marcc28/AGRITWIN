@@ -55,6 +55,17 @@ jest.mock('@/services/api_basket', () => ({
   getBasketCount: jest.fn().mockResolvedValue(0),
   getCachedBasketCount: jest.fn(() => 0),
   subscribeBasketCount: jest.fn(() => jest.fn()),
+  basketErrorText: (
+    error: unknown,
+    translate: (key: string) => string,
+    fallbackKey: string,
+  ) => {
+    const raw = error instanceof Error ? error.message : '';
+    if (raw.startsWith('basket.') || raw.startsWith('market.')) {
+      return translate(raw);
+    }
+    return raw || translate(fallbackKey);
+  },
 }));
 
 jest.mock('@/services/auth', () => ({

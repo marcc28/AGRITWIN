@@ -2,12 +2,16 @@ import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Colors } from '@/constants/theme';
 import { getField } from '@/services/api';
 import { getCropById, type Crop } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
+import { requestLanguage } from '@/services/appLanguage';
 import { getAuth } from '@/services/auth';
+import { useSceneActive } from '@/hooks/use-scene-active';
 
 import FieldCanvas from './FieldCanvas';
+import { startingQuality } from './sceneLimits';
 import FieldFallback from './FieldFallback';
 import { adaptField, type FieldSceneData, type VisualZone } from './geometry';
 import supports3D from './supports3D';
@@ -54,14 +58,18 @@ export default function FieldVisualization({
   height = 340,
   selectedZoneId: selectedFromParent,
   onSelectZone,
+  place = 'crops',
 }: {
   fieldId: number;
   height?: number;
   /** When set, the crops list below owns which zone is lit. */
   selectedZoneId?: string | null;
   onSelectZone?: (id: string | null) => void;
+  /** Route that owns this view, so a hidden tab cannot keep a second 3D canvas. */
+  place?: 'crops' | 'recommendations' | 'field';
 }) {
   const { t } = useTranslation();
+  const focused = useSceneActive(place);
   const [field, setField] = useState<FieldSceneData | null>(null);
   const [fieldType, setFieldType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +90,7 @@ export default function FieldVisualization({
   const [angle, setAngle] = useState(Math.PI / 4);
   const [zoom, setZoom] = useState(1);
   const [wind, setWind] = useState(false);
-  const [quality, setQuality] = useState<'low' | 'high'>('high');
+  const [quality, setQuality] = useState<'low' | 'high'>(startingQuality);
 
   useEffect(() => {
     let active = true;
@@ -125,7 +133,7 @@ export default function FieldVisualization({
     return () => {
       active = false;
     };
-  }, [fieldId]);
+  }, [fieldId, requestLanguage()]);
 
   const selectedZone = useMemo(
     () => field?.zones.find((zone) => zone.id === selectedZoneId),
@@ -152,19 +160,23 @@ export default function FieldVisualization({
         {t('field3d.title')}
         {field?.name ? ` · ${field.name}` : ''}
       </Text>
-      <Text style={{ fontSize: 13, color: '#637168', marginBottom: 10 }}>
+      <Text
+        style={{
+          fontSize: 13,
+          color: Colors.light.textMuted,
+          marginBottom: 10,
+        }}
+      >
         {t('field3d.illustrative')}
       </Text>
       {loading && (
         <ActivityIndicator accessibilityLabel={t('field3d.loading')} />
       )}
       {error && (
-        <Text style={{ color: '#a43e3e' }}>
-          {t('field3d.loadError')}: {error}
-        </Text>
+        <Text style={{ color: '#a43e3e' }}>{t('field3d.loadError')}</Text>
       )}
       {!loading && !error && !field && (
-        <Text testID="field3d-empty" style={{ color: '#637168' }}>
+        <Text testID="field3d-empty" style={{ color: Colors.light.textMuted }}>
           {t(
             fieldType === 'home_garden'
               ? 'field3d.homeGarden'
@@ -184,7 +196,7 @@ export default function FieldVisualization({
           >
             {sceneFailed ? (
               <FieldFallback field={field} message={t('field3d.fallback')} />
-            ) : (
+            ) : focused ? (
               <SceneErrorBoundary onError={() => setSceneFailed(true)}>
                 <FieldCanvas
                   field={field}
@@ -204,6 +216,8 @@ export default function FieldVisualization({
                   onSlow={() => setQuality('low')}
                 />
               </SceneErrorBoundary>
+            ) : (
+              <View testID="field3d-paused" style={{ flex: 1 }} />
             )}
           </View>
           <View
@@ -245,7 +259,13 @@ export default function FieldVisualization({
               {`${selectedZone.name}: ${selectedZone.cropName ?? t('field3d.unknown')} · ${t('field3d.plant')} ${selectedPlant.index + 1}`}
             </Text>
           )}
-          <Text style={{ color: '#637168', fontSize: 12, marginTop: 5 }}>
+          <Text
+            style={{
+              color: Colors.light.textMuted,
+              fontSize: 12,
+              marginTop: 5,
+            }}
+          >
             {t('field3d.legend')}
           </Text>
         </>

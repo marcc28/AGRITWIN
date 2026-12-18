@@ -58,7 +58,7 @@ describe('market manager API', () => {
       response({ detail: 'expired' }, { ok: false, status: 401 }),
     );
     await expect(api.getProductManagerStatus()).rejects.toThrow(
-      'La sessió ha caducat. Torna a iniciar sessió.',
+      'errors.api.sessionExpired',
     );
 
     mockAuthenticatedFetch.mockResolvedValueOnce(
@@ -88,7 +88,7 @@ describe('market manager API', () => {
       }),
     );
     await expect(api.getMyMarketProducts()).rejects.toThrow(
-      'S’ha produït un error en comunicar-se amb el servidor.',
+      'errors.api.server',
     );
   });
 
@@ -100,7 +100,7 @@ describe('market manager API', () => {
     const api = loadApi();
     mockGetAuth.mockResolvedValueOnce(null);
     await expect(api.getProductManagerStatus()).rejects.toThrow(
-      'Has d’iniciar sessió.',
+      'errors.api.signIn',
     );
   });
 
@@ -147,7 +147,7 @@ describe('market manager API', () => {
         is_hidden: false,
         image: null,
       }),
-    ).rejects.toThrow('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    ).rejects.toThrow('errors.api.noSession');
 
     mockAuthenticatedFetch.mockResolvedValueOnce(
       response({ detail: 'cannot create' }, { ok: false }),

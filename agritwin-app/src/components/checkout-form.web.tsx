@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
 import { authenticatedFetch, getAuth } from '@/services/auth';
+import { checkoutReturnUrls } from '@/utils/checkoutReturn';
 import CheckoutButton from './checkout-button';
 
 type CheckoutFormProps = {
@@ -13,6 +16,7 @@ export default function CheckoutForm({
   quantity,
   disabled = false,
 }: CheckoutFormProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
   async function openCheckout(): Promise<void> {
@@ -21,7 +25,7 @@ export default function CheckoutForm({
     const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 
     if (!apiUrl) {
-      window.alert("Falta configurar l'URL de l'API.");
+      window.alert(t('market.checkout.missingApi'));
       return;
     }
 
@@ -30,7 +34,7 @@ export default function CheckoutForm({
     try {
       const auth = await getAuth();
       if (!auth?.token) {
-        throw new Error('Inicia sessió per poder comprar.');
+        throw new Error(t('market.checkout.signIn'));
       }
 
       const response = await authenticatedFetch(
@@ -43,6 +47,7 @@ export default function CheckoutForm({
           },
           body: JSON.stringify({
             items: [{ productId, quantity }],
+            ...checkoutReturnUrls(),
           }),
         },
         auth.token,
@@ -61,16 +66,16 @@ export default function CheckoutForm({
       }
 
       if (!data.url) {
-        throw new Error("El servidor no ha retornat l'URL de Stripe.");
+        throw new Error(t('market.checkout.noStripeUrl'));
       }
 
-      // Redirigeix el navegador a Stripe Hosted Checkout.
+      // Stripe sends the browser back to the payment completed screen.
       window.location.assign(data.url);
     } catch (error) {
       window.alert(
         error instanceof Error
-          ? error.message
-          : "No s'ha pogut iniciar el pagament.",
+          ? t(error.message)
+          : t('market.checkout.startFailed'),
       );
 
       setLoading(false);
@@ -81,7 +86,9 @@ export default function CheckoutForm({
     <CheckoutButton
       onPress={openCheckout}
       disabled={disabled || loading}
-      title={loading ? 'Obrint Stripe...' : 'Comprar'}
+      title={
+        loading ? t('market.checkout.preparing') : t('market.checkout.buy')
+      }
     />
   );
 }

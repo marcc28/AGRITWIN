@@ -77,7 +77,7 @@ export const styles = StyleSheet.create({
   },
 
   retryText: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   emptyText: {
@@ -107,7 +107,7 @@ export const styles = StyleSheet.create({
 
   cropStatus: {
     marginTop: 4,
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
   targetButton: {
     alignItems: 'center',
@@ -137,7 +137,11 @@ export const styles = StyleSheet.create({
   },
 });
 
-export function getFieldCropsStyles(width: number, height: number) {
+export function getFieldCropsStyles(
+  width: number,
+  height: number,
+  zoneWidth = width,
+) {
   const profile = getResponsiveProfile(width, height);
   const compactLayout = profile.compactPhone || profile.compactLandscape;
   const columns = valueAtWidth(
@@ -164,6 +168,9 @@ export function getFieldCropsStyles(width: number, height: number) {
   const cropInfoFlow = compactLayout
     ? { flexDirection: 'row' as const, flexWrap: 'wrap' as const }
     : { flexDirection: 'column' as const, flexWrap: 'nowrap' as const };
+  // Side by side only when this card is wide. The window can be wide while
+  // the field page stays a narrow column.
+  const sideBySide = zoneWidth >= 560;
 
   return StyleSheet.create({
     card: {
@@ -194,11 +201,15 @@ export function getFieldCropsStyles(width: number, height: number) {
     },
     zonesHeading: {
       flexDirection: 'row',
-      alignItems: 'flex-end',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: 12,
       marginTop: 16,
       marginBottom: 16,
+    },
+    zonesHeadingCopy: {
+      flex: 1,
+      minWidth: 0,
     },
     zonesTitle: {
       color: Colors.light.text,
@@ -211,10 +222,13 @@ export function getFieldCropsStyles(width: number, height: number) {
       marginTop: 4,
     },
     zoneCount: {
+      flexShrink: 0,
+      maxWidth: '38%',
       color: Colors.light.textSecondary,
       fontWeight: '600',
       fontSize: 13,
       paddingBottom: 2,
+      textAlign: 'right',
     },
     zoneCard: {
       width: '100%',
@@ -292,12 +306,15 @@ export function getFieldCropsStyles(width: number, height: number) {
       marginLeft: 2,
     },
     zoneBody: {
-      flexDirection: width >= 760 ? 'row' : 'column',
+      flexDirection: sideBySide ? 'row' : 'column',
+      alignItems: 'stretch',
       borderTopWidth: 1,
       borderTopColor: Colors.light.border,
     },
     zoneMapColumn: {
-      width: width >= 760 ? '36%' : '100%',
+      width: sideBySide ? '36%' : '100%',
+      minWidth: 0,
+      overflow: 'hidden',
       padding: responsiveValue(profile, { compact: 12, default: 18 }),
       backgroundColor: '#F0F3E9',
     },
@@ -307,6 +324,10 @@ export function getFieldCropsStyles(width: number, height: number) {
       justifyContent: 'center',
       padding: responsiveValue(profile, { compact: 14, default: 22 }),
       gap: 12,
+    },
+    zoneMapBlock: {
+      width: '100%',
+      minWidth: 0,
     },
     zoneMap: {
       width: '100%',
@@ -344,9 +365,11 @@ export function getFieldCropsStyles(width: number, height: number) {
       fontWeight: '700',
     },
     zoneMapCaption: {
+      width: '100%',
       color: Colors.light.textMuted,
       fontSize: 12,
-      marginTop: 10,
+      lineHeight: 16,
+      marginTop: 8,
     },
     cropStateRow: {
       flexDirection: 'row',
@@ -512,7 +535,7 @@ export function getFieldCropsStyles(width: number, height: number) {
       ...cropStatusLayout,
       fontSize: responsiveValue(profile, { compact: 12, default: 13 }),
       fontWeight: '600',
-      color: Colors.light.primary,
+      color: Colors.light.primaryDark,
     },
     addIcon: {
       width: responsiveValue(profile, { compact: 28, default: 32 }),
@@ -565,7 +588,7 @@ export function getFieldCropsStyles(width: number, height: number) {
       marginTop: 8,
     },
     retryText: {
-      color: Colors.light.primary,
+      color: Colors.light.primaryDark,
     },
     loadMoreIndicator: {
       marginTop: 12,

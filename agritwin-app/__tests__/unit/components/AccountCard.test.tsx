@@ -9,6 +9,7 @@ import {
 import { router } from 'expo-router';
 
 import { AccountCard } from '../../../src/components/AccountCard';
+import { Colors } from '../../../src/constants/theme';
 import {
   getMe,
   isAuthError,
@@ -165,6 +166,15 @@ describe('AccountCard', () => {
     });
     fireEvent.press(screen.getByText('languages.spanish'));
 
+    expect(
+      screen.getByRole('button', { name: 'languages.spanish' }).props
+        .accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(
+      screen.getByRole('button', { name: 'languages.catalan' }).props
+        .accessibilityState,
+    ).toMatchObject({ selected: false });
+
     await waitFor(() => {
       expect(mockChangeLanguage).toHaveBeenCalledWith('es');
       expect(mockedUpdateMe).toHaveBeenCalledWith(
@@ -182,6 +192,24 @@ describe('AccountCard', () => {
     await waitFor(() => {
       expect(mockChangeLanguage).toHaveBeenCalledWith('it');
       expect(saveLanguage).toHaveBeenCalledWith('it');
+    });
+  });
+
+  it('keeps language, password and log out in separate sections', async () => {
+    render(<AccountCard />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Ainhoa')).toBeTruthy();
+    });
+
+    expect(screen.getByText('settings.profile')).toBeTruthy();
+    expect(screen.getAllByText('settings.password').length).toBeGreaterThan(0);
+    expect(screen.getByText('settings.language')).toBeTruthy();
+    expect(screen.getByText('settings.preferences')).toBeTruthy();
+    expect(screen.getByText('settings.changePassword')).toBeTruthy();
+    expect(screen.getByText('languages.catalan')).toBeTruthy();
+    expect(screen.getByText('settings.logout').props.style).toMatchObject({
+      color: Colors.light.dangerText,
     });
   });
 

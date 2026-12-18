@@ -41,7 +41,7 @@ export default function CropDetailScreen() {
     ? t('settings.errors.invalidId')
     : !field && fieldResult.isError
       ? fieldResult.error instanceof Error
-        ? fieldResult.error.message
+        ? t(fieldResult.error.message)
         : t('settings.errors.loadGarden')
       : '';
 
@@ -70,7 +70,7 @@ export default function CropDetailScreen() {
       showAlert(
         t('settings.fieldExtras.deleteZoneErrorTitle'),
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.fieldExtras.deleteZoneFailed'),
       );
     } finally {

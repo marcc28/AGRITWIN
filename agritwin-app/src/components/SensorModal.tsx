@@ -33,7 +33,8 @@ export function SensorModal({
   onClose,
   asScreen = false,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage || i18n?.language || 'en';
   // The field has no real board yet: the readings come from the simulated device.
   const simulated = dashboard.simulated === true;
   const [selectedKey, setSelectedKey] = useState<MeasureKey>('temperature');
@@ -51,11 +52,15 @@ export function SensorModal({
   const soilDry = latest.soil_humidity < SOIL_DRY_THRESHOLD;
 
   // Subtitle under the field name: simulated data, one sensor or the average of several.
-  let subtitle = `Dades del camp · ${dashboard.device_ids.length} sensors`;
+  let subtitle = t('readings.subtitleField', {
+    count: dashboard.device_ids.length,
+  });
   if (simulated) {
     subtitle = t('simulatedData.badge');
   } else if (dashboard.device_ids.length === 1) {
-    subtitle = `Dades del sensor · ${dashboard.device_ids[0]}`;
+    subtitle = t('readings.subtitleSensor', {
+      id: dashboard.device_ids[0],
+    });
   }
 
   const body = (
@@ -99,27 +104,32 @@ export function SensorModal({
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {formatValue(getMeasureValue(latest, measure), measure)}{' '}
+              {formatValue(getMeasureValue(latest, measure), measure, language)}{' '}
               {measure.unit}
             </Text>
-            <Text style={styles.heroLabel}>{measure.label}</Text>
+            <Text style={styles.heroLabel}>
+              {t(`readings.measures.${measure.key}.label`)}
+            </Text>
           </View>
         </View>
         <View style={styles.heroRight}>
-          <Text style={styles.heroSmall}>Darrera lectura</Text>
+          <Text style={styles.heroSmall}>{t('readings.latest')}</Text>
           <Text style={styles.heroStrong}>
-            Màx {formatValue(max, measure)} · Mín {formatValue(min, measure)}
+            {t('readings.maxMin', {
+              max: formatValue(max, measure, language),
+              min: formatValue(min, measure, language),
+            })}
           </Text>
           <Text style={styles.heroSmall}>
-            {formatDateTime(latest.timestamp)}
+            {formatDateTime(latest.timestamp, language)}
           </Text>
         </View>
       </View>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Evolució</Text>
+        <Text style={styles.sectionTitle}>{t('readings.evolution')}</Text>
         <Text style={styles.sectionHint}>
-          Últimes {dashboard.history.length} lectures
+          {t('readings.recent', { count: dashboard.history.length })}
         </Text>
       </View>
       <View
@@ -152,7 +162,9 @@ export function SensorModal({
                   size={16}
                   color={Colors.light.primaryDark}
                 />
-                <Text style={styles.gridLabel}>{item.label}</Text>
+                <Text style={styles.gridLabel}>
+                  {t(`readings.measures.${item.key}.label`)}
+                </Text>
               </View>
               <Text
                 style={styles.gridValue}
@@ -160,7 +172,8 @@ export function SensorModal({
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
               >
-                {formatValue(getMeasureValue(latest, item), item)} {item.unit}
+                {formatValue(getMeasureValue(latest, item), item, language)}{' '}
+                {item.unit}
               </Text>
             </Pressable>
           );
@@ -175,7 +188,9 @@ export function SensorModal({
             color={Colors.light.textSecondary}
           />
           <Text style={styles.rangeText}>
-            Primera {formatDateTime(first.timestamp)}
+            {t('readings.first', {
+              time: formatDateTime(first.timestamp, language),
+            })}
           </Text>
         </View>
         <View style={styles.rangeItem}>
@@ -185,7 +200,9 @@ export function SensorModal({
             color={Colors.light.textSecondary}
           />
           <Text style={styles.rangeText}>
-            Última {formatDateTime(latest.timestamp)}
+            {t('readings.last', {
+              time: formatDateTime(latest.timestamp, language),
+            })}
           </Text>
         </View>
       </View>
@@ -198,12 +215,10 @@ export function SensorModal({
         />
         <View style={styles.tipTextBox}>
           <Text style={styles.tipTitle}>
-            {soilDry ? 'El sòl està sec' : 'Humitat del sòl correcta'}
+            {soilDry ? t('readings.soilDry') : t('readings.soilOk')}
           </Text>
           <Text style={styles.tipText}>
-            {soilDry
-              ? 'La humitat del sòl és baixa. Revisa el reg, millor a primera hora o al capvespre.'
-              : 'No cal regar ara mateix. Torna a comprovar-ho demà.'}
+            {soilDry ? t('readings.soilDryAdvice') : t('readings.soilOkAdvice')}
           </Text>
         </View>
       </View>
@@ -214,9 +229,11 @@ export function SensorModal({
         ) : (
           <>
             {dashboard.device_ids.length === 1
-              ? `Lectures reals del dispositiu ${dashboard.device_ids[0]}.`
-              : `Mitjana de ${dashboard.device_ids.length} sensors del camp.`}{' '}
-            No inclou previsió meteorològica.
+              ? t('readings.realOne', { id: dashboard.device_ids[0] })
+              : t('readings.realMany', {
+                  count: dashboard.device_ids.length,
+                })}{' '}
+            {t('readings.noWeather')}
           </>
         )}
       </Text>

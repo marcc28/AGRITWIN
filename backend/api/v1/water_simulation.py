@@ -4,7 +4,9 @@ from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
 from models.water_question import WaterQuestionRequest, WaterQuestionResponse
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
-from services.water_question_service import WaterQuestionService
+from services.garden_advice_service import GardenAdviceService
+from services.water_forecast_service import water_forecast_service
+from services.water_question_service import WaterQuestionService, ask_gemini
 from services.water_simulation_service import FieldNotFoundError, WaterSimulationService
 from services.weather_service import WeatherServiceError
 
@@ -18,7 +20,10 @@ async def get_water_simulation_service():
 
 async def get_water_question_service():
     async with AsyncSessionLocal() as session:
-        yield WaterQuestionService(simulation=WaterSimulationService(session=session))
+        yield WaterQuestionService(
+            simulation=WaterSimulationService(session=session),
+            advice=GardenAdviceService(db=session, ask=ask_gemini, forecast=water_forecast_service),
+        )
 
 
 @router.post(

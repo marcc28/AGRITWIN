@@ -39,6 +39,11 @@ jest.mock('../../../src/components/AgritwinLoadingScreen', () => {
   };
 });
 
+// The garden chat button has its own tests.
+jest.mock('../../../src/components/garden-chat/GardenChatButton', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -176,6 +181,22 @@ describe('RootLayout start-up', () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/create-field');
     });
+    expect(mockedLoad).toHaveBeenLastCalledWith(true);
+  });
+
+  it('keeps the first garden when the saved list was still empty', async () => {
+    mockSegments.mockReturnValue(['field-detail']);
+    mockedLoad
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 8, name: 'Hort nou' }]);
+
+    render(<RootLayout />);
+
+    await waitFor(() => {
+      expect(mockedLoad).toHaveBeenCalledTimes(2);
+    });
+    expect(mockedLoad).toHaveBeenLastCalledWith(true);
+    expect(router.replace).not.toHaveBeenCalledWith('/create-field');
   });
 
   it('sends a visitor without a session to the login', async () => {

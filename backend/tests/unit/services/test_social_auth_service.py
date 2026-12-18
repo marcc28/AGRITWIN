@@ -512,6 +512,33 @@ async def test_complete_login_email_already_registered(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_complete_login_links_existing_email_when_signing_in(monkeypatch):
+    make_db_mock(monkeypatch)
+
+    existing = SimpleNamespace(username="joan")
+    service = MagicMock()
+    service.get_user_by_auth_provider = AsyncMock(return_value=None)
+    service.get_user_by_email = AsyncMock(return_value=existing)
+    service.link_auth_provider = AsyncMock(return_value=existing)
+
+    monkeypatch.setattr(social, "UserService", MagicMock(return_value=service))
+    monkeypatch.setattr(
+        social,
+        "_token_pair",
+        MagicMock(return_value={"access_token": "token", "username": "joan"}),
+    )
+
+    result = await social.complete_social_login(
+        "google",
+        {"sub": "google-1", "email": "Joan@Example.com"},
+        link_existing=True,
+    )
+
+    assert result == {"access_token": "token", "username": "joan"}
+    service.link_auth_provider.assert_awaited_once_with(existing, "google", "google-1")
+
+
+@pytest.mark.asyncio
 async def test_complete_login_new_user(monkeypatch):
     make_db_mock(monkeypatch)
 

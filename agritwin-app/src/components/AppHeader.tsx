@@ -259,6 +259,9 @@ export default function AppHeader({
           hitSlop={8}
           style={({ pressed }) => ({
             marginLeft: 8,
+            flexShrink: 1,
+            minWidth: 0,
+            maxWidth: '52%',
             flexDirection: 'row',
             alignItems: 'center',
             paddingHorizontal: 10,
@@ -277,7 +280,7 @@ export default function AppHeader({
           <Text
             numberOfLines={1}
             style={{
-              maxWidth: 160,
+              flexShrink: 1,
               fontSize: 12,
               fontWeight: '600',
               color: colors.text,
@@ -287,14 +290,14 @@ export default function AppHeader({
           </Text>
         </Pressable>
       ) : gardenName && !provider ? (
-        <View>
+        <View style={{ flexShrink: 1, minWidth: 0, maxWidth: '58%' }}>
           <Pressable
             onPress={() => void handleTogglePicker()}
             accessibilityRole="button"
             accessibilityLabel={gardenName}
             hitSlop={8}
             style={({ pressed }) => ({
-              maxWidth: 220,
+              maxWidth: '100%',
               marginLeft: 8,
               flexDirection: 'row',
               alignItems: 'center',

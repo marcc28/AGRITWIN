@@ -24,5 +24,12 @@ class BasketItemUpdate(BaseModel):
     )
 
 
-class CheckoutRequest(BaseModel):
+class CheckoutReturnUrls(BaseModel):
+    """Where Stripe sends the buyer after paying or cancelling."""
+
+    success_url: str | None = None
+    cancel_url: str | None = None
+
+
+class CheckoutRequest(CheckoutReturnUrls):
     items: list[BasketItemCreate] = Field(min_length=1)

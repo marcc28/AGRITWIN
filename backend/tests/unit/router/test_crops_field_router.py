@@ -112,6 +112,29 @@ def test_list_field_crops_passes_filters_and_pagination(client, service):
     )
 
 
+def test_list_field_crops_shows_the_name_in_the_requested_language(client, service, monkeypatch):
+    from api.v1 import crops_field
+
+    crop = field_crop()
+    crop.crop = SimpleNamespace(name="Tomate", fao_id="0356")
+    service.list_field_crops.return_value = [crop]
+
+    async def labels(rows, language):
+        assert rows == [("0356", "Tomate")]
+        assert language == "it"
+        return ["Pomodoro"]
+
+    monkeypatch.setattr(crops_field, "localize_stored_crops", labels)
+
+    response = client.get(
+        "/api/v1/crops/field-crops",
+        headers={"Accept-Language": "it"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["crop_name"] == "Pomodoro"
+
+
 @pytest.mark.parametrize(
     "query",
     ["?offset=-1", "?limit=0", "?limit=101", "?offset=0&limit=abc"],

@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 # Adapta aquest import a la ubicació real de la teva dependència.
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
-from models.basket import BasketItemCreate, BasketItemUpdate, CheckoutRequest
+from models.basket import (
+    BasketItemCreate,
+    BasketItemUpdate,
+    CheckoutRequest,
+    CheckoutReturnUrls,
+)
 from services.content_market_service import ConteMercatService
 from services.payment_service import PaymentService
 
@@ -102,6 +107,8 @@ async def create_checkout_session(
     return await service.create_checkout_session(
         user.id,
         body.items if body else None,
+        success_url=body.success_url if body else None,
+        cancel_url=body.cancel_url if body else None,
     )
 
 
@@ -112,11 +119,14 @@ async def create_checkout_session(
 async def checkout_basket(
     user=Depends(get_current_user),
     service: PaymentService = Depends(get_payment_service),
+    body: CheckoutReturnUrls | None = None,
 ):
     return await service.create_checkout_session(
         user_id=user.id,
         requested_items=None,
         clear_basket_on_success=True,
+        success_url=body.success_url if body else None,
+        cancel_url=body.cancel_url if body else None,
     )
 
 

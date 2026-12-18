@@ -123,9 +123,7 @@ describe('fields api', () => {
       ok: false,
       json: async () => ({}),
     }) as jest.Mock;
-    await expect(login('ainhoa', 'bad')).rejects.toThrow(
-      'Error iniciant sessió',
-    );
+    await expect(login('ainhoa', 'bad')).rejects.toThrow('errors.api.login');
   });
 
   it('submits login credentials as form data', async () => {
@@ -161,16 +159,13 @@ describe('fields api', () => {
     await expect(getPrivacyPolicy()).resolves.toEqual(privacy);
     await expect(getSecurityPolicy()).resolves.toEqual(security);
 
+    queryClient.removeQueries({ queryKey: ['legal'] });
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       json: async () => ({}),
     }) as jest.Mock;
-    await expect(getPrivacyPolicy()).rejects.toThrow(
-      'No s’ha pogut carregar la Privacy Notice',
-    );
-    await expect(getSecurityPolicy()).rejects.toThrow(
-      'No s’ha pogut carregar la Security Policy',
-    );
+    await expect(getPrivacyPolicy()).rejects.toThrow('errors.api.privacy');
+    await expect(getSecurityPolicy()).rejects.toThrow('errors.api.security');
   });
 
   it('detects auth errors', () => {
@@ -662,7 +657,7 @@ describe('boundary-capable field API', () => {
       }),
     });
     await expect(createField(payload)).rejects.toThrow(
-      'backend must be updated',
+      'errors.api.geometrySupport',
     );
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
@@ -703,7 +698,7 @@ describe('boundary-capable field API', () => {
         ...payload,
         sections: [{ name: 'Zone 1', points: payload.boundary }],
       }),
-    ).rejects.toThrow('backend must be updated');
+    ).rejects.toThrow('errors.api.geometrySupport');
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
   it('reverse geocodes the selected coordinates through the authenticated API', async () => {

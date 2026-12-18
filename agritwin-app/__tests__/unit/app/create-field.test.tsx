@@ -96,6 +96,7 @@ jest.mock('../../../src/services/fieldPhoto', () => ({
 
 jest.mock('../../../src/services/gardenPicker', () => ({
   loadGardenPickerFields: jest.fn(),
+  rememberGardenField: jest.fn(),
 }));
 
 const mockedCreateField = createField as jest.MockedFunction<
@@ -177,7 +178,7 @@ describe('CreateFieldScreen', () => {
     render(<CreateFieldScreen />);
     expect(screen.getByRole('progressbar')).toHaveProp('accessibilityValue', {
       min: 1,
-      max: 5,
+      max: 6,
       now: 1,
     });
     expect(
@@ -203,8 +204,10 @@ describe('CreateFieldScreen', () => {
     fireEvent.press(screen.getByText('settings.fieldTypes.home_garden'));
     fireEvent.press(screen.getByText('settings.fieldForm.next'));
     fireEvent.press(screen.getByText('settings.fieldForm.next'));
+    fireEvent.press(screen.getByText('settings.fieldForm.next'));
     expect(screen.queryByText('settings.fieldForm.next')).toBeNull();
     expect(screen.getByText('settings.createField.submitNext')).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.fieldForm.previous'));
     fireEvent.press(screen.getByText('settings.fieldForm.previous'));
     fireEvent.press(screen.getByText('settings.fieldForm.previous'));
     expect(screen.getByDisplayValue('250')).toBeTruthy();
@@ -259,11 +262,12 @@ describe('CreateFieldScreen', () => {
       screen.getByText('settings.fieldForm.errors.areaRequired'),
     ).toBeTruthy();
     expect(mockedCreateField).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText('settings.fieldTypes.orchard'));
+    fireEvent.press(screen.getByText('settings.fieldTypes.home_garden'));
     fireEvent.changeText(
       screen.getByLabelText('settings.createField.areaLabel'),
       '250',
     );
+    fireEvent.press(screen.getByText('settings.fieldForm.next'));
     fireEvent.press(screen.getByText('settings.fieldForm.next'));
     fireEvent.press(screen.getByText('settings.fieldForm.next'));
     fireEvent.press(screen.getByText('settings.createField.submitNext'));
@@ -272,7 +276,7 @@ describe('CreateFieldScreen', () => {
         expect.objectContaining({
           name: 'Required field',
           location: 'Lleida',
-          field_type: 'orchard',
+          field_type: 'home_garden',
           size_m2: 250,
           soil_type: null,
         }),
@@ -292,11 +296,17 @@ describe('CreateFieldScreen', () => {
     fireEvent.press(
       onStep(2, () => screen.getByText('settings.fieldTypes.open_field')),
     );
+    for (let i = 0; i < 4; i++)
+      fireEvent.press(screen.getByText('Add test corner'));
+    fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
+    await waitFor(() =>
+      expect(screen.getByText('settings.fieldForm.next')).toBeEnabled(),
+    );
     fireEvent.press(
       onStep(2, () => screen.getByText('settings.soilTypes.clay')),
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -325,14 +335,11 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitFirst')),
+      onStep(5, () => screen.getByText('settings.createField.submitFirst')),
     );
 
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith({
-        pathname: '/field-detail',
-        params: { id: '8' },
-      });
+      expect(router.replace).toHaveBeenCalledWith('/app/home');
     });
   });
 
@@ -347,7 +354,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -420,7 +427,7 @@ describe('CreateFieldScreen', () => {
     );
     expect(screen.queryByText('settings.createField.map.title')).toBeNull();
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
     await waitFor(() =>
       expect(mockedCreateField).toHaveBeenCalledWith(
@@ -459,7 +466,7 @@ describe('CreateFieldScreen', () => {
     expect(screen.getByText('settings.createField.map.confirm')).toBeDisabled();
     fireEvent.press(screen.getByText('settings.createField.map.cancel'));
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
     await waitFor(() =>
       expect(mockedCreateField).toHaveBeenCalledWith(
@@ -502,7 +509,7 @@ describe('CreateFieldScreen', () => {
       'La Massana',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
     await waitFor(() =>
       expect(mockedCreateField).toHaveBeenCalledWith(
@@ -607,17 +614,17 @@ describe('CreateFieldScreen', () => {
   it('offers to link devices, but creating without them links none', async () => {
     render(<CreateFieldScreen />);
     expect(
-      onStep(4, () => screen.getByText('addDevice.section.title')),
+      onStep(5, () => screen.getByText('addDevice.section.title')),
     ).toBeTruthy();
     expect(
-      onStep(4, () => screen.getByText('addDevice.section.createHint')),
+      onStep(5, () => screen.getByText('addDevice.section.createHint')),
     ).toBeTruthy();
     expect(
-      onStep(4, () => screen.getByText('addDevice.section.saveAndAdd')),
+      onStep(5, () => screen.getByText('addDevice.section.saveAndAdd')),
     ).toBeTruthy();
     // Without a board the new field shows simulated data (#286).
     expect(
-      onStep(4, () => screen.getByText('simulatedData.createField')),
+      onStep(5, () => screen.getByText('simulatedData.createField')),
     ).toBeTruthy();
 
     fireEvent.changeText(
@@ -627,7 +634,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -641,7 +648,7 @@ describe('CreateFieldScreen', () => {
 
   it.each<[string, Record<string, string>, string]>([
     ['from the profile', { from: 'profile' }, 'field-detail'],
-    ['for the first garden', {}, 'field-detail'],
+    ['for the first garden', {}, 'home'],
     ['from the field selection', { from: 'field-selection' }, 'field-detail'],
   ])(
     'saves the garden and opens "Add device" %s',
@@ -655,7 +662,7 @@ describe('CreateFieldScreen', () => {
         ),
         'Hort nou',
       );
-      fireEvent.press(onStep(4, () => screen.getByTestId('field-devices-add')));
+      fireEvent.press(onStep(5, () => screen.getByTestId('field-devices-add')));
 
       await waitFor(() => {
         expect(router.replace).toHaveBeenCalledWith({
@@ -664,9 +671,7 @@ describe('CreateFieldScreen', () => {
         });
       });
       expect(mockedCreateField).toHaveBeenCalledTimes(1);
-      if (params.from === 'field-selection') {
-        expect(loadGardenPickerFields).toHaveBeenCalledWith(true);
-      }
+      expect(loadGardenPickerFields).toHaveBeenCalledWith(true);
     },
   );
 
@@ -685,7 +690,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     mockedCreateField.mockRejectedValue(new Error('server down'));
-    fireEvent.press(onStep(4, () => screen.getByTestId('field-devices-add')));
+    fireEvent.press(onStep(5, () => screen.getByTestId('field-devices-add')));
 
     await waitFor(() => {
       expect(screen.getByText('server down')).toBeTruthy();
@@ -699,7 +704,7 @@ describe('CreateFieldScreen', () => {
       render(<CreateFieldScreen />);
 
       expect(
-        onStep(4, () => screen.getByText('addDevice.web.hint')),
+        onStep(5, () => screen.getByText('addDevice.web.hint')),
       ).toBeTruthy();
       expect(screen.queryByTestId('field-devices-add')).toBeNull();
     } finally {
@@ -737,7 +742,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -755,7 +760,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -776,7 +781,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -809,7 +814,7 @@ describe('CreateFieldScreen', () => {
       'Hort nou',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
 
     await waitFor(() => {
@@ -821,14 +826,11 @@ describe('CreateFieldScreen', () => {
     expect(loadGardenPickerFields).toHaveBeenCalledWith(true);
   });
 
-  it('logs out from the first-garden screen', async () => {
+  it('does not offer logout while adding the first garden devices', () => {
     mockUseLocalSearchParams.mockReturnValue({});
     render(<CreateFieldScreen />);
-    fireEvent.press(onStep(4, () => screen.getByText('settings.logout')));
-    await waitFor(() => {
-      expect(clearAuth).toHaveBeenCalled();
-      expect(router.replace).toHaveBeenCalledWith('/auth/login');
-    });
+    onStep(5, () => screen.getByText('addDevice.section.title'));
+    expect(screen.queryByText('settings.logout')).toBeNull();
   });
 });
 
@@ -872,7 +874,7 @@ describe('Field area and boundaries', () => {
       '2,5',
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
     await waitFor(() =>
       expect(mockedCreateField).toHaveBeenCalledWith(
@@ -914,7 +916,7 @@ describe('Field area and boundaries', () => {
       onStep(2, () => screen.getByText('settings.createField.areaUnits.ha')),
     );
     fireEvent.press(
-      onStep(4, () => screen.getByText('settings.createField.submitNext')),
+      onStep(5, () => screen.getByText('settings.createField.submitNext')),
     );
     await waitFor(() =>
       expect(mockedCreateField).toHaveBeenCalledWith(

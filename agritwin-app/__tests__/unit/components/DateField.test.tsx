@@ -3,6 +3,10 @@ import { Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import DateTimePicker from '@expo/ui/datetimepicker';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 import { DateField } from '@/components/DateField';
 
 jest.mock('@expo/ui/datetimepicker', () => jest.fn(() => null));
@@ -88,17 +92,17 @@ describe('DateField', () => {
     });
     act(() => props.onValueChange({}, null));
     act(() => props.onValueChange({}, new Date(2026, 1, 3)));
-    fireEvent.press(screen.getByText('Cancel·lar'));
+    fireEvent.press(screen.getByText('common.dismiss'));
     expect(onChange).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByRole('button', { name: 'Plantat el' }));
     const reopenedProps = picker.mock.calls[picker.mock.calls.length - 1][0];
     act(() => reopenedProps.onValueChange({}, new Date(2026, 1, 3)));
-    fireEvent.press(screen.getByText('Fet'));
+    fireEvent.press(screen.getByText('common.done'));
     expect(onChange).toHaveBeenCalledWith('2026-02-03');
   });
 
-  it('confirms Android dialog selections immediately and dismisses safely', () => {
+  it('accepts a typed date on Android and never opens the native dialog', () => {
     setPlatform('android');
     const onChange = jest.fn();
     render(
@@ -108,34 +112,26 @@ describe('DateField', () => {
         placeholder="Plantat el"
       />,
     );
-    fireEvent.press(screen.getByRole('button', { name: /2026|març|March/i }));
-    let props = picker.mock.calls[picker.mock.calls.length - 1][0];
-    expect(props).toMatchObject({
-      presentation: 'dialog',
-      positiveButton: { label: 'Fet' },
-      negativeButton: { label: 'Cancel·lar' },
-    });
-    act(() => {
-      props.onValueChange({}, null);
-      props.onDismiss();
-    });
-
-    fireEvent.press(screen.getByRole('button', { name: /2026|març|March/i }));
-    props = picker.mock.calls[picker.mock.calls.length - 1][0];
-    act(() => props.onValueChange({}, new Date(2026, 4, 6)));
+    const input = screen.getByTestId('date-field-manual');
+    expect(input.props.accessibilityLabel).toBe('Plantat el');
+    expect(input.props.value).toBe('2026-03-04');
+    fireEvent.changeText(input, '2026-05-06');
     expect(onChange).toHaveBeenCalledWith('2026-05-06');
+    expect(picker).not.toHaveBeenCalled();
   });
 
-  it('uses the placeholder and current date when the native value is empty', () => {
+  it('shows the date placeholder when Android has no value yet', () => {
     setPlatform('android');
     render(<DateField value="" onChange={jest.fn()} placeholder="Harvest" />);
-    fireEvent.press(screen.getByRole('button', { name: 'Harvest' }));
-    const props = picker.mock.calls[picker.mock.calls.length - 1][0];
-    expect(props.value).toBeInstanceOf(Date);
-    expect(screen.getByText('Harvest')).toBeTruthy();
+    expect(screen.getByTestId('date-field-manual').props).toMatchObject({
+      accessibilityLabel: 'Harvest',
+      placeholder: 'YYYY-MM-DD',
+      value: '',
+    });
+    expect(picker).not.toHaveBeenCalled();
   });
 
-  it('keeps the native picker closed when the control is disabled', () => {
+  it('keeps the Android date field closed to typing when it is disabled', () => {
     setPlatform('android');
     render(
       <DateField
@@ -145,7 +141,7 @@ describe('DateField', () => {
         disabled
       />,
     );
-    fireEvent.press(screen.getByRole('button', { name: /2026|març|March/i }));
+    expect(screen.getByTestId('date-field-manual').props.editable).toBe(false);
     expect(picker).not.toHaveBeenCalled();
   });
 });

@@ -82,11 +82,12 @@ def zone_row(zone_id, name, crop_name="Tomate", status="planted", virtual=False,
     return zone, assignment, crop
 
 
-def reading(value, minutes_ago=10, device="esp32_a"):
+def reading(value, minutes_ago=10, device="esp32_a", simulated=False):
     return SimpleNamespace(
         device_id=device,
         soil_moisture_percent=value,
         timestamp=NOW - timedelta(minutes=minutes_ago),
+        is_simulated=simulated,
     )
 
 
@@ -280,6 +281,28 @@ async def test_same_garden_and_forecast_give_the_same_result_twice():
 
 def test_average_reading_of_no_rows_is_none():
     assert average_reading([]) is None
+
+
+def test_real_readings_win_over_the_simulated_device():
+    # A dry real sensor must not be averaged with the simulated readings that
+    # were made before the board was connected.
+    result = average_reading(
+        [
+            reading(3.0, device="esp32_ECC9FFFE9680"),
+            reading(55.0, minutes_ago=1, device="sim-3", simulated=True),
+        ]
+    )
+
+    assert result.soil_moisture_percent == 3.0
+    assert result.device_count == 1
+    assert result.measured_at == NOW - timedelta(minutes=10)
+
+
+def test_simulated_readings_are_used_without_a_real_device():
+    result = average_reading([reading(55.0, device="sim-3", simulated=True)])
+
+    assert result.soil_moisture_percent == 55.0
+    assert result.device_count == 1
 
 
 def test_whole_field_without_outline_has_no_area():

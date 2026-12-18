@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Colors } from '../../constants/theme';
 import { getProductStyles } from '../../styles/product.styles';
@@ -21,19 +22,24 @@ export default function ProductPrice({
   available,
   outOfStock,
 }: Props) {
+  const { t } = useTranslation();
   return (
     <View style={styles.priceSection}>
       <View style={styles.priceInfo}>
-        <Text style={styles.priceLabel}>PREU DEL PRODUCTE</Text>
+        <Text style={styles.priceLabel}>
+          {t('market.productDisplay.price')}
+        </Text>
         <Text style={styles.price}>{formatPrice(unitPrice)}</Text>
-        <Text style={styles.priceUnit}>per kg</Text>
+        <Text style={styles.priceUnit}>{t('market.productDisplay.perKg')}</Text>
       </View>
 
       <View style={[styles.stockBadge, outOfStock && styles.stockBadgeEmpty]}>
         <View style={[styles.stockDot, outOfStock && styles.stockDotEmpty]} />
 
         <Text style={styles.stockText}>
-          {outOfStock ? 'Sense estoc' : `${available} disponibles`}
+          {outOfStock
+            ? t('market.productDisplay.outOfStock')
+            : t('market.productDisplay.available', { count: available })}
         </Text>
       </View>
     </View>

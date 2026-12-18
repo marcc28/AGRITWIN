@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../styles/result.styles';
@@ -16,18 +16,22 @@ export default function PaymentResultScreen() {
   }, []);
 
   return (
-    <View style={styles.screen}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: styles.screen.backgroundColor }}
+      contentContainerStyle={[styles.screen, { flexGrow: 1 }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.card}>
         <View style={styles.iconCircle}>
           <Ionicons name="checkmark-circle" size={76} color="#2E8B57" />
         </View>
 
-        <Text style={styles.title}>Gràcies per la teva compra!</Text>
+        <Text style={styles.title}>{t('market.result.thanks')}</Text>
 
-        <Text style={styles.subtitle}>Hem rebut el retorn de Stripe.</Text>
+        <Text style={styles.subtitle}>{t('market.result.stripeReturn')}</Text>
 
         {checking ? (
-          <Text style={styles.message}>Comprovant el pagament...</Text>
+          <Text style={styles.message}>{t('market.result.checking')}</Text>
         ) : session_id ? (
           <View style={styles.statusBox}>
             <Ionicons
@@ -36,21 +40,19 @@ export default function PaymentResultScreen() {
               color="#2E8B57"
             />
             <Text style={styles.statusText}>
-              La sessió de pagament s'ha rebut correctament.
+              {t('market.result.sessionOk')}
             </Text>
           </View>
         ) : (
           <View style={styles.warningBox}>
             <Ionicons name="alert-circle-outline" size={22} color="#B7791F" />
             <Text style={styles.warningText}>
-              No hem rebut l'identificador de la sessió de Stripe.
+              {t('market.result.sessionMissing')}
             </Text>
           </View>
         )}
 
-        <Text style={styles.message}>
-          Gràcies per confiar en AgriTwin i donar suport als productors locals.
-        </Text>
+        <Text style={styles.message}>{t('market.result.body')}</Text>
 
         <Pressable
           style={styles.button}
@@ -60,10 +62,8 @@ export default function PaymentResultScreen() {
           <Text style={styles.buttonText}>{t('market.come_to_merkat')}</Text>
         </Pressable>
 
-        <Text style={styles.footer}>
-          AgriTwin · Consum responsable, futur sostenible
-        </Text>
+        <Text style={styles.footer}>{t('market.result.footer')}</Text>
       </View>
-    </View>
+    </ScrollView>
   );
 }

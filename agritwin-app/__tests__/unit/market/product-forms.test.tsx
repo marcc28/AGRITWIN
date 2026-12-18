@@ -41,9 +41,9 @@ jest.mock('expo-image-picker', () => ({
 
 jest.mock('@/services/api_market', () => ({
   createMarketProduct: jest.fn(),
+  saveProductPromotion: jest.fn(),
   withdrawMarketProduct: jest.fn(),
   getMyMarketProduct: jest.fn(),
-  saveProductPromotion: jest.fn(),
   updateMarketProduct: jest.fn(),
 }));
 

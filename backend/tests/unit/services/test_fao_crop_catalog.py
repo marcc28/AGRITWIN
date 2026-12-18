@@ -110,6 +110,8 @@ async def test_catalog_keeps_spanish_names_and_searches_english_aliases(monkeypa
     assert [(crop.fao_id, crop.name) for crop in await catalog.search("lechuga")] == [
         ("0202", "Lechuga")
     ]
+    assert (await catalog.get("0283")).english_name == "Potato"
+    assert (await catalog.get("0202")).english_name == "Lettuce"
     assert client.get.await_args_list == [
         call(
             "https://api-cropcalendar.apps.fao.org/api/v1/crops",

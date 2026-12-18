@@ -260,7 +260,7 @@ const baseStyles = StyleSheet.create({
   },
 
   addCropText: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
     fontSize: 14,
     fontWeight: '700',
   },

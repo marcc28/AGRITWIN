@@ -4,6 +4,7 @@ import {
   exchangeFacebookLoginTicket,
   exchangeGoogleLoginTicket,
   exchangeXLoginTicket,
+  type SocialIntent,
 } from './api_oauth';
 import { setAuth } from './auth';
 import { routeAfterAuth } from './routeAfterAuth';
@@ -12,13 +13,17 @@ export type SocialLoginProvider = 'google' | 'facebook' | 'x';
 
 const pendingCompletions = new Map<string, Promise<void>>();
 
-async function completeLogin(provider: SocialLoginProvider, ticket: string) {
+async function completeLogin(
+  provider: SocialLoginProvider,
+  ticket: string,
+  intent: SocialIntent,
+) {
   const result =
     provider === 'google'
-      ? await exchangeGoogleLoginTicket(ticket)
+      ? await exchangeGoogleLoginTicket(ticket, intent)
       : provider === 'x'
-        ? await exchangeXLoginTicket(ticket)
-        : await exchangeFacebookLoginTicket(ticket);
+        ? await exchangeXLoginTicket(ticket, intent)
+        : await exchangeFacebookLoginTicket(ticket, intent);
 
   if ('signup_token' in result) {
     router.replace({
@@ -41,12 +46,13 @@ async function completeLogin(provider: SocialLoginProvider, ticket: string) {
 export function completeSocialLogin(
   provider: SocialLoginProvider,
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<void> {
-  const key = `${provider}:${ticket}`;
+  const key = `${provider}:${ticket}:${intent}`;
   const existing = pendingCompletions.get(key);
   if (existing) return existing;
 
-  const completion = completeLogin(provider, ticket).finally(() => {
+  const completion = completeLogin(provider, ticket, intent).finally(() => {
     if (pendingCompletions.get(key) === completion) {
       pendingCompletions.delete(key);
     }

@@ -2,7 +2,8 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schema import User, UserAuthProvider, UserConsent, UserProfile
@@ -59,12 +60,50 @@ class UserService:
     async def get_user_by_google_id(self, google_id: str) -> User | None:
         return await self.get_user_by_auth_provider("google", google_id)
 
+    async def link_auth_provider(
+        self,
+        user: User,
+        provider: str,
+        provider_user_id: str,
+    ) -> User:
+        """Attach this provider to an account that already uses the same email."""
+        existing = await self.get_user_by_auth_provider(provider, provider_user_id)
+        if existing is not None:
+            return existing
+        self._db.add(
+            UserAuthProvider(
+                user_id=user.id,
+                provider=provider,
+                provider_user_id=provider_user_id,
+            )
+        )
+        try:
+            await self._db.commit()
+        except IntegrityError:
+            await self._db.rollback()
+            existing = await self.get_user_by_auth_provider(provider, provider_user_id)
+            if existing is None:
+                raise
+            return existing
+        await self._db.refresh(user)
+        return user
+
     async def get_user_by_username(
         self,
         username: str,
     ) -> User | None:
         result = await self._db.execute(select(User).where(User.username == username))
 
+        return result.scalar_one_or_none()
+
+    async def get_user_by_login(self, identifier: str) -> User | None:
+        """Username, or the email when the identifier contains @."""
+        user = await self.get_user_by_username(identifier)
+        if user or "@" not in identifier:
+            return user
+        result = await self._db.execute(
+            select(User).where(func.lower(User.email) == identifier.strip().lower())
+        )
         return result.scalar_one_or_none()
 
     async def create_user(

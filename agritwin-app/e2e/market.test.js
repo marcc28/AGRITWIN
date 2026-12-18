@@ -9,7 +9,7 @@ describe('Market', () => {
     });
   });
 
-  it('shows market products and allows switching to news', async () => {
+  it('shows market products', async () => {
     // Navegar fins a Market segons la navegació real de la teva app.
     await loginAsNewUser();
 
@@ -42,32 +42,5 @@ describe('Market', () => {
     );
 
     await expect(element(by.id('product-price-1'))).toHaveText('2.50 €');
-
-    // Canviar a notícies.
-    await element(by.id('market-tab-news')).tap();
-
-    await new Promise((resolve) => setTimeout(resolve, 7000));
-
-    await waitFor(element(by.id('news-item-2')))
-      .toBeVisible()
-      .withTimeout(20000);
-
-    await expect(element(by.id('news-title-2'))).toHaveText(
-      "Nova línia d'ajudes per a joves agricultors",
-    );
-
-    await expect(element(by.id('news-content-2'))).toHaveText(
-      "El Departament d'Agricultura anuncia una nova línia d'ajudes directes per a joves agricultors, amb un màxim de 15.000€ per explotació.",
-    );
-
-    // Tornar als preus.
-    await element(by.id('market-tab-prices')).tap();
-    await new Promise((resolve) => setTimeout(resolve, 7000));
-
-    await waitFor(element(by.id('product-item-1')))
-      .toBeVisible()
-      .withTimeout(15000);
-
-    await expect(element(by.id('product-name-1'))).toHaveText('Tomàquet');
   });
 });

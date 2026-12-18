@@ -1,8 +1,11 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { FieldScene } from '@/field-visualization/FieldScene';
+import { plantPositions } from '@/field-visualization/geometry';
 import type { FieldSceneData } from '@/field-visualization/geometry';
 import type { CropKind } from '@/field-visualization/geometry';
+import { plantBudget } from '@/field-visualization/sceneLimits';
+import { ignoreRaycast } from '@/utils/ignoreRaycast';
 import { useFrame } from '@react-three/fiber';
 
 jest.mock('@react-three/fiber', () => ({ useFrame: jest.fn() }));
@@ -161,10 +164,31 @@ test.each([
     });
     expect(tree!.root.findAllByType('instancedMesh')).toHaveLength(1);
     const plant = tree!.root.findAllByType('instancedMesh')[0];
-    plant.props.onClick({ stopPropagation: jest.fn(), instanceId: 2 });
+    expect(plant.props.onClick).toBeUndefined();
+    expect(plant.props.raycast).toBe(ignoreRaycast);
+    const sceneField = {
+      ...field,
+      zones: [{ ...field.zones[0], cropKind: kind }],
+    };
+    const positions = plantPositions(
+      sceneField.id,
+      sceneField.zones[0],
+      sceneField.excluded,
+      plantBudget('low', 1),
+    );
+    const index = Math.min(2, positions.length - 1);
+    const point = positions[index];
+    const zoneMesh = tree!.root
+      .findAllByType('mesh')
+      .find((mesh) => mesh.props.onClick);
+    zoneMesh!.props.onClick({
+      stopPropagation: jest.fn(),
+      point: { x: point.x, y: 0, z: point.z },
+    });
+    expect(onSelectZone).toHaveBeenCalled();
     expect(onSelectPlant).toHaveBeenCalledWith(
       expect.objectContaining({ cropKind: kind }),
-      2,
+      index,
     );
     act(() => tree!.unmount());
   },

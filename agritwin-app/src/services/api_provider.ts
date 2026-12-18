@@ -71,7 +71,7 @@ export async function signupProvider(
           .join('\n')
       : typeof detail === 'string'
         ? detail
-        : "No s'ha pogut crear el compte de proveïdor";
+        : 'errors.api.createProvider';
 
     throw new Error(message);
   }

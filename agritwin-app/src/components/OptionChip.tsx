@@ -31,7 +31,11 @@ export function OptionChip({
       accessibilityState={{ selected, disabled: Boolean(disabled) }}
       onPress={onPress}
       disabled={disabled}
-      style={[style, selected ? selectedStyle : null]}
+      style={(state) => [
+        style,
+        selected ? selectedStyle : null,
+        state.pressed ? { opacity: 0.92 } : null,
+      ]}
     >
       <Text style={[textStyle, selected ? selectedTextStyle : null]}>
         {label}

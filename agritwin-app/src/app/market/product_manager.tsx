@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import CustomAlert from '@/components/Alert';
+import MarketLegalDocuments from '@/components/market/MarketLegalDocuments';
 
 import type { MarketProduct } from '@/services/api_market';
 import {
@@ -759,31 +760,7 @@ export default function ProductManagerScreen() {
           {t('market.productManager.termsAndConditions')}
         </Text>
 
-        <Text
-          style={[
-            extraStyles.moduleDescription,
-            { color: palette.textSecondary },
-          ]}
-        >
-          {t('market.productManager.termsDescription')}
-        </Text>
-
-        <View style={extraStyles.comingSoon}>
-          <Ionicons
-            name="construct-outline"
-            size={16}
-            color={palette.textSecondary}
-          />
-          <Text
-            style={{
-              color: palette.textSecondary,
-              fontSize: 12,
-              fontWeight: '600',
-            }}
-          >
-            {t('market.productManager.comingSoon')}
-          </Text>
-        </View>
+        <MarketLegalDocuments palette={palette} />
       </View>
     </View>
   );

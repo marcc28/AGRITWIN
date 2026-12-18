@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal, User
 from models.field_crops import FieldCropCreate, FieldCropRead, FieldCropUpdate
+from services.crop_names import localize_stored_crops, requested_language
 from services.field_crops_service import FieldCropService
 
 router = APIRouter(
@@ -17,6 +20,22 @@ async def get_field_crop_service():
         yield FieldCropService(session=session)
 
 
+async def _present_field_crops(rows, language: str | None):
+    """Show each planted crop in the language the app is using."""
+    base = requested_language(language)
+    if not rows or base in (None, "es"):
+        return rows
+    models = [FieldCropRead.model_validate(row) for row in rows]
+    labels = await localize_stored_crops(
+        [(item.crop_fao_id, item.crop_name) for item in models],
+        base,
+    )
+    return [
+        item.model_copy(update={"crop_name": label})
+        for item, label in zip(models, labels, strict=True)
+    ]
+
+
 @router.get("", response_model=list[FieldCropRead])
 async def get_field_crops(
     offset: int = Query(0, ge=0),
@@ -27,15 +46,19 @@ async def get_field_crops(
     name: str | None = Query(None, min_length=1),
     current_user: User = Depends(get_current_user),
     service: FieldCropService = Depends(get_field_crop_service),
+    language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ):
-    return await service.list_field_crops(
-        user_id=current_user.id,
-        offset=offset,
-        limit=limit,
-        field_id=field_id,
-        crop_id=crop_id,
-        status=status,
-        name=name,
+    return await _present_field_crops(
+        await service.list_field_crops(
+            user_id=current_user.id,
+            offset=offset,
+            limit=limit,
+            field_id=field_id,
+            crop_id=crop_id,
+            status=status,
+            name=name,
+        ),
+        language,
     )
 
 
@@ -57,6 +80,7 @@ async def get_field_crop_by_id(
     field_crop_id: int,
     current_user: User = Depends(get_current_user),
     service: FieldCropService = Depends(get_field_crop_service),
+    language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ):
     field_crop = await service.get_field_crop_by_id(
         field_crop_id=field_crop_id,
@@ -66,7 +90,8 @@ async def get_field_crop_by_id(
     if field_crop is None:
         raise HTTPException(404, detail="Field crop not found")
 
-    return field_crop
+    presented = await _present_field_crops([field_crop], language)
+    return presented[0]
 
 
 @router.post("", response_model=FieldCropRead, status_code=201)

@@ -748,20 +748,17 @@ describe('Editing field geometry', () => {
     );
     goToStep(3);
     expect(
-      screen.getAllByText('settings.fieldExtras.zones').length,
-    ).toBeGreaterThan(0);
+      screen.getByText('settings.fieldForm.steps.zones.title'),
+    ).toBeTruthy();
     expect(screen.queryByText('settings.manageCrops.title')).toBeNull();
+    expect(screen.queryByText('settings.fieldExtras.addZone')).toBeNull();
     expect(screen.getAllByText('settings.fieldExtras.editZone')).toHaveLength(
       2,
     );
-    expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
-    expect(screen.getByText('Other zones: 2')).toBeTruthy();
-    fireEvent.press(screen.getByText('settings.createField.boundary.view'));
-    expect(screen.getAllByText('Stored boundary: 4')).toHaveLength(2);
-    fireEvent.press(screen.getByText('settings.createField.boundary.close'));
-    fireEvent.press(screen.getAllByText('settings.fieldExtras.editZone')[0]);
     expect(screen.getByText('Fixed boundary: 4')).toBeTruthy();
-    expect(screen.getByText('Other zones: 1')).toBeTruthy();
+    expect(screen.getByText('Other zones: 2')).toBeTruthy();
+    fireEvent.press(screen.getAllByText('settings.fieldExtras.editZone')[0]);
+    expect(screen.getByText('Stored boundary: 3')).toBeTruthy();
   });
   it('changes display units and saves the canonical area with its boundary', async () => {
     render(<EditFieldScreen />);
@@ -791,7 +788,7 @@ describe('Editing field geometry', () => {
       ),
     );
   });
-  it('displays the stored boundary without permitting edits in view mode', async () => {
+  it('opens the stored outline for editing and can close it without saving', async () => {
     render(<EditFieldScreen />);
     await act(async () => {
       await Promise.resolve();
@@ -801,16 +798,16 @@ describe('Editing field geometry', () => {
     );
     await onStep(0, () => screen.findByDisplayValue('Field'));
     fireEvent.press(
-      onStep(2, () => screen.getByText('settings.createField.boundary.view')),
+      onStep(2, () => screen.getByText('settings.createField.boundary.edit')),
     );
     expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
     expect(
-      screen.queryByText('settings.createField.boundary.confirm'),
-    ).toBeNull();
-    fireEvent.press(screen.getByText('settings.createField.boundary.close'));
+      screen.getByText('settings.createField.boundary.confirm'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText('settings.createField.map.cancel'));
     expect(mockedUpdateField).not.toHaveBeenCalled();
   });
-  it('can cancel a redraw without losing the saved area', async () => {
+  it('can cancel an outline change without losing the saved area', async () => {
     render(<EditFieldScreen />);
     await act(async () => {
       await Promise.resolve();
@@ -820,15 +817,15 @@ describe('Editing field geometry', () => {
     );
     await onStep(2, () => screen.findByDisplayValue('12364.35'));
     fireEvent.press(
-      onStep(2, () => screen.getByText('settings.createField.boundary.redraw')),
+      onStep(2, () => screen.getByText('settings.createField.boundary.edit')),
     );
-    expect(screen.getByText('Stored boundary: 0')).toBeTruthy();
+    expect(screen.getByText('Stored boundary: 4')).toBeTruthy();
     fireEvent.press(screen.getByText('Add boundary corner'));
     fireEvent.press(screen.getByText('settings.createField.map.cancel'));
     expect(onStep(2, () => screen.getByDisplayValue('12364.35'))).toBeTruthy();
     expect(mockedUpdateField).not.toHaveBeenCalled();
   });
-  it('removes the old area when switching to manual entry', async () => {
+  it('keeps an open field area calculated from its corners', async () => {
     render(<EditFieldScreen />);
     await act(async () => {
       await Promise.resolve();
@@ -836,27 +833,44 @@ describe('Editing field geometry', () => {
     await waitFor(() =>
       expect(screen.queryByText('settings.loading')).toBeNull(),
     );
-    await onStep(2, () => screen.findByDisplayValue('12364.35'));
-    fireEvent.press(
-      onStep(2, () => screen.getByText('settings.createField.boundary.remove')),
+    const area = await onStep(2, () =>
+      screen.findByLabelText('settings.createField.areaLabel'),
     );
-    const area = onStep(2, () =>
-      screen.getByLabelText('settings.createField.areaLabel'),
-    );
-    expect(area).toHaveProp('editable', true);
-    expect(area).toHaveProp('value', '');
-    fireEvent.changeText(area, '25');
-    fireEvent.press(onStep(4, () => screen.getByText('settings.accept')));
+    expect(area).toHaveProp('editable', false);
+    expect(
+      screen.queryByText('settings.createField.boundary.remove'),
+    ).toBeNull();
+    expect(area).toHaveProp('value', '12364.35');
+  });
+  it('asks for the corners before saving an open field that has none', async () => {
+    mockedGetField.mockResolvedValue({
+      id: 3,
+      name: 'Field',
+      location: 'Field road',
+      field_type: 'open_field',
+      soil_type: 'loam',
+      size_m2: 25,
+      boundary: null,
+      excluded_zones: [],
+      devices: [],
+      device_count: 0,
+    });
+    render(<EditFieldScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
     await waitFor(() =>
-      expect(mockedUpdateField).toHaveBeenCalledWith(
-        3,
-        expect.objectContaining({
-          size_m2: 25,
-          boundary: null,
-          excluded_zones: [],
-        }),
-      ),
+      expect(screen.queryByText('settings.loading')).toBeNull(),
     );
+    goToStep(2);
+    fireEvent.press(screen.getByText('settings.fieldForm.next'));
+    expect(
+      screen.getAllByText('settings.createField.boundary.required').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText('settings.createField.boundary.confirm'),
+    ).toBeTruthy();
+    expect(mockedUpdateField).not.toHaveBeenCalled();
   });
   it('replaces a boundary only after a valid outline is confirmed', async () => {
     render(<EditFieldScreen />);
@@ -868,10 +882,8 @@ describe('Editing field geometry', () => {
     );
     await onStep(2, () => screen.findByDisplayValue('12364.35'));
     fireEvent.press(
-      onStep(2, () => screen.getByText('settings.createField.boundary.redraw')),
+      onStep(2, () => screen.getByText('settings.createField.boundary.edit')),
     );
-    for (let i = 0; i < 3; i++)
-      fireEvent.press(screen.getByText('Add boundary corner'));
     fireEvent.press(screen.getByText('settings.createField.boundary.confirm'));
     await waitFor(() =>
       expect(
@@ -883,8 +895,8 @@ describe('Editing field geometry', () => {
       expect(mockedUpdateField).toHaveBeenCalledWith(
         3,
         expect.objectContaining({
-          boundary: border.slice(0, 3),
-          size_m2: 6182.17,
+          boundary: border,
+          size_m2: 12364.35,
         }),
       ),
     );

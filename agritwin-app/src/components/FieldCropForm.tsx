@@ -1,7 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   ImageStyle,
   Pressable,
   Text,
@@ -137,7 +136,6 @@ export function FieldCropForm({
   setExpectedHarvestAt,
   cropNotes,
   setCropNotes,
-  onLoadMore,
   onAdd,
   onEditZoneCrop,
   onShowCropForm,
@@ -293,20 +291,14 @@ export function FieldCropForm({
         </Text>
       ) : null}
       {cropSearch.trim().length >= 2 && (
-        <FlatList
+        <View
           testID="crop-selector-list"
-          style={styles.cropListContainer}
           key={cropPageKey}
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          data={availableOptions}
-          keyExtractor={(crop) => String(crop.id)}
-          onEndReached={() => {
-            if (!cropSearch.trim()) onLoadMore();
-          }}
-          onEndReachedThreshold={0.35}
-          renderItem={({ item: crop }) => (
+          style={styles.cropListContainer}
+        >
+          {availableOptions.map((crop) => (
             <Pressable
+              key={String(crop.id)}
               style={[
                 styles.cropOption,
                 {
@@ -353,8 +345,8 @@ export function FieldCropForm({
                 />
               )}
             </Pressable>
-          )}
-          ListEmptyComponent={
+          ))}
+          {availableOptions.length === 0 ? (
             loadingCrops ? (
               <ActivityIndicator
                 style={styles.cropListLoader}
@@ -365,16 +357,14 @@ export function FieldCropForm({
                 {t('settings.manageCrops.noCropSearchResults')}
               </Text>
             )
-          }
-          ListFooterComponent={
-            loadingCrops && availableCrops.length > 0 ? (
-              <ActivityIndicator
-                style={styles.cropListLoader}
-                color={Colors.light.primary}
-              />
-            ) : null
-          }
-        />
+          ) : null}
+          {loadingCrops && availableCrops.length > 0 ? (
+            <ActivityIndicator
+              style={styles.cropListLoader}
+              color={Colors.light.primary}
+            />
+          ) : null}
+        </View>
       )}
 
       <View style={styles.dateFieldsRow}>
