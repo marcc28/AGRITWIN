@@ -2,6 +2,7 @@ import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Colors } from '@/constants/theme';
 import { getField } from '@/services/api';
 import { getCropById, type Crop } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
@@ -156,7 +157,13 @@ export default function FieldVisualization({
         {t('field3d.title')}
         {field?.name ? ` · ${field.name}` : ''}
       </Text>
-      <Text style={{ fontSize: 13, color: '#637168', marginBottom: 10 }}>
+      <Text
+        style={{
+          fontSize: 13,
+          color: Colors.light.textMuted,
+          marginBottom: 10,
+        }}
+      >
         {t('field3d.illustrative')}
       </Text>
       {loading && (
@@ -166,7 +173,7 @@ export default function FieldVisualization({
         <Text style={{ color: '#a43e3e' }}>{t('field3d.loadError')}</Text>
       )}
       {!loading && !error && !field && (
-        <Text testID="field3d-empty" style={{ color: '#637168' }}>
+        <Text testID="field3d-empty" style={{ color: Colors.light.textMuted }}>
           {t(
             fieldType === 'home_garden'
               ? 'field3d.homeGarden'
@@ -249,7 +256,13 @@ export default function FieldVisualization({
               {`${selectedZone.name}: ${selectedZone.cropName ?? t('field3d.unknown')} · ${t('field3d.plant')} ${selectedPlant.index + 1}`}
             </Text>
           )}
-          <Text style={{ color: '#637168', fontSize: 12, marginTop: 5 }}>
+          <Text
+            style={{
+              color: Colors.light.textMuted,
+              fontSize: 12,
+              marginTop: 5,
+            }}
+          >
             {t('field3d.legend')}
           </Text>
         </>

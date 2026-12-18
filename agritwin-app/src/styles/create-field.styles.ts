@@ -286,7 +286,7 @@ export const styles = StyleSheet.create({
   arduinoLinkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   primaryButton: {
