@@ -17,6 +17,10 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+function currentOwner() {
+  return owner;
+}
+
 function claim(id: string) {
   if (owner === id) return;
   owner = id;
@@ -35,11 +39,26 @@ export function resetSceneOwner() {
   emit();
 }
 
+function scenePath(pathname: string): string {
+  const query = pathname.indexOf('?');
+  const bare = query === -1 ? pathname : pathname.slice(0, query);
+  let end = bare.length;
+  while (end > 0 && bare.charAt(end - 1) === '/') end -= 1;
+  return bare.slice(0, end) || '/';
+}
+
+function hasOneChild(path: string, folder: string): boolean {
+  const marker = `/${folder}/`;
+  const at = path.lastIndexOf(marker);
+  if (at < 0) return false;
+  return !path.slice(at + marker.length).includes('/');
+}
+
 export function scenePlaceMatches(
   place: ScenePlace,
   pathname: string,
 ): boolean {
-  const path = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  const path = scenePath(pathname);
   switch (place) {
     case 'home':
       return path.endsWith('/home');
@@ -48,9 +67,9 @@ export function scenePlaceMatches(
     case 'crops':
       return path.endsWith('/crops');
     case 'recommendations':
-      return /\/recommendations\/[^/]+$/.test(path);
+      return hasOneChild(path, 'recommendations');
     case 'field':
-      return /\/field-visualization\/[^/]+$/.test(path);
+      return hasOneChild(path, 'field-visualization');
     default:
       return false;
   }
@@ -64,11 +83,7 @@ export function useSceneActive(place: ScenePlace): boolean {
   const pathname = usePathname() ?? '';
   const id = useId();
   const eligible = scenePlaceMatches(place, pathname);
-  const current = useSyncExternalStore(
-    subscribe,
-    () => owner,
-    () => owner,
-  );
+  const current = useSyncExternalStore(subscribe, currentOwner, currentOwner);
 
   useEffect(() => {
     if (!eligible) {
