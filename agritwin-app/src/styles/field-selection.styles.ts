@@ -48,10 +48,13 @@ export const styles = StyleSheet.create({
 
   headerText: {
     flex: 1,
+    minWidth: 0,
     marginRight: 10,
   },
 
   manageButton: {
+    flexShrink: 1,
+    maxWidth: '46%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -68,6 +71,7 @@ export const styles = StyleSheet.create({
   },
 
   manageText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
     color: Colors.light.primary,

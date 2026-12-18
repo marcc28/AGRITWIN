@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import {
   fireEvent,
   render,
@@ -23,6 +24,10 @@ jest.mock('@/services/api_fieldCrops', () => ({
   getFieldZones: jest.fn(),
 }));
 jest.mock('@/services/auth', () => ({ getAuth: jest.fn() }));
+let mockSceneActive = true;
+jest.mock('@/hooks/use-scene-active', () => ({
+  useSceneActive: () => mockSceneActive,
+}));
 jest.mock('@/field-visualization/supports3D', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -100,6 +105,7 @@ const crop = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSceneActive = true;
   (supports3D as jest.Mock).mockReturnValue(true);
   (getAuth as jest.Mock).mockResolvedValue({ token: 'test-token' });
   (getField as jest.Mock).mockResolvedValue(field);
@@ -142,7 +148,7 @@ test('shows a loading error rather than a misleading field', async () => {
   (getField as jest.Mock).mockRejectedValue(new Error('Network failed'));
   render(<FieldVisualization fieldId={8} />);
   await waitFor(() =>
-    expect(screen.getByText('field3d.loadError: Network failed')).toBeTruthy(),
+    expect(screen.getByText('field3d.loadError')).toBeTruthy(),
   );
   expect(screen.queryByTestId('scene')).toBeNull();
 });
@@ -196,4 +202,42 @@ test('lights the zone chosen from the crops list', async () => {
   );
   fireEvent.press(screen.getByTestId('scene-zone'));
   expect(onSelectZone).toHaveBeenCalledWith('11');
+});
+
+test('keeps the 3D view unmounted while its screen is in the background', async () => {
+  mockSceneActive = false;
+  render(<FieldVisualization fieldId={8} />);
+  await waitFor(() =>
+    expect(screen.getByText('field3d.title · Hort')).toBeTruthy(),
+  );
+  expect(screen.queryByTestId('scene')).toBeNull();
+  expect(screen.getByTestId('field3d-paused')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'field3d.rotateLeft' }),
+  ).toBeTruthy();
+});
+
+test('starts Android in low quality and still lets the user raise it', async () => {
+  const previous = Platform.OS;
+  Object.defineProperty(Platform, 'OS', {
+    configurable: true,
+    value: 'android',
+  });
+  try {
+    render(<FieldVisualization fieldId={8} />);
+    await waitFor(() =>
+      expect(screen.getByText('Hort:low:false:')).toBeTruthy(),
+    );
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'field3d.quality: field3d.qualityLow',
+      }),
+    );
+    expect(screen.getByText('Hort:high:false:')).toBeTruthy();
+  } finally {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: previous,
+    });
+  }
 });

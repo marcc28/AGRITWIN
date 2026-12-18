@@ -38,7 +38,7 @@ export function FieldCropsSection({
           data: [],
           error:
             cropsResult.error instanceof Error
-              ? cropsResult.error.message
+              ? t(cropsResult.error.message)
               : (errorFallback ?? t('fieldCrops.loadError')),
         }
       : { status: 'loading' as const, data: [] };
@@ -54,7 +54,7 @@ export function FieldCropsSection({
           data: [],
           error:
             zonesResult.error instanceof Error
-              ? zonesResult.error.message
+              ? t(zonesResult.error.message)
               : (errorFallback ?? t('fieldCrops.loadError')),
         }
       : { status: 'loading' as const, data: [] };

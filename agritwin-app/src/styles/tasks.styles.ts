@@ -128,10 +128,14 @@ export const styles = StyleSheet.create({
     marginBottom: 6,
   },
   monthLabel: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
     color: Colors.light.text,
+    textAlign: 'center',
     textTransform: 'capitalize',
+    marginHorizontal: 8,
   },
   monthButton: {
     alignItems: 'center',
@@ -198,17 +202,20 @@ export const styles = StyleSheet.create({
   // Sections and groups
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     gap: 8,
     marginTop: 20,
     marginBottom: 8,
   },
   sectionTitle: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
     color: Colors.light.primaryDark,
   },
   sectionDate: {
+    flexShrink: 1,
     fontSize: 12,
     color: Colors.light.textMuted,
     textTransform: 'capitalize',
@@ -272,6 +279,7 @@ export const styles = StyleSheet.create({
   },
   cardBody: {
     flex: 1,
+    minWidth: 0,
   },
   cardTitle: {
     fontSize: 14,

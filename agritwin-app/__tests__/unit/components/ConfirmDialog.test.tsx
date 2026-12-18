@@ -1,6 +1,10 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 describe('ConfirmDialog', () => {
@@ -42,8 +46,8 @@ describe('ConfirmDialog', () => {
       );
 
       expect(screen.getByText(variant)).toBeTruthy();
-      expect(screen.getByText('Confirmar')).toBeTruthy();
-      expect(screen.getByText('Cancel·lar')).toBeTruthy();
+      expect(screen.getByText('common.confirm')).toBeTruthy();
+      expect(screen.getByText('common.dismiss')).toBeTruthy();
     },
   );
 });

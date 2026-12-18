@@ -57,8 +57,8 @@ jest.mock('@/components/FieldCropsCard', () => ({
     zonesState,
     onRetry,
   }: {
-    onAdd: () => void;
-    onEdit: () => void;
+    onAdd?: () => void;
+    onEdit?: () => void;
     zonesState: { status: string; data: { name: string }[]; error?: string };
     onRetry: () => void;
   }) => {
@@ -80,12 +80,12 @@ jest.mock('@/components/FieldCropsCard', () => ({
       ),
       React.createElement(
         Pressable,
-        { testID: 'add-crop', onPress: onAdd },
+        { testID: 'add-crop', onPress: () => onAdd?.() },
         React.createElement(Text, null, 'Add crop'),
       ),
       React.createElement(
         Pressable,
-        { testID: 'edit-crops', onPress: onEdit },
+        { testID: 'edit-crops', onPress: () => onEdit?.() },
         React.createElement(Text, null, 'Edit crops'),
       ),
     );
@@ -164,20 +164,12 @@ describe('CropsScreen', () => {
     expect(refetchZones).toHaveBeenCalledTimes(1);
   });
 
-  it('routes to add and detail screens for the selected field', () => {
+  it('edits crops on this screen instead of opening another page', () => {
     render(<CropsScreen />);
 
     fireEvent.press(screen.getByTestId('add-crop'));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/editar_crops',
-      params: { id: '7' },
-    });
-
     fireEvent.press(screen.getByTestId('edit-crops'));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/crop-detail',
-      params: { id: '7' },
-    });
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('does not request another page until scrolling near the bottom', () => {

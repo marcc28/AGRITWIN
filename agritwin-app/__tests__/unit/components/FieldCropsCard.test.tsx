@@ -1,6 +1,8 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+jest.mock('@/components/DateField', () => ({ DateField: () => null }));
+
 import { FieldCropsCard } from '@/components/FieldCropsCard';
 import { FieldCropsCard as RecommendationCropsCard } from '@/components/FieldCropsCardRecomendation';
 import type { FieldCrop, FieldZone } from '@/services/api_fieldCrops';
@@ -156,6 +158,30 @@ describe('field crop cards', () => {
         zoneName: 'East',
       },
     });
+  });
+
+  it('edits the crop of a zone on the same card', () => {
+    const zone: FieldZone = {
+      id: 6,
+      field_id: 8,
+      name: 'East',
+      points: [],
+      is_virtual: false,
+    };
+    render(
+      <FieldCropsCard
+        state={{ status: 'success', data: [{ ...crop, zone_id: 6 }] }}
+        zonesState={{ status: 'success', data: [zone] }}
+        onRetry={jest.fn()}
+        onAdd={jest.fn()}
+        editable
+        fieldId={8}
+        onCropsChanged={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('fieldCrops.searchCrop')).toBeTruthy();
+    expect(screen.getByRole('checkbox')).toBeTruthy();
   });
 
   it('shows a no-perimeter message and reports zone loading errors', () => {

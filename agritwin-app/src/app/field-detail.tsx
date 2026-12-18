@@ -27,8 +27,12 @@ function dash(value: string | number | null | undefined): string {
   return String(value);
 }
 
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
+function errorText(
+  error: unknown,
+  fallback: string,
+  translate: (key: string) => string,
+): string {
+  return error instanceof Error ? translate(error.message) : fallback;
 }
 
 function goBack() {
@@ -93,6 +97,7 @@ export default function FieldDetailScreen() {
     errorMessage = errorText(
       fieldResult.error,
       t('settings.errors.loadGarden'),
+      t,
     );
   }
   const loading = validId && !field && !fieldResult.isError;
@@ -101,11 +106,11 @@ export default function FieldDetailScreen() {
     (!cropsResult.data && cropsResult.error) ||
     (!catalogResult.data && catalogResult.error);
   const cropsError = cropsFailure
-    ? errorText(cropsFailure, t('settings.errors.loadCrops'))
+    ? errorText(cropsFailure, t('settings.errors.loadCrops'), t)
     : '';
   const dashboardError =
     !dashboard && dashboardResult.isError
-      ? errorText(dashboardResult.error, t('settings.errors.loadData'))
+      ? errorText(dashboardResult.error, t('settings.errors.loadData'), t)
       : '';
 
   const sessionExpired = [fieldResult, cropsResult, catalogResult].some(

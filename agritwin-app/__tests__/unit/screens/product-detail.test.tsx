@@ -46,6 +46,17 @@ jest.mock('@/services/api_basket', () => ({
   beginBasketCountMutation: jest.fn(),
   deleteBasketItem: jest.fn(),
   getBasket: jest.fn(),
+  basketErrorText: (
+    error: unknown,
+    translate: (key: string) => string,
+    fallbackKey: string,
+  ) => {
+    const raw = error instanceof Error ? error.message : '';
+    if (raw.startsWith('basket.') || raw.startsWith('market.')) {
+      return translate(raw);
+    }
+    return raw || translate(fallbackKey);
+  },
 }));
 
 jest.mock('@/components/checkout-form', () => {
@@ -301,7 +312,7 @@ describe('Market product detail screen', () => {
 
     render(<ProductScreen />);
 
-    expect(screen.getByLabelText('Imatge 1 de Tomata')).toBeTruthy();
+    expect(screen.getByLabelText('market.photos.image')).toBeTruthy();
   });
 
   it('does not render a technical name when it is missing', () => {
@@ -727,7 +738,10 @@ describe('Market product detail screen', () => {
 
     await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
 
-    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not add product');
+    expect(alertSpy).toHaveBeenCalledWith(
+      'common.error',
+      'Could not add product',
+    );
 
     alertSpy.mockRestore();
   });
@@ -802,7 +816,10 @@ describe('Market product detail screen', () => {
 
     await waitFor(() => expect(mockMutation.rollback).toHaveBeenCalled());
 
-    expect(alertSpy).toHaveBeenCalledWith('Error', 'Could not remove product');
+    expect(alertSpy).toHaveBeenCalledWith(
+      'common.error',
+      'Could not remove product',
+    );
 
     alertSpy.mockRestore();
   });

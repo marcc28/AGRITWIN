@@ -102,6 +102,7 @@ def test_authorization_url_contains_correct_parameters(
     assert params["scope"] == ["openid email profile"]
     assert params["state"] == ["test-state"]
     assert params["access_type"] == ["online"]
+    assert params["prompt"] == ["select_account"]
 
 
 @pytest.mark.parametrize(

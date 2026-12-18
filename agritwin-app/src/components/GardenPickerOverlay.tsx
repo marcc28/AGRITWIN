@@ -120,9 +120,9 @@ export default function GardenPickerOverlay() {
         style={{
           position: 'absolute',
           top: insets.top + 60,
-          right: 16,
-          minWidth: 200,
-          maxWidth: 260,
+          right: 12,
+          width: '86%',
+          maxWidth: 280,
           backgroundColor: colors.surface,
           borderRadius: 14,
           borderWidth: 1,

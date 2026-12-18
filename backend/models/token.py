@@ -8,6 +8,7 @@ class Token(BaseModel):
     refresh_token: str
     token_type: str
     account_type: Literal["client", "provider", "client_provider"]
+    username: str | None = None
 
 
 class TokenData(BaseModel):

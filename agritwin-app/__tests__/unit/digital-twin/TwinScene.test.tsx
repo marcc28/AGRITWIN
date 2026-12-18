@@ -27,7 +27,20 @@ import {
 } from '@/digital-twin/TwinScene';
 
 const mockRotations: number[][] = [];
-jest.mock('@react-three/fiber', () => ({ useFrame: jest.fn() }));
+jest.mock('@react-three/fiber', () => ({
+  useFrame: jest.fn(),
+  useThree: (select?: (state: { camera: object }) => unknown) => {
+    const state = {
+      camera: {
+        fov: 50,
+        aspect: 1,
+        position: { length: () => 12, x: 0, y: 4, z: 10 },
+        quaternion: {},
+      },
+    };
+    return select ? select(state) : state;
+  },
+}));
 jest.mock('@/field-visualization/botanical', () => ({
   botanicalModel: jest.fn((kind: string, lod: number) => ({
     geometry: { kind, lod },
@@ -64,6 +77,9 @@ jest.mock('three', () => {
         Object.assign(this, { x, y, z });
         return this;
       }
+      applyQuaternion() {
+        return this;
+      }
       project() {
         this.x = this.x / 20;
         this.y = 0;
@@ -83,11 +99,21 @@ jest.mock('three', () => {
       }
     },
     Object3D: class {
-      position = { set() {} };
+      position = {
+        set() {},
+        copy() {
+          return this;
+        },
+        add() {
+          return this;
+        },
+      };
+      quaternion = { copy() {} };
       rotation = {
         set: (...values: number[]) => mockRotations.push(values),
       };
       scale = { set() {}, setScalar() {} };
+      rotateZ() {}
       matrix = {};
       updateMatrix() {}
       lookAt() {}
@@ -244,7 +270,7 @@ test.each(['lettuce', 'pumpkin', 'corn', 'apple', 'generic'] as const)(
   },
 );
 
-test('selects a zone from the ground or from its plants', () => {
+test('selects a zone from the ground without raycasting the plants', () => {
   const onSelectZone = jest.fn();
   const tree = renderScene(
     [zone()],
@@ -252,16 +278,17 @@ test('selects a zone from the ground or from its plants', () => {
     { onSelectZone, selectedZoneId: 'a' },
   );
   const stopPropagation = jest.fn();
-  plantParts(tree)[0].props.onClick({ stopPropagation });
+  expect(plantParts(tree)[0].props.onClick).toBeUndefined();
+  expect(plantParts(tree)[0].props.raycast).toEqual(expect.any(Function));
   const ground = tree.root
     .findAllByType('mesh' as never)
     .find((mesh) => mesh.props.onClick);
   ground!.props.onClick({ stopPropagation });
-  expect(onSelectZone).toHaveBeenCalledTimes(2);
+  expect(onSelectZone).toHaveBeenCalledTimes(1);
   expect(onSelectZone).toHaveBeenCalledWith(
     expect.objectContaining({ id: 'a' }),
   );
-  expect(stopPropagation).toHaveBeenCalledTimes(2);
+  expect(stopPropagation).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
 

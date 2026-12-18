@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,14 @@ import { DigitalTwinCard } from '@/digital-twin/DigitalTwinCard';
 import { Colors } from '@/constants/theme';
 import { styles } from '@/styles/field-detail.styles';
 import { parseId } from '@/utils/parseId';
+
+function leaveForecast() {
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+  router.replace('/app/home');
+}
 
 /** The next days of the field, playing on their own. Opened from the dashboard. */
 export default function TwinForecastScreen() {
@@ -22,7 +30,7 @@ export default function TwinForecastScreen() {
           testID="twin-forecast-back"
           accessibilityRole="button"
           style={styles.backRow}
-          onPress={() => router.back()}
+          onPress={leaveForecast}
         >
           <Ionicons
             name="chevron-back"
@@ -32,11 +40,17 @@ export default function TwinForecastScreen() {
           <Text style={styles.backText}>{t('twin.forecastBack')}</Text>
         </Pressable>
       </View>
-      {valid ? (
-        <DigitalTwinCard fieldId={fieldId} variant="forecast" />
-      ) : (
-        <Text style={styles.emptyText}>{t('settings.errors.invalidId')}</Text>
-      )}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {valid ? (
+          <DigitalTwinCard fieldId={fieldId} variant="forecast" />
+        ) : (
+          <Text style={styles.emptyText}>{t('settings.errors.invalidId')}</Text>
+        )}
+      </ScrollView>
     </View>
   );
 }

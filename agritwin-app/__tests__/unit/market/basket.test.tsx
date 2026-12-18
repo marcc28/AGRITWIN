@@ -6,7 +6,8 @@ import {
   waitFor,
   act,
 } from '@testing-library/react-native';
-import { Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 
 import BasketScreen from '@/app/market/basket';
 import { useBasket } from '@/hooks/use-basket';
@@ -243,15 +244,20 @@ describe('BasketScreen', () => {
     (createBasketCheckoutSession as jest.Mock).mockResolvedValue(
       'https://checkout.example/session',
     );
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const openAuth = jest
+      .spyOn(WebBrowser, 'openAuthSessionAsync')
+      .mockResolvedValue({ type: WebBrowser.WebBrowserResultType.DISMISS });
     renderBasket();
 
     fireEvent.press(screen.getByLabelText('Comprar-ho tot'));
 
     await waitFor(() =>
-      expect(openURL).toHaveBeenCalledWith('https://checkout.example/session'),
+      expect(openAuth).toHaveBeenCalledWith(
+        'https://checkout.example/session',
+        'agritwin://payment-complete',
+      ),
     );
-    openURL.mockRestore();
+    openAuth.mockRestore();
   });
 
   it('shows a checkout error returned by the service', async () => {

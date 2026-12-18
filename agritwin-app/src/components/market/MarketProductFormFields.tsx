@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 import { getProductStyles } from '@/styles/add_product.styles';
 import type {
@@ -74,6 +75,7 @@ export default function MarketProductFormFields({
   onDecimalChange,
   onUnitsChange,
 }: Props) {
+  const { t } = useTranslation();
   const input = (
     label: string,
     value: string,
@@ -153,7 +155,7 @@ export default function MarketProductFormFields({
         {
           keyboardType: 'decimal-pad',
           inputMode: 'decimal',
-          placeholder: '0,00 €',
+          placeholder: t('market.pricePlaceholder'),
           required: true,
           error: errors.price,
           testID: 'product-form-price',
@@ -166,7 +168,7 @@ export default function MarketProductFormFields({
         {
           keyboardType: 'decimal-pad',
           inputMode: 'decimal',
-          placeholder: '0,00 € / kg',
+          placeholder: t('market.pricePerKgPlaceholder'),
           required: true,
           error: errors.price_per_kg,
           testID: 'product-form-price-per-kg',

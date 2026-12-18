@@ -2,12 +2,14 @@
   "common": {
     "error": "Error",
     "success": "Èxit",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "done": "Fet",
+    "confirm": "Confirmar",
+    "dismiss": "Cancel·lar"
   },
   "home": {
     "titleFirst": "El teu hort,",
     "titleSecond": "cada dia millor.",
-    "subtitle": "Tasques, temps i cultius adaptats al teu hort.",
     "workingOn": "Treballarem al camp",
     "todayTasks": "Tasques d'avui",
     "todayTasksHint": "Veure les tasques programades per avui",
@@ -57,7 +59,7 @@
       "update": "No s'ha pogut actualitzar la tasca",
       "delete": "No s'ha pogut esborrar la tasca"
     },
-    "recommendations": "Avisos",
+    "recommendations": "Recomanacions",
     "done": "Fetes",
     "edit": "Edita la tasca",
     "aiBadge": "IA",
@@ -109,6 +111,14 @@
     "planted": "Plantat",
     "noDate": "Data no disponible",
     "expectedHarvest": "Collita prevista",
+    "harvestedAsk": "Ja s'ha recollit aquesta plantació?",
+    "searchCrop": "Cercar un cultiu",
+    "searchHint": "Escriu almenys dues lletres.",
+    "noCropMatch": "Cap cultiu coincideix amb la cerca.",
+    "saveZone": "Desar",
+    "savingZone": "Desant…",
+    "saveFailed": "No s'ha pogut desar el cultiu.",
+    "harvestFailed": "No s'ha pogut treure el cultiu de la zona.",
     "status": "Estat",
     "statuses": {
       "planned": "Planificat",
@@ -118,16 +128,18 @@
   },
   "login": {
     "title": "Inicia sessió",
-    "username": "Nom d'usuari",
+    "username": "Nom d'usuari o correu",
     "password": "Contrasenya",
+    "forgotPassword": "Has oblidat la contrasenya?",
     "socialLogin": "O inicia sessió amb",
     "signUp": "Crear compte",
     "logIn": "Iniciar sessió",
     "loggingIn": "Iniciant sessió...",
     "errors": {
-      "usernameAndPassword": "Introdueix el nom d'usuari i la contrasenya",
-      "username": "Introdueix el nom d'usuari",
+      "usernameAndPassword": "Introdueix el nom d'usuari o el correu i la contrasenya",
+      "username": "Introdueix el nom d'usuari o el correu",
       "password": "Introdueix la contrasenya",
+      "socialEmailExists": "Aquest correu ja té un compte d'AgriTwin. Inicia la sessió per entrar.",
       "invalidCredentials": "Contrasenya incorrecta. Fes sign up si no tens compte."
     },
     "noAccount": "Encara no tens compte?"
@@ -138,9 +150,9 @@
     "email": "Correu electrònic",
     "password": "Contrasenya",
     "passwordConfirmation": "Repetir contrasenya",
-    "acceptPrivacy": "Accepto la Privacy Notice",
-    "acceptSecurity": "Accepto la Security Policy",
-    "socialLogin": "O inicia sessió amb",
+    "acceptPrivacy": "Accepto l'avís de privacitat",
+    "acceptSecurity": "Accepto la política de seguretat",
+    "socialLogin": "O crea un compte amb",
     "logIn": "Iniciar sessió",
     "signUp": "Crear compte",
     "creatingAccount": "Creant compte...",
@@ -152,18 +164,29 @@
       "requiredFields": "Omple tots els camps",
       "invalidEmail": "Format de correu electrònic incorrecte",
       "passwordMismatch": "Les contrasenyes no coincideixen",
-      "privacyRequired": "Has d'acceptar la Privacy Notice",
-      "securityRequired": "Has d'acceptar la Security Policy",
-      "legalRequired": "Has d'acceptar la Privacy Notice i la Security Policy per crear un compte.",
+      "privacyRequired": "Has d'acceptar l'avís de privacitat",
+      "securityRequired": "Has d'acceptar la política de seguretat",
+      "legalRequired": "Has d'acceptar l'avís de privacitat i la política de seguretat per crear un compte.",
       "createFailed": "No s'ha pogut crear el compte"
     },
     "legal": {
-      "privacy": "Privacy Notice",
-      "security": "Security Policy",
+      "privacy": "Avís de privacitat",
+      "security": "Política de seguretat",
       "version": "Versió",
       "loading": "Carregant document...",
       "close": "Tancar",
       "loadError": "No s'ha pogut carregar el document"
+    },
+    "createdTitle": "Compte creat",
+    "social": {
+      "completeWith": "Completa el teu registre amb {{provider}}",
+      "providerFallback": "el proveïdor social",
+      "welcome": "Benvingut/da a AgriTwin{{name}}",
+      "emailPlaceholder": "nom@exemple.com",
+      "invalid": "El registre no és vàlid. Torna a iniciar sessió amb el proveïdor social.",
+      "usernameRequired": "Introdueix un nom d’usuari.",
+      "emailRequired": "Introdueix el teu correu electrònic per completar el registre.",
+      "failed": "No s’ha pogut completar el registre."
     }
   },
   "providerSignup": {
@@ -209,7 +232,8 @@
       "address": "Adreça *",
       "postalCode": "Codi postal *",
       "city": "Ciutat",
-      "province": "Província *"
+      "province": "Província *",
+      "taxIdHint": "DNI, NIE o NIF de l'empresa"
     },
     "legal": {
       "sectionTitle": "Documents legals",
@@ -436,7 +460,7 @@
       },
       "areaLabel": "Superfície",
       "areaUnitLabel": "Unitat de superfície",
-      "automaticArea": "Superfície calculada a partir dels límits. Canvia la unitat o elimina els límits per introduir-la a mà.",
+      "automaticArea": "Superfície calculada a partir dels límits.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -446,7 +470,9 @@
       },
       "boundary": {
         "section": "Límits del camp",
-        "optional": "Opcional: marca les cantonades per calcular la superfície.",
+        "optional": "Opcional. Dibuixa una forma aproximada o escriu la superfície.",
+        "required": "Marca les cantonades. La superfície es calcula en acceptar.",
+        "addPoint": "Afegir punt",
         "draw": "Selecciona les cantonades",
         "edit": "Edita els límits",
         "remove": "Elimina els límits i introdueix la superfície a mà",
@@ -556,6 +582,14 @@
       "zoneEditorHint": "El contorn verd i les zones excloses vermelles són fixos. Marca els punts de la zona en blau.",
       "zoneArea": "Superfície de la zona: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Toca el mapa. Amb tres punts confirma la zona i segueix amb la següent.",
+      "needShape": "Dibuixa el camp al pas anterior si vols afegir zones.",
+      "confirm": "Confirmar zona",
+      "save": "Desar zona",
+      "corners": "{{count}} punts",
+      "empty": "Encara no hi ha zones. Pots continuar sense."
+    },
     "fieldZonePreview": {
       "legend": "Verd: límit del camp · Vermell: zona exclosa · Lila: zona dibuixada"
     },
@@ -569,6 +603,9 @@
       "allZones": "Totes les zones",
       "addCrop": "Afegeix un altre cultiu",
       "selectFaoCrop": "Selecciona un cultiu de les propostes de la FAO.",
+      "noMatches": "Cap cultiu coincideix amb la cerca.",
+      "searchFailed": "No s'ha pogut cercar. Torna-ho a provar.",
+      "pickFromList": "Tria un cultiu de la llista per desar-lo.",
       "zoneAlreadyHasCrop": "Cada zona només pot tenir un cultiu actual. Tria zones diferents per a cultius diferents.",
       "sectionOutside": "La zona ha de quedar completament dins del camp.",
       "sectionOverlap": "La zona no pot solapar zones excloses ni altres zones."
@@ -588,18 +625,22 @@
         },
         "characteristics": {
           "title": "El teu camp, al detall",
-          "hint": "Indica el tipus, el sòl i la superfície. Dibuixa el contorn si cal."
+          "hint": "Tria el tipus i el sòl. En camp obert, hivernacle i fruiters marca les cantonades."
+        },
+        "zones": {
+          "title": "Zones del camp",
+          "hint": "Opcional. Amb tres punts confirma la zona i dibuixa la següent."
         },
         "crops": {
           "title": "Què estàs cultivant?",
-          "hint": "Afegeix tants cultius com vulguis i indica les zones on els tens o els tenies."
+          "hint": "Opcional. Un cultiu per zona, o un de sol si no n'hi ha."
         },
         "devices": {
           "title": "Connecta amb el teu camp",
           "hint": "Gestiona els dispositius i acaba quan ho tinguis tot."
         }
       },
-      "requiredHint": "El nom, la ubicació, el tipus i la superfície són obligatoris. El sòl, els cultius i els dispositius són opcionals.",
+      "requiredHint": "Obligatoris: nom, ubicació, tipus i superfície.",
       "unknownSoil": "No ho sé",
       "errors": {
         "nameTooLong": "Fes servir un màxim de 100 caràcters.",
@@ -775,6 +816,10 @@
       "addToBasket": "Afegir a la cistella",
       "addingToBasket": "Afegint a la cistella…",
       "checkingBasket": "Comprovant la cistella…",
+      "addedTitle": "Producte afegit",
+      "addedMessage": "{{quantity}} kg de {{product}} s'han afegit a la cistella.",
+      "addFailed": "No s’ha pogut afegir el producte a la cistella.",
+      "removeFailed": "No s’ha pogut eliminar el producte de la cistella.",
       "addedTapToRemove": "Afegit a la cistella · Toca per eliminar",
       "removeFromBasket": "Eliminar el producte de la cistella",
       "removingFromBasket": "Eliminant de la cistella…",
@@ -790,7 +835,18 @@
       "paymentConfirmation": "Stripe ha completat el flux de pagament. La confirmació definitiva de la comanda arribarà del servidor.",
       "startFailed": "No s’ha pogut iniciar el pagament.",
       "preparing": "Preparant pagament…",
-      "buy": "Comprar"
+      "buy": "Comprar",
+      "signIn": "Inicia sessió per poder comprar.",
+      "noStripeUrl": "El servidor no ha retornat l'URL de Stripe.",
+      "completedTitle": "Pagament completat",
+      "completedBody": "El pagament s'ha acceptat. Ja pots tornar al mercat.",
+      "backToMarket": "Tornar al mercat"
+    },
+    "photos": {
+      "image": "Imatge {{index}} de {{name}}",
+      "previous": "Imatge anterior",
+      "next": "Imatge següent",
+      "show": "Mostra la imatge {{index}}"
     },
     "units": "unitats",
     "come_to_merkat": "Tornar al mercat",
@@ -872,7 +928,7 @@
       "emptyDescription": "Afegeix el primer producte per començar a gestionar el teu catàleg.",
       "legalDescription": "Gestiona la informació legal del mercat.",
       "termsAndConditions": "Termes i condicions",
-      "termsDescription": "En aquest apartat podràs crear, editar i publicar els termes i condicions d’ús del mercat.",
+      "termsDescription": "Consulta l'avís de privacitat i la política de seguretat del mercat.",
       "comingSoon": "Mòdul pendent de connectar amb el backend",
       "loading": "Carregant el centre de gestió...",
       "loadFailed": "No s’ha pogut carregar",
@@ -949,7 +1005,67 @@
         "alreadyExists": "Aquest producte ja té una promoció.",
         "notFound": "Aquest producte no té cap promoció."
       }
-    }
+    },
+    "brandEyebrow": "AGRITWIN · MERCAT",
+    "teamEyebrow": "AGRITWIN · EQUIP",
+    "productDisplay": {
+      "image": "Imatge de {{name}}",
+      "price": "PREU DEL PRODUCTE",
+      "perKg": "per kg",
+      "outOfStock": "Sense estoc",
+      "available": "{{count}} disponibles",
+      "quantity": "Quantitat",
+      "quantityHint": "Selecciona els kg que vols",
+      "decrease": "Reduir quantitat",
+      "increase": "Augmentar quantitat",
+      "orderTotal": "TOTAL DE LA COMANDA"
+    },
+    "result": {
+      "thanks": "Gràcies per la teva compra!",
+      "stripeReturn": "Hem rebut el retorn de Stripe.",
+      "checking": "Comprovant el pagament...",
+      "sessionOk": "La sessió de pagament s'ha rebut correctament.",
+      "sessionMissing": "No hem rebut l'identificador de la sessió de Stripe.",
+      "body": "Gràcies per confiar en AgriTwin i donar suport als productors locals.",
+      "footer": "AgriTwin · Consum responsable, futur sostenible"
+    },
+    "legacy": {
+      "unexpected": "S’ha produït un error inesperat.",
+      "hideTitle": "Amagar producte",
+      "publishTitle": "Publicar producte",
+      "hideAsk": "Vols amagar \"{{name}}\" del mercat públic?",
+      "publishAsk": "Vols tornar a publicar \"{{name}}\"?",
+      "hide": "Amagar",
+      "publish": "Publicar",
+      "updateFailed": "No s’ha pogut actualitzar el producte.",
+      "private": "Privat",
+      "public": "Públic",
+      "units": "{{count}} unitats disponibles",
+      "edit": "✎ Editar",
+      "publishMark": "◎ Publicar",
+      "hideMark": "◉ Amagar",
+      "loading": "Carregant el teu espai...",
+      "loadFailed": "No s'ha pogut carregar",
+      "retry": "Torna-ho a provar",
+      "back": "Tornar",
+      "restricted": "Accés restringit",
+      "restrictedBody": "Aquest espai és exclusiu per als membres de l'equip de gestió del mercat.",
+      "welcome": "Benvingut/da al teu espai!",
+      "welcomeBody": "Gestiona els teus productes del mercat des d'un sol lloc.",
+      "create": "Crear un producte",
+      "createHint": "Afegeix un producte nou al mercat",
+      "summary": "El teu resum",
+      "total": "Total",
+      "publicCount": "Públics",
+      "privateCount": "Privats",
+      "yours": "Els teus productes",
+      "yoursHint": "Administra els productes que has creat.",
+      "empty": "Encara no tens productes",
+      "emptyHint": "Comença afegint el teu primer producte al mercat.",
+      "emptyAction": "Crear el primer producte"
+    },
+    "pricePlaceholder": "0,00 €",
+    "pricePerKgPlaceholder": "0,00 € / kg"
   },
   "weather": {
     "subtitle": "Previsió del temps",
@@ -990,7 +1106,7 @@
   },
   "field3d": {
     "title": "Vista 3D del camp",
-    "illustrative": "Les plantes identifiquen l'espècie registrada; la posició i l'aspecte són il·lustratius, no dades de creixement real.",
+    "illustrative": "Cada planta és el cultiu registrat en aquella zona. La forma i el lloc són una guia, no una mesura real.",
     "loading": "Carregant la vista del camp",
     "loadError": "No s'ha pogut carregar la geometria del camp",
     "noGeometry": "Aquest camp no té límits registrats. Afegeix-los per veure'n la forma real.",
@@ -1168,6 +1284,46 @@
   "startup": {
     "loading": "Preparant les teves dades…"
   },
+  "readings": {
+    "subtitleField": "Dades del camp · {{count}} sensors",
+    "subtitleSensor": "Dades del sensor · {{id}}",
+    "latest": "Darrera lectura",
+    "maxMin": "Màx {{max}} · Mín {{min}}",
+    "evolution": "Evolució",
+    "recent": "Últimes {{count}} lectures",
+    "first": "Primera {{time}}",
+    "last": "Última {{time}}",
+    "soilDry": "El sòl està sec",
+    "soilOk": "Humitat del sòl correcta",
+    "soilDryAdvice": "La humitat del sòl és baixa. Revisa el reg, millor a primera hora o al capvespre.",
+    "soilOkAdvice": "No cal regar ara mateix. Torna a comprovar-ho demà.",
+    "realOne": "Lectures reals del dispositiu {{id}}.",
+    "realMany": "Mitjana de {{count}} sensors del camp.",
+    "noWeather": "No inclou previsió meteorològica.",
+    "fieldData": "Dades del camp",
+    "noField": "Encara no tens cap camp.",
+    "noDevice": "Aquest camp encara no té cap dispositiu.",
+    "noReading": "Encara no hi ha cap lectura.",
+    "lastReading": "Darrera lectura · {{time}}",
+    "measures": {
+      "temperature": {
+        "label": "Temperatura de l’aire",
+        "short": "Temp."
+      },
+      "air_humidity": {
+        "label": "Humitat de l’aire",
+        "short": "Aire"
+      },
+      "soil_humidity": {
+        "label": "Humitat del sòl",
+        "short": "Sòl"
+      },
+      "light": {
+        "label": "Llum",
+        "short": "Llum"
+      }
+    }
+  },
   "simulatedData": {
     "badge": "Dades simulades",
     "sensorHint": "Connecta una placa per veure les lectures reals del teu camp.",
@@ -1206,7 +1362,16 @@
     "cancel": "Cancel·lar",
     "errors": {
       "checkoutFailed": "No s’ha pogut iniciar la compra.",
-      "removeFailed": "Error eliminant el producte."
+      "removeFailed": "No s’ha pogut eliminar el producte de la cistella.",
+      "addFailed": "No s’ha pogut afegir el producte a la cistella.",
+      "loadFailed": "No s’ha pogut carregar la cistella.",
+      "updateFailed": "No s’ha pogut actualitzar la cistella.",
+      "invalidProduct": "El producte no és vàlid.",
+      "invalidQuantity": "La quantitat ha de ser superior a zero.",
+      "invalidId": "L’identificador del producte no és vàlid.",
+      "signIn": "Inicia sessió per poder comprar.",
+      "noStripeUrl": "El servidor no ha retornat l'URL de Stripe.",
+      "quantityFailed": "No s’ha pogut modificar la quantitat."
     }
   },
   "notifications": {
@@ -1217,7 +1382,6 @@
     "today": "Avui",
     "subtitle": "El teu camp en 3D, en directe: cultius, humitat del sòl i temps.",
     "forecastSubtitle": "Avui i els propers 3 dies, en marxa: cultius, humitat del sòl i temps.",
-    "scenarioSubtitle": "La resposta a la teva pregunta, dia a dia.",
     "openForecast": "Veure els propers 3 dies",
     "forecastBack": "Tornar",
     "loading": "Carregant el bessó digital",
@@ -1287,7 +1451,94 @@
     "readingSimulated": "Humitat del sòl (dades simulades): {{percent}} % (fa {{minutes}} min)",
     "forecastNote": "Previsió: la humitat s'estima amb el temps previst i el consum d'aigua de cada cultiu.",
     "growthGain": "+{{percent}} %",
-    "thirstyShort": "Set"
+    "thirstyShort": "Set",
+    "scenarioSubtitle": "La resposta a la teva pregunta, dia a dia."
+  },
+  "oauth": {
+    "missingTicket": "El retorn social no ha inclòs el tiquet de sessió.",
+    "invalidProvider": "Proveïdor social no vàlid.",
+    "failed": "No s’ha pogut iniciar sessió.",
+    "retry": "Torna a iniciar sessió",
+    "finishing": "Finalitzant la sessió amb {{provider}}...",
+    "googleFailed": "No s’ha pogut autenticar amb Google",
+    "signupFailed": "No s’ha pogut completar el registre social",
+    "xFailed": "No s’ha pogut autenticar amb X",
+    "facebookFailed": "No s’ha pogut autenticar amb Facebook",
+    "ticketMissing": "Falta el tiquet d’inici de sessió de {{provider}}",
+    "authFailed": "No s’ha pogut autenticar amb {{provider}}"
+  },
+  "errors": {
+    "noSession": "No s’ha trobat el token d’autenticació",
+    "searchCrops": "Error cercant cultius",
+    "api": {
+      "createUser": "No s'ha pogut crear l'usuari",
+      "login": "Error iniciant sessió",
+      "privacy": "No s’ha pogut carregar la Privacy Notice",
+      "security": "No s’ha pogut carregar la Security Policy",
+      "dashboard": "No s’ha pogut carregar el dashboard",
+      "profile": "No s’ha pogut carregar el perfil",
+      "saveProfile": "No s’ha pogut guardar el perfil",
+      "pushToken": "No s’ha pogut guardar el token de notificacions",
+      "changeEmail": "No s’ha pogut canviar el correu",
+      "changePassword": "No s’ha pogut canviar la contrasenya",
+      "loadField": "No s’ha pogut carregar el camp",
+      "loadFields": "No s’ha pogut carregar els camps",
+      "updateDevice": "No s’ha pogut actualitzar el dispositiu",
+      "removeDevice": "No s’ha pogut treure el dispositiu",
+      "linkDevice": "No s’ha pogut enllaçar el dispositiu",
+      "savePosition": "No s’ha pogut guardar la posició",
+      "createField": "No s’ha pogut crear el camp",
+      "locationNotFound": "No s’ha trobat aquesta ubicació",
+      "saveField": "No s’ha pogut guardar el camp",
+      "deleteField": "No s’ha pogut esborrar el camp",
+      "addressNotFound": "No s’ha trobat l’adreça d’aquesta ubicació",
+      "geometrySupport": "Cal actualitzar el servidor abans de guardar els límits i les zones",
+      "recoveryEmail": "No s’ha pogut enviar el correu de recuperació",
+      "loadTasks": "No s’han pogut carregar les tasques",
+      "createTask": "No s’ha pogut crear la tasca",
+      "updateTask": "No s’ha pogut actualitzar la tasca",
+      "deleteTask": "No s’ha pogut esborrar la tasca",
+      "deleteRecommendation": "No s’ha pogut esborrar la recomanació",
+      "updateRecommendation": "No s’ha pogut actualitzar la recomanació",
+      "faoSuggest": "Els suggeriments de cultius FAO no estan disponibles",
+      "faoSave": "No s’ha pogut guardar el cultiu FAO seleccionat",
+      "loadCrops": "Error obtenint els cultius",
+      "loadCrop": "No s’ha pogut carregar el cultiu",
+      "searchCrops": "Error cercant cultius",
+      "cropCount": "Error obtenint el nombre total de cultius",
+      "createCrop": "Error creant el cultiu",
+      "updateCrop": "Error actualitzant el cultiu",
+      "deleteCrop": "Error eliminant el cultiu",
+      "loadZones": "No s’han pogut carregar les zones del camp",
+      "deleteZone": "No s’ha pogut eliminar la zona",
+      "loadFieldCrops": "Error obtenint els cultius del camp",
+      "fieldCropCount": "Error obtenint el nombre de cultius dels camps",
+      "loadFieldCrop": "No s’ha pogut carregar el cultiu del camp",
+      "updateFieldCrop": "Error actualitzant el cultiu del camp",
+      "deleteFieldCrop": "Error eliminant el cultiu del camp",
+      "imageFile": "El navegador no ha retornat el fitxer d’imatge seleccionat.",
+      "readImage": "No s’ha pogut llegir la imatge seleccionada.",
+      "searchNews": "Error cercant notícies",
+      "loadProduct": "No s’ha pogut carregar el producte",
+      "loadNews": "Error obtenint les notícies",
+      "loadProducts": "Error obtenint els productes del mercat",
+      "loadNewsItem": "No s’ha pogut carregar la notícia",
+      "searchProducts": "Error cercant productes",
+      "newsCount": "Error obtenint el nombre total d’anuncis",
+      "productCount": "Error obtenint el nombre total de productes",
+      "noSession": "No hi ha cap sessió activa. Torna a iniciar sessió.",
+      "createProduct": "No s’ha pogut crear el producte",
+      "signIn": "Has d’iniciar sessió.",
+      "server": "S’ha produït un error en comunicar-se amb el servidor.",
+      "sessionExpired": "La sessió ha caducat. Torna a iniciar sessió.",
+      "createProvider": "No s'ha pogut crear el compte de proveïdor",
+      "loadRecommendations": "Error obtenint les recomanacions del camp",
+      "recommendationsInvalid": "La resposta de les recomanacions no és vàlida",
+      "refreshRecommendations": "No s’han pogut actualitzar les recomanacions",
+      "diagnosis": "No s’ha pogut completar el diagnòstic",
+      "diagnosisHistory": "No s’ha pogut carregar l’historial de diagnòstic",
+      "managerAccess": "No s’ha pogut comprovar l’accés de gestor"
+    }
   },
   "gardenChat": {
     "open": "Pregunta a l'hort",

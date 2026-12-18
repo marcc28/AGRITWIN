@@ -1,3 +1,5 @@
+import { requestLanguage } from './appLanguage';
+
 /** Route params arrive as strings: '7' and 7 must share the same cache. */
 function toFieldKey(fieldId: number | string): number | string {
   const numeric = Number(fieldId);
@@ -13,7 +15,8 @@ export const queryKeys = {
   fields: ['fields'] as const,
   field: (fieldId: number) => ['field', fieldId] as const,
   fieldDetail: (fieldId: number) => ['field', fieldId, 'detail'] as const,
-  fieldCrops: (fieldId: number) => ['field', fieldId, 'crops'] as const,
+  fieldCrops: (fieldId: number) =>
+    ['field', fieldId, 'crops', requestLanguage()] as const,
   fieldZones: (fieldId: number) => ['field', fieldId, 'zones'] as const,
   dashboard: (fieldId: number) => ['field', fieldId, 'dashboard'] as const,
   weather: (fieldId: number, lang: string) =>
@@ -38,9 +41,11 @@ export const queryKeys = {
       : language
         ? (['field', toFieldKey(fieldId), 'recommendations', language] as const)
         : (['field', toFieldKey(fieldId), 'recommendations'] as const),
-  cropCatalog: ['crops', 'catalog'] as const,
+  get cropCatalog() {
+    return ['crops', 'catalog', requestLanguage()] as const;
+  },
   cropCatalogPage: (offset: number, limit: number) =>
-    ['crops', 'catalog', 'page', offset, limit] as const,
+    ['crops', 'catalog', 'page', offset, limit, requestLanguage()] as const,
   market: ['market'] as const,
   marketCount: ['market', 'count'] as const,
   marketPage: (offset: number, limit: number, language = 'ca') =>

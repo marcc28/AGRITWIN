@@ -89,11 +89,14 @@ describe('SocialSignupScreen', () => {
     });
 
     render(<SocialSignupScreen />);
-    fireEvent.changeText(screen.getByPlaceholderText("Nom d'usuari"), 'cinta');
+    fireEvent.changeText(
+      screen.getByPlaceholderText('signup.username'),
+      'cinta',
+    );
     for (const checkbox of screen.getAllByRole('checkbox')) {
       fireEvent.press(checkbox);
     }
-    fireEvent.press(screen.getByText('Sign Up'));
+    fireEvent.press(screen.getByText('signup.signUp'));
 
     await waitFor(() => expect(routeAfterAuth).toHaveBeenCalled());
     expect(order).toEqual(['auth', 'language', 'route']);

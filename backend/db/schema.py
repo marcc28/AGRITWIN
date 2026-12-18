@@ -969,6 +969,8 @@ class GardenTask(Base):
     completion_reason: Mapped[str | None] = mapped_column(Text)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Hidden by the gardener. The row stays so the AI does not write it again.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

@@ -23,6 +23,7 @@ router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
 # How many gardens the scheduled review asks Gemini about at the same time.
 CRON_CONCURRENCY = 3
+RECOMMENDATION_NOT_FOUND = "Recommendation not found"
 
 
 async def get_task_service():
@@ -145,8 +146,25 @@ async def dismiss_recommendation(
         recommendation_id,
     )
     if not done:
-        raise HTTPException(status_code=404, detail="Recommendation not found")
+        raise HTTPException(status_code=404, detail=RECOMMENDATION_NOT_FOUND)
     return {"ok": True}
+
+
+@router.delete("/recommendations/{recommendation_id}", status_code=204)
+async def delete_recommendation(
+    recommendation_id: int,
+    field_id: int,
+    current_user: User = Depends(get_current_user),
+    service: TaskService = Depends(get_task_service),
+) -> Response:
+    deleted = await service.delete_recommendation(
+        current_user.id,
+        field_id,
+        recommendation_id,
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail=RECOMMENDATION_NOT_FOUND)
+    return Response(status_code=204)
 
 
 @router.post("/recommendations/{recommendation_id}/task", status_code=201)
@@ -162,7 +180,7 @@ async def convert_recommendation(
         recommendation_id,
     )
     if created is None:
-        raise HTTPException(status_code=404, detail="Recommendation not found")
+        raise HTTPException(status_code=404, detail=RECOMMENDATION_NOT_FOUND)
     return created
 
 

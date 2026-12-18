@@ -1,3 +1,4 @@
+import { requestLanguage } from './appLanguage';
 import { authenticatedFetch } from './auth';
 import { invalidateField, invalidateFieldCrops } from './cacheInvalidation';
 
@@ -60,8 +61,7 @@ export async function getFieldZones(
     },
   );
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.detail || 'Could not load field zones');
+  if (!response.ok) throw new Error(data.detail || 'errors.api.loadZones');
   return data as FieldZone[];
 }
 
@@ -80,9 +80,7 @@ export async function deleteFieldZone(
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     throw new Error(
-      typeof data?.detail === 'string'
-        ? data.detail
-        : 'No s’ha pogut eliminar la zona',
+      typeof data?.detail === 'string' ? data.detail : 'errors.api.deleteZone',
     );
   }
 
@@ -106,10 +104,11 @@ export type CountResponse = {
 // HELPER: AUTH HEADERS
 // --------------------------------------------------
 
-function getHeaders(token: string, contentType = false) {
+function getHeaders(token: string, contentType = false, language = false) {
   return {
     Accept: 'application/json',
     Authorization: `Bearer ${token}`,
+    ...(language ? { 'Accept-Language': requestLanguage() } : {}),
     ...(contentType ? { 'Content-Type': 'application/json' } : {}),
   };
 }
@@ -149,7 +148,7 @@ export async function getFieldCrops(
     `${API_URL}/api/v1/crops/field-crops?${params.toString()}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 
@@ -159,7 +158,7 @@ export async function getFieldCrops(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error obtenint els cultius del camp',
+        : 'errors.api.loadFieldCrops',
     );
   }
 
@@ -185,7 +184,7 @@ export async function getFieldCropsCount(token: string): Promise<number> {
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error obtenint el nombre de cultius dels camps',
+        : 'errors.api.fieldCropCount',
     );
   }
 
@@ -204,7 +203,7 @@ export async function getFieldCropById(
     `${API_URL}/api/v1/crops/field-crops/${encodeURIComponent(id)}`,
     {
       method: 'GET',
-      headers: getHeaders(token),
+      headers: getHeaders(token, false, true),
     },
   );
 
@@ -214,7 +213,7 @@ export async function getFieldCropById(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'No s’ha pogut carregar el cultiu del camp',
+        : 'errors.api.loadFieldCrop',
     );
   }
 
@@ -276,7 +275,7 @@ export async function updateFieldCrop(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error actualitzant el cultiu del camp',
+        : 'errors.api.updateFieldCrop',
     );
   }
 
@@ -306,7 +305,7 @@ export async function deleteFieldCrop(
     throw new Error(
       typeof data?.detail === 'string'
         ? data.detail
-        : 'Error eliminant el cultiu del camp',
+        : 'errors.api.deleteFieldCrop',
     );
   }
 

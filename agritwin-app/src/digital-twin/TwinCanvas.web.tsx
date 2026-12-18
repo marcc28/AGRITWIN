@@ -11,6 +11,8 @@ import { TwinScene, type TwinSceneProps } from './TwinScene';
 export type TwinCanvasProps = TwinSceneProps & {
   angle: number;
   zoom: number;
+  /** Let the page scroll and the back swipe through the picture. */
+  allowPageGesture?: boolean;
   onSlow: () => void;
 };
 
@@ -34,6 +36,7 @@ function CameraRig({
 export default function TwinCanvas({
   angle,
   zoom,
+  allowPageGesture = false,
   onSlow,
   ...scene
 }: TwinCanvasProps) {
@@ -44,12 +47,12 @@ export default function TwinCanvas({
       dpr={[1, 1.5]}
       camera={{ position: [10, 12, 10], fov: 42 }}
       gl={{ antialias: scene.quality === 'high' }}
-      style={{ flex: 1, touchAction: 'none' }}
+      style={{ flex: 1, touchAction: allowPageGesture ? 'auto' : 'none' }}
     >
       <CameraRig field={scene.field} angle={angle} zoom={zoom} />
       <OrbitControls
         enablePan={false}
-        enableZoom
+        enableZoom={!allowPageGesture}
         enableDamping
         dampingFactor={0.12}
         rotateSpeed={1.35}

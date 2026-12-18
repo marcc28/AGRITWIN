@@ -13,6 +13,8 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
+import { useSceneActive } from '@/hooks/use-scene-active';
+import { startingQuality } from '@/field-visualization/sceneLimits';
 import { styles as cardStyles } from '@/styles/sensor.styles';
 import { twinStyles as styles } from '@/styles/digital-twin.styles';
 
@@ -31,7 +33,10 @@ import { useTwinField } from './useTwinField';
 import { useTwinForecast } from './useTwinForecast';
 
 const LAST_DAY = TIMELINE_DAYS - 1;
-const PLAY_STEP_MS = 1800;
+/** How long each forecast day stays on screen before the next one. */
+const PLAY_STEP_MS = 5000;
+/** The what-if answer (#393) plays up to 16 days, so its days pass faster. */
+const SCENARIO_STEP_MS = 1800;
 const CARD_ASPECT = 0.75;
 const START_ZOOM = 1.15;
 
@@ -207,6 +212,9 @@ function DayTimeline({
               style={styles.dayDateHit}
             >
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
                 style={[styles.dayDateOnly, selected && styles.dayNameSelected]}
               >
                 {dated ? formatShortDate(day.date, language) : ''}
@@ -240,6 +248,7 @@ export function DigitalTwinCard({
   onDayChange?: (offset: number) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const focused = useSceneActive();
   const language = i18n?.resolvedLanguage;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { state, retry } = useTwinField(fieldId);
@@ -247,7 +256,7 @@ export function DigitalTwinCard({
   const [angle, setAngle] = useState(Math.PI / 4);
   const [zoom, setZoom] = useState(START_ZOOM);
   const [animate, setAnimate] = useState(true);
-  const [quality, setQuality] = useState<'low' | 'high'>('high');
+  const [quality, setQuality] = useState<'low' | 'high'>(startingQuality);
   const [sceneFailed, setSceneFailed] = useState(() => !canRender3D());
   const [dayOffset, setDayOffset] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -297,22 +306,25 @@ export function DigitalTwinCard({
     setDayOffset(0);
     setScenarioPlaying(true);
   }, [scenario]);
+  // The what-if answer plays once, one day at a time.
   useEffect(() => {
-    if (playsScenario) {
-      if (!scenarioPlaying || dayOffset >= lastDay) return;
-      const timer = setTimeout(
-        () => setDayOffset((value) => Math.min(lastDay, value + 1)),
-        PLAY_STEP_MS,
-      );
-      return () => clearTimeout(timer);
-    }
-    if (variant !== 'forecast') return;
+    if (!playsScenario || !scenarioPlaying || dayOffset >= lastDay) return;
+    const timer = setTimeout(
+      () => setDayOffset((value) => Math.min(lastDay, value + 1)),
+      SCENARIO_STEP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [playsScenario, scenarioPlaying, dayOffset, lastDay]);
+
+  useEffect(() => {
+    if (playsScenario) return;
+    if (variant !== 'forecast' || forecastState.status === 'loading') return;
     const timer = setTimeout(
       () => setDayOffset((value) => (value >= LAST_DAY ? 0 : value + 1)),
       PLAY_STEP_MS,
     );
     return () => clearTimeout(timer);
-  }, [variant, dayOffset, playsScenario, scenarioPlaying, lastDay]);
+  }, [variant, dayOffset, forecastState.status, playsScenario]);
 
   const chooseDay = (offset: number) => {
     // Picking a day stops the scenario where the user wants to look.
@@ -416,24 +428,35 @@ export function DigitalTwinCard({
   const renderStage = (height: number, inModal: boolean) => (
     <View
       style={[styles.stage, { height }]}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
+      // The forecast screen must still accept the back swipe. The live card
+      // keeps the touch so the dashboard scroll does not steal it.
+      {...(variant === 'live'
+        ? {
+            onStartShouldSetResponder: () => true,
+            onMoveShouldSetResponder: () => true,
+            onResponderTerminationRequest: () => false,
+          }
+        : {})}
     >
-      <SceneBoundary onError={() => setSceneFailed(true)}>
-        <TwinCanvas
-          field={field}
-          growth={growth}
-          selectedZoneId={selectedId}
-          onSelectZone={(zone) => selectZone(zone.id)}
-          animate={animate && quality === 'high'}
-          quality={quality}
-          day={day}
-          angle={angle}
-          zoom={inModal ? zoom * portraitFit(windowWidth, height) : zoom}
-          onSlow={() => setQuality('low')}
-        />
-      </SceneBoundary>
+      {focused ? (
+        <SceneBoundary onError={() => setSceneFailed(true)}>
+          <TwinCanvas
+            field={field}
+            growth={growth}
+            selectedZoneId={selectedId}
+            onSelectZone={(zone) => selectZone(zone.id)}
+            animate={animate && quality === 'high'}
+            quality={quality}
+            day={day}
+            angle={angle}
+            zoom={inModal ? zoom * portraitFit(windowWidth, height) : zoom}
+            allowPageGesture={variant === 'forecast'}
+            onSlow={() => setQuality('low')}
+          />
+        </SceneBoundary>
+      ) : (
+        <View testID="twin-paused" style={{ flex: 1 }} />
+      )}
 
       {weatherBadge && (
         <View testID="twin-weather-badge" style={styles.weatherBadge}>

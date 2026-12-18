@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
 import { completeSocialLogin } from '../../services/complete_social_login';
@@ -15,10 +16,13 @@ import { completeSocialLogin } from '../../services/complete_social_login';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SocialOAuthCallbackScreen() {
-  const { provider, ticket } = useLocalSearchParams<{
+  const { t } = useTranslation();
+  const { provider, ticket, intent } = useLocalSearchParams<{
     provider: string;
     ticket: string;
+    intent?: string;
   }>();
+  const socialIntent = intent === 'signup' ? 'signup' : 'login';
   const processedTicket = useRef<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const label =
@@ -29,7 +33,7 @@ export default function SocialOAuthCallbackScreen() {
       return;
     }
     if (!ticket || !provider) {
-      setErrorMessage('El retorn social no ha inclòs el tiquet de sessió.');
+      setErrorMessage(t('oauth.missingTicket'));
       return;
     }
     if (processedTicket.current === ticket) return;
@@ -42,21 +46,19 @@ export default function SocialOAuthCallbackScreen() {
           provider !== 'x' &&
           provider !== 'facebook'
         ) {
-          throw new Error('Proveïdor social no vàlid.');
+          throw new Error(t('oauth.invalidProvider'));
         }
 
-        await completeSocialLogin(provider, ticket);
+        await completeSocialLogin(provider, ticket, socialIntent);
       } catch (error) {
         setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : 'No s’ha pogut iniciar sessió.',
+          error instanceof Error ? t(error.message) : t('oauth.failed'),
         );
       }
     }
 
     void finishLogin();
-  }, [provider, ticket]);
+  }, [provider, ticket, socialIntent, t]);
 
   return (
     <View
@@ -70,17 +72,17 @@ export default function SocialOAuthCallbackScreen() {
     >
       {errorMessage ? (
         <>
-          <Alert variant="danger" title="Error">
+          <Alert variant="danger" title={t('common.error')}>
             {errorMessage}
           </Alert>
           <Pressable onPress={() => router.replace('/auth/login')}>
-            <Text>Torna a iniciar sessió</Text>
+            <Text>{t('oauth.retry')}</Text>
           </Pressable>
         </>
       ) : (
         <>
           <ActivityIndicator size="large" />
-          <Text>Finalitzant la sessió amb {label}...</Text>
+          <Text>{t('oauth.finishing', { provider: label })}</Text>
         </>
       )}
     </View>

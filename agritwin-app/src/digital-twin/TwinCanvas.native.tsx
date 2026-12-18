@@ -29,6 +29,7 @@ export default function TwinCanvas({
   angle,
   zoom,
   onSlow,
+  allowPageGesture: _allowPageGesture,
   ...scene
 }: TwinCanvasProps) {
   return (

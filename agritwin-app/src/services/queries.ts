@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { queryClient } from './queryClient';
+import { CACHE_MAX_AGE_MS, queryClient } from './queryClient';
 
 import {
   getDashboard,
@@ -27,6 +27,13 @@ export { queryKeys };
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
+
+/**
+ * Gardens, their zones and the crops planted in them. The user edits them
+ * rarely, and a save already marks the cache as old. Ten minutes avoids
+ * asking again on every screen while a change still shows up the same day.
+ */
+export const STEADY_CACHE_MS = 10 * MINUTE;
 
 /**
  * Data that must always be current (sensors, device status, weather alerts,
@@ -65,7 +72,7 @@ export const fieldsQuery = () =>
   queryOptions({
     queryKey: queryKeys.fields,
     queryFn: getFields,
-    staleTime: 30 * SECOND,
+    staleTime: STEADY_CACHE_MS,
   });
 
 /** Field with its devices. Device status changes often: always revalidated. */
@@ -81,14 +88,14 @@ export const fieldCropsQuery = (fieldId: number) =>
     queryKey: queryKeys.fieldCrops(fieldId),
     queryFn: async () =>
       getFieldCrops(0, 100, await requireToken(), { field_id: fieldId }),
-    staleTime: 30 * SECOND,
+    staleTime: STEADY_CACHE_MS,
   });
 
 export const fieldZonesQuery = (fieldId: number) =>
   queryOptions({
     queryKey: queryKeys.fieldZones(fieldId),
     queryFn: async () => getFieldZones(fieldId, await requireToken()),
-    staleTime: 30 * SECOND,
+    staleTime: STEADY_CACHE_MS,
   });
 
 /**
@@ -132,7 +139,7 @@ export const diagnosisHistoryQuery = (fieldId: number) =>
   queryOptions({
     queryKey: queryKeys.diagnoses(fieldId),
     queryFn: () => getDiagnosisHistory(fieldId),
-    staleTime: 30 * SECOND,
+    staleTime: 5 * MINUTE,
   });
 
 export const recommendationsQuery = (
@@ -151,12 +158,12 @@ export const recommendationsQuery = (
     staleTime: 5 * MINUTE,
   });
 
-/** Catalogue of crop types: it barely changes. */
+/** Catalogue of crop types, including names already translated. It barely changes. */
 export const cropCatalogQuery = () =>
   queryOptions({
     queryKey: queryKeys.cropCatalog,
     queryFn: async () => getCrops(0, 100, await requireToken()),
-    staleTime: 60 * MINUTE,
+    staleTime: CACHE_MAX_AGE_MS,
   });
 
 /** Paginated crop choices share the catalogue invalidation prefix. */
@@ -164,7 +171,7 @@ export const cropCatalogPageQuery = (offset: number, limit: number) =>
   queryOptions({
     queryKey: queryKeys.cropCatalogPage(offset, limit),
     queryFn: async () => getCrops(offset, limit, await requireToken()),
-    staleTime: 60 * MINUTE,
+    staleTime: CACHE_MAX_AGE_MS,
     initialData: () => {
       const state = queryClient.getQueryState(queryKeys.cropCatalog);
       const catalog = queryClient.getQueryData<

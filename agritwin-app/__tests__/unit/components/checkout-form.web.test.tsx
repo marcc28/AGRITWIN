@@ -3,6 +3,17 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import CheckoutForm from '@/components/checkout-form.web';
 
+jest.mock('react-i18next', () => {
+  const locale = jest.requireActual('../../../i18n/locales/ca.json');
+  const t = (key: string) => {
+    const value = key
+      .split('.')
+      .reduce((current: any, part) => current?.[part], locale);
+    return typeof value === 'string' ? value : key;
+  };
+  return { useTranslation: () => ({ t }) };
+});
+
 jest.mock('@/services/auth', () => ({
   getAuth: jest.fn().mockResolvedValue({ token: 'test-token' }),
   authenticatedFetch: (input: RequestInfo | URL, init?: RequestInit) =>
@@ -45,7 +56,11 @@ describe('CheckoutForm web (Stripe Hosted Checkout)', () => {
         headers: expect.objectContaining({
           Authorization: 'Bearer test-token',
         }),
-        body: JSON.stringify({ items: [{ productId: '42', quantity: 2 }] }),
+        body: JSON.stringify({
+          items: [{ productId: '42', quantity: 2 }],
+          success_url: 'agritwin://payment-complete',
+          cancel_url: 'agritwin://market/basket',
+        }),
       }),
     );
     expect(mockAlert).not.toHaveBeenCalled();
@@ -109,7 +124,8 @@ describe('CheckoutForm web (Stripe Hosted Checkout)', () => {
 
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
-        "El servidor no ha retornat l'URL de Stripe.",
+        jest.requireActual('../../../i18n/locales/ca.json').market.checkout
+          .noStripeUrl,
       ),
     );
     expect(mockAssign).not.toHaveBeenCalled();
@@ -123,7 +139,8 @@ describe('CheckoutForm web (Stripe Hosted Checkout)', () => {
 
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
-        "Falta configurar l'URL de l'API.",
+        jest.requireActual('../../../i18n/locales/ca.json').market.checkout
+          .missingApi,
       ),
     );
     expect(mockFetch).not.toHaveBeenCalled();
@@ -163,7 +180,8 @@ describe('CheckoutForm web (Stripe Hosted Checkout)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
     await waitFor(() =>
       expect(mockAlert).toHaveBeenCalledWith(
-        "No s'ha pogut iniciar el pagament.",
+        jest.requireActual('../../../i18n/locales/ca.json').market.checkout
+          .startFailed,
       ),
     );
 

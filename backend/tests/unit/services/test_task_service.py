@@ -33,6 +33,7 @@ from db.schema import (
     Zone,
 )
 from services import task_service
+from services.crop_names import rename_crops
 from services.field_weather_service import FieldWeatherService
 from services.task_service import CRON_STALE_HOURS, TaskService
 from services.weather_service import WeatherDataError
@@ -116,6 +117,16 @@ async def sessions():
 @pytest.fixture(autouse=True)
 def fixed_today(monkeypatch):
     monkeypatch.setattr(task_service, "madrid_today", lambda: TODAY)
+
+
+@pytest.fixture(autouse=True)
+def stored_crop_names(monkeypatch):
+    """Keep the catalog out of these tests. One test asks for translated names."""
+
+    async def forms(rows, _language):
+        return [{"es": name} for _fao_id, name in rows]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
 
 
 class FakeGemini:
@@ -331,6 +342,28 @@ async def test_create_task_keeps_the_details(sessions):
     assert created["can_delete"] is True
 
 
+async def test_update_task_returns_the_crop_in_the_reader_language(sessions, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Tomate", "en": "Tomato", "ca": "Tomàquet", "it": "Pomodoro"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    await add_rows(
+        sessions,
+        GardenTask(
+            field_id=1,
+            title="Water the Tomato",
+            translations={"ca": {"title": "Regar el Tomate", "details": "El Tomate está seco"}},
+            due_on=TODAY,
+            source="ai",
+            signature="water_tomato",
+        ),
+    )
+    async with sessions() as session:
+        shown = await TaskService(session).update_task(OWNER, 1, 1, {"completed": True}, "ca")
+    assert shown["title"] == "Regar el Tomàquet"
+    assert shown["details"] == "El Tomàquet está seco"
+
+
 async def test_update_task_marks_and_reopens_a_task(sessions):
     await add_rows(
         sessions,
@@ -419,7 +452,7 @@ async def test_editing_an_ai_task_makes_it_the_users_and_the_ai_leaves_it_alone(
     async with sessions() as session:
         edited = await TaskService(session).update_task(OWNER, 1, 1, {"title": "Regar a la nit"})
     assert edited["source"] == "user"
-    assert edited["can_delete"] is False  # the AI key stays, so it is not deletable
+    assert edited["can_delete"] is True
 
     gemini.answer = answer(tasks=[water()])
     async with sessions() as session:
@@ -456,14 +489,60 @@ async def test_the_user_can_delete_a_task_written_by_hand(sessions):
     assert await all_tasks(sessions) == []
 
 
-async def test_a_task_made_by_the_ai_cannot_be_deleted(sessions):
+async def test_an_ai_task_can_be_deleted_and_does_not_come_back(sessions, gemini, weather):
     await add_rows(
         sessions,
         GardenTask(field_id=1, title="Regar", due_on=TODAY, source="ai", signature="water"),
     )
     async with sessions() as session:
-        assert await TaskService(session).delete_task(OWNER, 1, 1) is False
-    assert len(await all_tasks(sessions)) == 1
+        service = TaskService(session)
+        assert (await service.list_tasks(OWNER, 1))["tasks"][0]["can_delete"] is True
+        assert await service.delete_task(OWNER, 1, 1) is True
+    async with sessions() as session:
+        assert (await TaskService(session).list_tasks(OWNER, 1))["tasks"] == []
+    stored = await all_tasks(sessions)
+    assert len(stored) == 1
+    assert stored[0].deleted_at is not None
+
+    gemini.answer = answer(tasks=[water()])
+    async with sessions() as session:
+        await TaskService(session).refresh_field(1, "ca")
+    async with sessions() as session:
+        assert (await TaskService(session).list_tasks(OWNER, 1))["tasks"] == []
+
+
+async def test_delete_recommendation_rejects_an_unknown_garden_or_notice(sessions):
+    async with sessions() as session:
+        service = TaskService(session)
+        assert await service.delete_recommendation(OTHER, 1, 1) is False
+        assert await service.delete_recommendation(OWNER, 1, 99) is False
+
+
+async def test_a_notice_without_a_signature_is_removed(sessions):
+    await add_rows(sessions, notice(field_id=1, title="Nota", due_on=TODAY, signature=None))
+    async with sessions() as session:
+        assert await TaskService(session).delete_recommendation(OWNER, 1, 1) is True
+    assert await all_tasks(sessions, kind="recommendation") == []
+
+
+async def test_an_ai_notice_can_be_deleted_and_does_not_come_back(sessions, gemini, weather):
+    await add_rows(sessions, notice(field_id=1, title="Gelada", due_on=TODAY, signature="frost"))
+    async with sessions() as session:
+        assert await TaskService(session).delete_recommendation(OWNER, 1, 1) is True
+    async with sessions() as session:
+        listed = await TaskService(session).list_tasks(OWNER, 1)
+    assert listed["recommendations"] == []
+
+    gemini.answer = answer(
+        recommendations=[
+            {"key": "frost", "date": TODAY.isoformat(), "title": "Gelada", "details": "Tapa"}
+        ]
+    )
+    async with sessions() as session:
+        await TaskService(session).refresh_field(1, "ca")
+    async with sessions() as session:
+        listed = await TaskService(session).list_tasks(OWNER, 1)
+    assert listed["recommendations"] == []
 
 
 async def test_a_task_the_user_took_over_blocks_the_notice_of_the_same_key(sessions):
@@ -1012,7 +1091,7 @@ async def test_simulated_readings_mark_the_tasks_and_the_notices(sessions, gemin
         session_service = TaskService(session)
         original = task_service.translate_plan
 
-        async def wrapped(plan):
+        async def wrapped(plan, forms=None):
             return await gemini_translate(plan)
 
         task_service.translate_plan = wrapped
@@ -1050,7 +1129,7 @@ async def test_a_failed_translation_still_stores_the_english_task(sessions, gemi
         }
     )
 
-    async def explode(_plan):
+    async def explode(_plan, forms=None):
         raise RuntimeError("translator down")
 
     async with sessions() as session:
@@ -1064,6 +1143,89 @@ async def test_a_failed_translation_still_stores_the_english_task(sessions, gemi
         listed = await TaskService(session).list_tasks(OWNER, 1, "ca")
     assert listed["tasks"][0]["title"] == "Water"
     assert listed["tasks"][0]["from_simulated"] is False
+
+
+async def test_a_task_uses_the_crop_name_in_the_reader_language(sessions, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Tomàquet", "en": "Tomato", "it": "Pomodoro", "ca": "Tomàquet"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    await add_rows(
+        sessions,
+        GardenTask(
+            field_id=1,
+            title="Harvest Tomàquet",
+            details="Check the Tomàquet",
+            due_on=TODAY,
+            source="ai",
+            signature="harvest_tomato",
+        ),
+        notice(field_id=1, title="Protect Tomàquet", due_on=TODAY, signature="frost"),
+    )
+    async with sessions() as session:
+        english = await TaskService(session).list_tasks(OWNER, 1, "en")
+        italian = await TaskService(session).list_tasks(OWNER, 1, "it")
+    assert english["tasks"][0]["title"] == "Harvest Tomato"
+    assert english["tasks"][0]["details"] == "Check the Tomato"
+    assert english["recommendations"][0]["title"] == "Protect Tomato"
+    assert italian["tasks"][0]["title"] == "Harvest Pomodoro"
+
+
+async def test_the_plan_is_asked_with_the_crop_in_english(sessions, gemini, weather, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Tomàquet", "en": "Tomato"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    async with sessions() as session:
+        assert await TaskService(session).refresh_field(1, "en") is True
+    assert gemini.calls[0][0]["crops"][0]["name"] == "Tomato"
+
+
+async def test_a_listed_task_replaces_the_spanish_crop_name(sessions, monkeypatch):
+    async def forms(_rows, _language):
+        return [{"es": "Girasol", "en": "Sunflower", "ca": "Gira-sol"}]
+
+    monkeypatch.setattr(task_service, "crop_name_forms", forms)
+    await add_rows(
+        sessions,
+        GardenTask(
+            field_id=1,
+            title="Harvest Sunflower",
+            translations={"ca": {"title": "Collir el Girasol"}},
+            due_on=TODAY,
+            source="ai",
+            signature="harvest_sunflower",
+        ),
+    )
+    async with sessions() as session:
+        listed = await TaskService(session).list_tasks(OWNER, 1, "ca")
+    assert listed["tasks"][0]["title"] == "Collir el Gira-sol"
+
+
+def test_a_completion_reason_uses_the_crop_name_in_the_reader_language():
+    from services.task_service import _with_crop_names
+
+    shown = _with_crop_names(
+        {
+            "title": "Water Tomate",
+            "details": None,
+            "completion_reason": "Tomate was watered",
+        },
+        [{"es": "Tomate", "ca": "Tomàquet"}],
+        "ca",
+    )
+
+    assert shown["title"] == "Water Tomàquet"
+    assert shown["completion_reason"] == "Tomàquet was watered"
+
+
+def test_a_crop_name_changes_with_the_language_and_keeps_the_rest():
+    forms = [{"es": "Girasol", "en": "Sunflower", "ca": "Gira-sol", "it": "Girasole"}]
+    assert rename_crops("Harvest Girasol", forms, "en") == "Harvest Sunflower"
+    assert rename_crops("Harvest Girasoles", forms, "en") == "Harvest Girasoles"
+    assert rename_crops("Cosechar Sunflower", forms, "es") == "Cosechar Girasol"
+    assert rename_crops("Harvest Girasol", forms, "ca") == "Harvest Gira-sol"
+    assert rename_crops(None, forms, "en") is None
 
 
 def test_the_garden_day_follows_the_clock_in_madrid():

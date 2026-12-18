@@ -33,12 +33,6 @@ export const styles = StyleSheet.create({
     color: Colors.light.primaryDark,
   },
 
-  subtitle: {
-    marginTop: 8,
-    fontSize: 13,
-    color: Colors.light.textSecondary,
-  },
-
   workingOn: {
     marginTop: 12,
     fontSize: 14,

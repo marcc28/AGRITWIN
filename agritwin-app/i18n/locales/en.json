@@ -2,12 +2,14 @@
   "common": {
     "error": "Error",
     "success": "Success",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "done": "Done",
+    "confirm": "Confirm",
+    "dismiss": "Cancel"
   },
   "home": {
     "titleFirst": "Your garden,",
     "titleSecond": "growing better every day.",
-    "subtitle": "Tasks, weather and crops tailored to your garden.",
     "workingOn": "We will work on the field",
     "todayTasks": "Today's tasks",
     "todayTasksHint": "See the tasks scheduled for today",
@@ -57,7 +59,7 @@
       "update": "Could not update the task",
       "delete": "The task could not be deleted"
     },
-    "recommendations": "Notices",
+    "recommendations": "Recommendations",
     "done": "Done",
     "edit": "Edit task",
     "aiBadge": "AI",
@@ -109,6 +111,14 @@
     "planted": "Planted",
     "noDate": "Date unavailable",
     "expectedHarvest": "Expected harvest",
+    "harvestedAsk": "Has this planting already been harvested?",
+    "searchCrop": "Search for a crop",
+    "searchHint": "Type at least two letters.",
+    "noCropMatch": "No crop matches that search.",
+    "saveZone": "Save",
+    "savingZone": "Saving…",
+    "saveFailed": "The crop could not be saved.",
+    "harvestFailed": "The crop could not be removed from the zone.",
     "status": "Status",
     "statuses": {
       "planned": "Planned",
@@ -118,16 +128,18 @@
   },
   "login": {
     "title": "Log in",
-    "username": "Username",
+    "username": "Username or email",
     "password": "Password",
+    "forgotPassword": "Forgot your password?",
     "socialLogin": "Or log in with",
     "signUp": "Create account",
     "logIn": "Log in",
     "loggingIn": "Logging in...",
     "errors": {
-      "usernameAndPassword": "Enter your username and password",
-      "username": "Enter your username",
+      "usernameAndPassword": "Enter your username or email and your password",
+      "username": "Enter your username or email",
       "password": "Enter your password",
+      "socialEmailExists": "This email already belongs to an AgriTwin account. Sign in to continue.",
       "invalidCredentials": "Incorrect password. Sign up if you don't have an account."
     },
     "noAccount": "Don't have an account?"
@@ -153,7 +165,9 @@
       "invalidEmail": "Invalid email format",
       "passwordMismatch": "Passwords do not match",
       "legalRequired": "You must accept the Privacy Notice and Security Policy to create an account.",
-      "createFailed": "The account could not be created"
+      "createFailed": "The account could not be created",
+      "privacyRequired": "You must accept the privacy notice",
+      "securityRequired": "You must accept the security policy"
     },
     "legal": {
       "privacy": "Privacy Notice",
@@ -162,6 +176,17 @@
       "loading": "Loading document...",
       "close": "Close",
       "loadError": "The document could not be loaded"
+    },
+    "createdTitle": "Account created",
+    "social": {
+      "completeWith": "Finish signing up with {{provider}}",
+      "providerFallback": "your social provider",
+      "welcome": "Welcome to AgriTwin{{name}}",
+      "emailPlaceholder": "name@example.com",
+      "invalid": "This signup is not valid. Sign in again with the social provider.",
+      "usernameRequired": "Enter a username.",
+      "emailRequired": "Enter your email to finish signing up.",
+      "failed": "The account could not be created."
     }
   },
   "providerSignup": {
@@ -435,7 +460,7 @@
       },
       "areaLabel": "Area",
       "areaUnitLabel": "Area unit",
-      "automaticArea": "Calculated from the boundary. Change the unit or remove the boundary to enter the area manually.",
+      "automaticArea": "Area calculated from the boundary.",
       "areaUnits": {
         "m2": "m²",
         "ha": "ha",
@@ -445,7 +470,9 @@
       },
       "boundary": {
         "section": "Field boundary",
-        "optional": "Optional: mark the corners to calculate the area.",
+        "optional": "Optional. Draw an approximate shape or type the area.",
+        "required": "Mark the corners. The area is calculated when you accept.",
+        "addPoint": "Add point",
         "draw": "Select field corners",
         "edit": "Edit boundary",
         "remove": "Remove boundary and enter area manually",
@@ -555,6 +582,14 @@
       "zoneEditorHint": "The green field boundary and red excluded areas stay fixed. Mark the zone points in blue.",
       "zoneArea": "Zone area: {{area}} {{unit}}"
     },
+    "fieldZones": {
+      "hint": "Tap the map. With three points, confirm the zone and draw the next one.",
+      "needShape": "Draw the field in the previous step if you want to add zones.",
+      "confirm": "Confirm zone",
+      "save": "Save zone",
+      "corners": "{{count}} points",
+      "empty": "No zones yet. You can continue without them."
+    },
     "fieldZonePreview": {
       "legend": "Green: field boundary · Red: excluded area · Purple: drawn zone"
     },
@@ -568,6 +603,9 @@
       "allZones": "All zones",
       "addCrop": "Add another crop",
       "selectFaoCrop": "Select a crop from the FAO suggestions.",
+      "noMatches": "No crops match this search.",
+      "searchFailed": "The search failed. Try again.",
+      "pickFromList": "Choose a crop from the list to save it.",
       "zoneAlreadyHasCrop": "Each zone can have only one current crop. Choose different zones for different crops.",
       "sectionOutside": "The zone must stay entirely inside the field.",
       "sectionOverlap": "The zone cannot overlap excluded areas or other zones."
@@ -587,18 +625,22 @@
         },
         "characteristics": {
           "title": "Your field, in detail",
-          "hint": "Set the field type, soil and area. Draw its boundary if needed."
+          "hint": "Choose the type and soil. Open fields, greenhouses and orchards need corners."
+        },
+        "zones": {
+          "title": "Field zones",
+          "hint": "Optional. With three points, confirm the zone and draw the next one."
         },
         "crops": {
           "title": "What are you growing?",
-          "hint": "Add as many crops as you need and select where each one is or was planted."
+          "hint": "Optional. One crop per zone, or a single crop if there are no zones."
         },
         "devices": {
           "title": "Connected to your field",
           "hint": "Manage your devices and finish when you are ready."
         }
       },
-      "requiredHint": "Name, location, field type and area are required. Soil, crops and devices are optional.",
+      "requiredHint": "Required: name, location, type and area.",
       "unknownSoil": "I don’t know",
       "errors": {
         "nameTooLong": "Use 100 characters or fewer.",
@@ -775,6 +817,10 @@
       "addToBasket": "Add to basket",
       "addingToBasket": "Adding to basket…",
       "checkingBasket": "Checking basket…",
+      "addedTitle": "Product added",
+      "addedMessage": "{{quantity}} kg of {{product}} added to the basket.",
+      "addFailed": "The product could not be added to the basket.",
+      "removeFailed": "The product could not be removed from the basket.",
       "addedTapToRemove": "Added to basket · Tap to remove",
       "removeFromBasket": "Remove product from basket",
       "removingFromBasket": "Removing from basket…",
@@ -790,7 +836,18 @@
       "paymentConfirmation": "Stripe completed the payment flow. The server will send the final order confirmation.",
       "startFailed": "Could not start the payment.",
       "preparing": "Preparing payment…",
-      "buy": "Buy"
+      "buy": "Buy",
+      "signIn": "Sign in to buy.",
+      "noStripeUrl": "The server did not return the Stripe URL.",
+      "completedTitle": "Payment completed",
+      "completedBody": "The payment was accepted. You can go back to the market.",
+      "backToMarket": "Back to the market"
+    },
+    "photos": {
+      "image": "Image {{index}} of {{name}}",
+      "previous": "Previous image",
+      "next": "Next image",
+      "show": "Show image {{index}}"
     },
     "come_to_merkat": "Back to the market",
     "addProduct": {
@@ -871,7 +928,7 @@
       "emptyDescription": "Add your first product to start managing your catalogue.",
       "legalDescription": "Manage the market’s legal information.",
       "termsAndConditions": "Terms and conditions",
-      "termsDescription": "Here you can create, edit, and publish the market’s terms of use.",
+      "termsDescription": "Read the privacy notice and the security policy that apply to the market.",
       "comingSoon": "Module pending backend connection",
       "loading": "Loading the management center...",
       "loadFailed": "Could not load",
@@ -948,7 +1005,67 @@
         "alreadyExists": "This product already has a promotion.",
         "notFound": "This product has no promotion."
       }
-    }
+    },
+    "brandEyebrow": "AGRITWIN · MARKET",
+    "teamEyebrow": "AGRITWIN · TEAM",
+    "productDisplay": {
+      "image": "Image of {{name}}",
+      "price": "PRODUCT PRICE",
+      "perKg": "per kg",
+      "outOfStock": "Out of stock",
+      "available": "{{count}} available",
+      "quantity": "Quantity",
+      "quantityHint": "Choose how many kilos you want",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "orderTotal": "ORDER TOTAL"
+    },
+    "result": {
+      "thanks": "Thank you for your purchase!",
+      "stripeReturn": "We received the return from Stripe.",
+      "checking": "Checking the payment...",
+      "sessionOk": "The payment session was received.",
+      "sessionMissing": "We did not receive the Stripe session id.",
+      "body": "Thank you for trusting AgriTwin and supporting local growers.",
+      "footer": "AgriTwin · Responsible consumption, a sustainable future"
+    },
+    "legacy": {
+      "unexpected": "Something unexpected went wrong.",
+      "hideTitle": "Hide product",
+      "publishTitle": "Publish product",
+      "hideAsk": "Hide \"{{name}}\" from the public market?",
+      "publishAsk": "Publish \"{{name}}\" again?",
+      "hide": "Hide",
+      "publish": "Publish",
+      "updateFailed": "The product could not be updated.",
+      "private": "Private",
+      "public": "Public",
+      "units": "{{count}} units available",
+      "edit": "✎ Edit",
+      "publishMark": "◎ Publish",
+      "hideMark": "◉ Hide",
+      "loading": "Loading your space...",
+      "loadFailed": "Could not load",
+      "retry": "Try again",
+      "back": "Back",
+      "restricted": "Restricted access",
+      "restrictedBody": "This space is only for members of the market management team.",
+      "welcome": "Welcome to your space!",
+      "welcomeBody": "Manage your market products in one place.",
+      "create": "Create a product",
+      "createHint": "Add a new product to the market",
+      "summary": "Your summary",
+      "total": "Total",
+      "publicCount": "Public",
+      "privateCount": "Private",
+      "yours": "Your products",
+      "yoursHint": "Manage the products you created.",
+      "empty": "You have no products yet",
+      "emptyHint": "Start by adding your first product to the market.",
+      "emptyAction": "Create the first product"
+    },
+    "pricePlaceholder": "0.00 €",
+    "pricePerKgPlaceholder": "0.00 € / kg"
   },
   "weather": {
     "subtitle": "Weather forecast",
@@ -989,7 +1106,7 @@
   },
   "field3d": {
     "title": "3D field view",
-    "illustrative": "Plants identify the recorded species; positions and appearance are illustrative, not live growth data.",
+    "illustrative": "Each plant is the crop recorded in that zone. Shape and place are a guide, not a live measurement.",
     "loading": "Loading field view",
     "loadError": "Could not load field geometry",
     "noGeometry": "This field has no recorded boundary. Add a boundary to see its real shape.",
@@ -1167,6 +1284,46 @@
   "startup": {
     "loading": "Getting your data ready…"
   },
+  "readings": {
+    "subtitleField": "Field data · {{count}} sensors",
+    "subtitleSensor": "Sensor data · {{id}}",
+    "latest": "Latest reading",
+    "maxMin": "Max {{max}} · Min {{min}}",
+    "evolution": "Trend",
+    "recent": "Last {{count}} readings",
+    "first": "First {{time}}",
+    "last": "Last {{time}}",
+    "soilDry": "The soil is dry",
+    "soilOk": "Soil moisture is fine",
+    "soilDryAdvice": "Soil moisture is low. Check the watering, preferably early in the morning or in the evening.",
+    "soilOkAdvice": "No need to water right now. Check again tomorrow.",
+    "realOne": "Real readings from device {{id}}.",
+    "realMany": "Average of {{count}} sensors in the field.",
+    "noWeather": "Weather forecast is not included.",
+    "fieldData": "Field data",
+    "noField": "You do not have a field yet.",
+    "noDevice": "This field has no device yet.",
+    "noReading": "There is no reading yet.",
+    "lastReading": "Latest reading · {{time}}",
+    "measures": {
+      "temperature": {
+        "label": "Air temperature",
+        "short": "Temp."
+      },
+      "air_humidity": {
+        "label": "Air humidity",
+        "short": "Air"
+      },
+      "soil_humidity": {
+        "label": "Soil moisture",
+        "short": "Soil"
+      },
+      "light": {
+        "label": "Light",
+        "short": "Light"
+      }
+    }
+  },
   "simulatedData": {
     "badge": "Simulated data",
     "sensorHint": "Connect a board to see the real readings of your field.",
@@ -1205,7 +1362,16 @@
     "cancel": "Cancel",
     "errors": {
       "checkoutFailed": "Could not start checkout.",
-      "removeFailed": "Error removing the product."
+      "removeFailed": "The product could not be removed from the basket.",
+      "addFailed": "The product could not be added to the basket.",
+      "loadFailed": "The basket could not be loaded.",
+      "updateFailed": "The basket could not be updated.",
+      "invalidProduct": "The product is not valid.",
+      "invalidQuantity": "The quantity must be greater than zero.",
+      "invalidId": "The product identifier is not valid.",
+      "signIn": "Sign in to buy.",
+      "noStripeUrl": "The server did not return the Stripe URL.",
+      "quantityFailed": "The quantity could not be changed."
     }
   },
   "notifications": {
@@ -1216,7 +1382,6 @@
     "today": "Today",
     "subtitle": "Your field in 3D, live: crops, soil moisture and weather.",
     "forecastSubtitle": "Today and the next 3 days, playing: crops, soil moisture and weather.",
-    "scenarioSubtitle": "The answer to your question, day by day.",
     "openForecast": "See the next 3 days",
     "forecastBack": "Back",
     "loading": "Loading the digital twin",
@@ -1286,7 +1451,94 @@
     "readingSimulated": "Soil moisture (simulated data): {{percent}} % ({{minutes}} min ago)",
     "forecastNote": "Forecast: moisture is estimated from the expected weather and the water use of each crop.",
     "growthGain": "+{{percent}} %",
-    "thirstyShort": "Thirsty"
+    "thirstyShort": "Thirsty",
+    "scenarioSubtitle": "The answer to your question, day by day."
+  },
+  "oauth": {
+    "missingTicket": "The social return did not include a session ticket.",
+    "invalidProvider": "That social provider is not valid.",
+    "failed": "Could not sign in.",
+    "retry": "Sign in again",
+    "finishing": "Finishing sign-in with {{provider}}...",
+    "googleFailed": "Google authentication failed",
+    "signupFailed": "Could not complete social signup",
+    "xFailed": "X authentication failed",
+    "facebookFailed": "Facebook authentication failed",
+    "ticketMissing": "{{provider}} login ticket missing",
+    "authFailed": "{{provider}} authentication failed"
+  },
+  "errors": {
+    "noSession": "No session was found.",
+    "searchCrops": "Could not search crops",
+    "api": {
+      "createUser": "The account could not be created",
+      "login": "Could not sign in",
+      "privacy": "The privacy notice could not be loaded",
+      "security": "The security policy could not be loaded",
+      "dashboard": "The dashboard could not be loaded",
+      "profile": "The profile could not be loaded",
+      "saveProfile": "The profile could not be saved",
+      "pushToken": "Could not save the push token",
+      "changeEmail": "The email could not be changed",
+      "changePassword": "The password could not be changed",
+      "loadField": "The field could not be loaded",
+      "loadFields": "The fields could not be loaded",
+      "updateDevice": "The device could not be updated",
+      "removeDevice": "The device could not be removed",
+      "linkDevice": "The device could not be linked",
+      "savePosition": "The position could not be saved",
+      "createField": "The field could not be created",
+      "locationNotFound": "This location was not found",
+      "saveField": "The field could not be saved",
+      "deleteField": "The field could not be deleted",
+      "addressNotFound": "Address not found for this location",
+      "geometrySupport": "The backend must be updated before saving field boundaries and zones",
+      "recoveryEmail": "The recovery email could not be sent",
+      "loadTasks": "The tasks could not be loaded",
+      "createTask": "The task could not be created",
+      "updateTask": "The task could not be updated",
+      "deleteTask": "The task could not be deleted",
+      "deleteRecommendation": "The recommendation could not be deleted",
+      "updateRecommendation": "The recommendation could not be updated",
+      "faoSuggest": "FAO crop suggestions are unavailable",
+      "faoSave": "The selected FAO crop could not be saved",
+      "loadCrops": "Could not load crops",
+      "loadCrop": "The crop could not be loaded",
+      "searchCrops": "Could not search crops",
+      "cropCount": "Could not load the crop count",
+      "createCrop": "Could not create the crop",
+      "updateCrop": "Could not update the crop",
+      "deleteCrop": "Could not delete the crop",
+      "loadZones": "Could not load field zones",
+      "deleteZone": "The zone could not be deleted",
+      "loadFieldCrops": "Could not load the field crops",
+      "fieldCropCount": "Could not load the field crop count",
+      "loadFieldCrop": "The field crop could not be loaded",
+      "updateFieldCrop": "Could not update the field crop",
+      "deleteFieldCrop": "Could not delete the field crop",
+      "imageFile": "The browser did not return the selected image.",
+      "readImage": "The selected image could not be read.",
+      "searchNews": "Could not search news",
+      "loadProduct": "The product could not be loaded",
+      "loadNews": "Could not load the news",
+      "loadProducts": "Could not load the market products",
+      "loadNewsItem": "The news item could not be loaded",
+      "searchProducts": "Could not search products",
+      "newsCount": "Could not load the news count",
+      "productCount": "Could not load the product count",
+      "noSession": "There is no active session. Sign in again.",
+      "createProduct": "The product could not be created",
+      "signIn": "Sign in to continue.",
+      "server": "Something went wrong while talking to the server.",
+      "sessionExpired": "The session has expired. Sign in again.",
+      "createProvider": "The provider account could not be created",
+      "loadRecommendations": "Could not load the field recommendations",
+      "recommendationsInvalid": "The recommendations response is not valid",
+      "refreshRecommendations": "The recommendations could not be refreshed",
+      "diagnosis": "The diagnosis could not be completed",
+      "diagnosisHistory": "The diagnosis history could not be loaded",
+      "managerAccess": "Could not check product manager access"
+    }
   },
   "gardenChat": {
     "open": "Ask the garden",

@@ -52,12 +52,15 @@ export type FieldSceneData = {
   devices?: { id: string; x: number; z: number }[];
 };
 
-/** Illustrative scale for field-wide readability; it is not a measured plant height. */
+/**
+ * Illustrative scale, not a measured plant height. It grows with the field so
+ * a crop keeps the same size on screen when the camera steps back.
+ */
 export function visualPlantScale(
   field: Pick<FieldSceneData, 'width' | 'depth'>,
 ): number {
-  const extent = Math.max(field.width, field.depth);
-  return Math.min(5, Math.max(1.5, (2.5 * extent) / 90));
+  const extent = Math.max(field.width, field.depth, 1);
+  return Math.max(1.5, (2.5 * extent) / 90);
 }
 
 const RADIUS = 6371008.8;
@@ -297,4 +300,22 @@ export function plantPositions(
     }
   }
   return positions;
+}
+
+/** Index of the plant closest to a touch on the field plane. */
+export function nearestPlantIndex(
+  positions: LocalPoint[],
+  x: number,
+  z: number,
+): number {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  positions.forEach((point, index) => {
+    const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
+    if (distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  });
+  return best;
 }

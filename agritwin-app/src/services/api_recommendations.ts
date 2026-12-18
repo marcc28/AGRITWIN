@@ -62,12 +62,12 @@ export async function getFieldRecommendations(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'Error obtenint les recomanacions del camp',
+        : 'errors.api.loadRecommendations',
     );
   }
 
   if (!Array.isArray(data)) {
-    throw new Error('La resposta de les recomanacions no és vàlida');
+    throw new Error('errors.api.recommendationsInvalid');
   }
 
   // Ens assegurem que només es mostrin les recomanacions
@@ -107,11 +107,11 @@ export async function refreshFieldRecommendations(
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : 'No s’han pogut actualitzar les recomanacions',
+        : 'errors.api.refreshRecommendations',
     );
   }
   if (!Array.isArray(data)) {
-    throw new Error('La resposta de les recomanacions no és vàlida');
+    throw new Error('errors.api.recommendationsInvalid');
   }
 
   return (data as Recommendation[]).filter(

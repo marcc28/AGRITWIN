@@ -496,7 +496,7 @@ export default function EditProductScreen() {
           {/* CAPÇALERA */}
 
           <View style={styles.header}>
-            <Text style={styles.eyebrow}>AGRITWIN · MARKET</Text>
+            <Text style={styles.eyebrow}>{t('market.brandEyebrow')}</Text>
 
             <Text style={styles.title}>{t('market.editProduct.title')}</Text>
 

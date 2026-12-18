@@ -37,8 +37,7 @@ import { FieldOptionChips } from '../components/FieldOptionChips';
 import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
-import { FieldSectionPicker } from '../components/FieldSectionPicker';
-import MapCanvas from '../components/field-location/MapCanvas';
+import { FieldZonesStep } from '../components/FieldZonesStep';
 import type { MapPoint } from '../components/field-location/types';
 import {
   AREA_UNITS,
@@ -54,6 +53,7 @@ import { useCachedQuery } from '../hooks/use-cached-query';
 
 /** The form reuses garden data loaded less than this long ago. */
 const FORM_DATA_MAX_AGE_MS = 15 * 1000;
+const REQUIRES_BOUNDARY = ['open_field', 'greenhouse', 'orchard'];
 
 export default function EditFieldScreen() {
   const { t } = useTranslation();
@@ -79,13 +79,9 @@ export default function EditFieldScreen() {
   const [plantingHistory, setPlantingHistory] = useState<
     { crop: string; period: string; section: string | null }[]
   >([]);
-  const [sectionOpen, setSectionOpen] = useState(false);
-  const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [boundaryChanged, setBoundaryChanged] = useState(false);
   const [point, setPoint] = useState<MapPoint | null>(null);
-  const [geometryPicker, setGeometryPicker] = useState<
-    'view' | 'edit' | 'redraw' | null
-  >(null);
+  const [boundaryOpen, setBoundaryOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(defaultPhotoIndex(fieldId));
   const [photoData, setPhotoData] = useState<string | null>(null);
@@ -125,11 +121,21 @@ export default function EditFieldScreen() {
     }
     return true;
   }
+  function boundaryMissing() {
+    return REQUIRES_BOUNDARY.includes(fieldType) && !boundary;
+  }
   function navigateStep(target: number) {
-    if (target <= step || validateRequired(step)) {
-      setStep(target);
-      setErrorMessage('');
+    if (target > step) {
+      if (!validateRequired(step)) return;
+      if (step <= 2 && target > 2 && boundaryMissing()) {
+        setStep(2);
+        setBoundaryOpen(true);
+        setErrorMessage(t('settings.createField.boundary.required'));
+        return;
+      }
     }
+    setStep(target);
+    setErrorMessage('');
   }
 
   const [existingDevices, setExistingDevices] = useState<FieldDevice[]>([]);
@@ -211,8 +217,7 @@ export default function EditFieldScreen() {
         const photo = await getFieldPhotoIndex(fieldId);
         const auth = await getAuth();
         if (!mounted.current || activeFieldId.current !== fieldId) return;
-        if (!auth?.token)
-          throw new Error('No s’ha trobat el token d’autenticació');
+        if (!auth?.token) throw new Error(t('errors.noSession'));
         setPhotoIndex(photo);
         setLoading(false);
       } catch (error) {
@@ -224,7 +229,7 @@ export default function EditFieldScreen() {
         }
         setErrorMessage(
           error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('settings.errors.loadGarden'),
         );
         setLoading(false);
@@ -242,7 +247,7 @@ export default function EditFieldScreen() {
     if (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.loadGarden'),
       );
       setLoading(false);
@@ -292,7 +297,7 @@ export default function EditFieldScreen() {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.createField.errors.deviceSaveFailed'),
       );
     }
@@ -305,16 +310,9 @@ export default function EditFieldScreen() {
     if (m2 !== null && Number.isFinite(m2)) setSizeValue(displayArea(m2, unit));
     setAreaUnit(unit);
   }
-  function removeBoundary() {
-    setBoundary(null);
-    setExcludedZones([]);
-    setSections([]);
-    setBoundaryChanged(true);
-    setSizeValue('');
-  }
   async function applyGeometry(points: MapPoint[], zones: MapPoint[][]) {
     const geometry = fieldGeometry(points, zones);
-    setGeometryPicker(null);
+    setBoundaryOpen(false);
     setBoundary(points);
     setExcludedZones(zones);
     setBoundaryChanged(true);
@@ -332,7 +330,9 @@ export default function EditFieldScreen() {
         selectedPoint.lat,
         selectedPoint.lon,
       );
-      if (!found.label?.trim()) throw new Error('Address unavailable');
+      if (!found.label?.trim()) {
+        throw new Error(t('settings.createField.errors.addressUnavailable'));
+      }
       setLocation(found.label.slice(0, 255));
     } catch (error) {
       if (isAuthError(error)) {
@@ -349,6 +349,12 @@ export default function EditFieldScreen() {
   async function handleAccept() {
     if (locating) return;
     if (!validateRequired(2)) return;
+    if (boundaryMissing()) {
+      setStep(2);
+      setBoundaryOpen(true);
+      setErrorMessage(t('settings.createField.boundary.required'));
+      return;
+    }
     const trimmedName = name.trim();
     const parsedSize = areaM2;
 
@@ -380,7 +386,7 @@ export default function EditFieldScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.saveGarden');
       setErrorMessage(message);
     } finally {
@@ -398,14 +404,8 @@ export default function EditFieldScreen() {
           'zones',
           'devices',
         ].map((key) => ({
-          title:
-            key === 'zones'
-              ? t('settings.fieldExtras.zones')
-              : t(`settings.fieldForm.steps.${key}.title`),
-          hint:
-            key === 'zones'
-              ? t('settings.fieldExtras.zoneEditorHint')
-              : t(`settings.fieldForm.steps.${key}.hint`),
+          title: t(`settings.fieldForm.steps.${key}.title`),
+          hint: t(`settings.fieldForm.steps.${key}.hint`),
         }))}
         currentStep={step}
         onStepChange={navigateStep}
@@ -542,8 +542,18 @@ export default function EditFieldScreen() {
                   soilType={soilType}
                   onFieldType={(value) => {
                     setFieldType(value);
-                    if (!BORDER_FIELD_TYPES.includes(value) && boundary)
-                      removeBoundary();
+                    if (!BORDER_FIELD_TYPES.includes(value)) {
+                      setBoundary(null);
+                      setExcludedZones([]);
+                      setSections([]);
+                      setBoundaryChanged(true);
+                      return;
+                    }
+                    if (REQUIRES_BOUNDARY.includes(value) && !boundary) {
+                      setBoundaryOpen(true);
+                    } else if (!REQUIRES_BOUNDARY.includes(value)) {
+                      setBoundaryOpen(false);
+                    }
                   }}
                   onSoilType={setSoilType}
                   disabled={saving || locating}
@@ -553,67 +563,39 @@ export default function EditFieldScreen() {
                       <Text style={areaStyles.boundaryTitle}>
                         {t('settings.createField.boundary.section')}
                       </Text>
+                      <Text style={areaStyles.coordsHint}>
+                        {t(
+                          `settings.createField.boundary.${
+                            REQUIRES_BOUNDARY.includes(fieldType)
+                              ? 'required'
+                              : 'optional'
+                          }`,
+                        )}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        style={areaStyles.boundaryButton}
+                        disabled={saving || locating}
+                        onPress={() => setBoundaryOpen(true)}
+                      >
+                        <Ionicons
+                          name="map-outline"
+                          size={20}
+                          color={Colors.light.primaryDark}
+                        />
+                        <Text style={areaStyles.boundaryTitle}>
+                          {t(
+                            `settings.createField.boundary.${boundary ? 'edit' : 'draw'}`,
+                          )}
+                        </Text>
+                      </Pressable>
                       {boundary ? (
-                        <>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={saving || locating}
-                            onPress={() => setGeometryPicker('view')}
-                            style={areaStyles.boundaryButton}
-                          >
-                            <Text style={areaStyles.boundaryTitle}>
-                              {t('settings.createField.boundary.view')}
-                            </Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={saving || locating}
-                            onPress={() => setGeometryPicker('edit')}
-                            style={areaStyles.boundaryButton}
-                          >
-                            <Text style={areaStyles.boundaryTitle}>
-                              {t('settings.createField.boundary.edit')}
-                            </Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={saving || locating}
-                            onPress={() => setGeometryPicker('redraw')}
-                          >
-                            <Text style={areaStyles.lookupText}>
-                              {t('settings.createField.boundary.redraw')}
-                            </Text>
-                          </Pressable>
-                          <Text style={areaStyles.coordsHint}>
-                            {t('settings.createField.boundary.replaceHint')}
-                          </Text>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={saving || locating}
-                            onPress={removeBoundary}
-                          >
-                            <Text style={areaStyles.lookupText}>
-                              {t('settings.createField.boundary.remove')}
-                            </Text>
-                          </Pressable>
-                        </>
-                      ) : (
-                        <>
-                          <Text style={areaStyles.coordsHint}>
-                            {t('settings.createField.boundary.noBoundary')}
-                          </Text>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={saving || locating}
-                            onPress={() => setGeometryPicker('redraw')}
-                            style={areaStyles.boundaryButton}
-                          >
-                            <Text style={areaStyles.boundaryTitle}>
-                              {t('settings.createField.boundary.draw')}
-                            </Text>
-                          </Pressable>
-                        </>
-                      )}
+                        <Text style={areaStyles.coords}>
+                          {t('settings.createField.boundary.corners', {
+                            count: boundary.length,
+                          })}
+                        </Text>
+                      ) : null}
                     </View>
                   ) : null}
                 </FieldOptionChips>
@@ -630,7 +612,12 @@ export default function EditFieldScreen() {
                   accessibilityLabel={t(
                     `settings.createField.${excludedZones.length ? 'netAreaLabel' : 'areaLabel'}`,
                   )}
-                  editable={!saving && !locating && !boundary}
+                  editable={
+                    !saving &&
+                    !locating &&
+                    !boundary &&
+                    !REQUIRES_BOUNDARY.includes(fieldType)
+                  }
                 />
                 <FieldFormError error={visibleError('area')} />
                 <Text style={areaStyles.coordsHint}>
@@ -656,106 +643,15 @@ export default function EditFieldScreen() {
               </View>
             ) : null}
             {step === 3 ? (
-              <View style={styles.card}>
-                <Text style={styles.label}>
-                  {t('settings.fieldExtras.zones')}
-                </Text>
-                <Text style={areaStyles.coordsHint}>
-                  {t('settings.fieldExtras.zoneEditorHint')}
-                </Text>
-                {boundary ? (
-                  <>
-                    <View
-                      style={{ height: 320, width: '100%', marginVertical: 12 }}
-                    >
-                      <MapCanvas
-                        point={point}
-                        onSelect={() => undefined}
-                        boundary={boundary}
-                        excludedZones={excludedZones}
-                        sections={sections.map((section) => section.points)}
-                        onBoundaryChange={() => undefined}
-                        readOnly
-                      />
-                    </View>
-                    <Text style={areaStyles.coordsHint}>
-                      {t('settings.fieldZonePreview.legend')}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={areaStyles.boundaryButton}
-                      onPress={() => setGeometryPicker('view')}
-                      disabled={saving || locating}
-                    >
-                      <Text style={areaStyles.boundaryTitle}>
-                        {t('settings.createField.boundary.view')}
-                      </Text>
-                    </Pressable>
-                    {sections.map((section, index) => (
-                      <View key={section.name} style={areaStyles.chipRow}>
-                        <Pressable
-                          accessibilityRole="button"
-                          style={areaStyles.boundaryButton}
-                          onPress={() => {
-                            setSectionIndex(index);
-                            setSectionOpen(true);
-                          }}
-                          disabled={saving || locating}
-                        >
-                          <Text style={areaStyles.boundaryTitle}>
-                            {t('settings.fieldExtras.editZone', {
-                              name: section.name,
-                            })}
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole="button"
-                          style={areaStyles.boundaryButton}
-                          onPress={() =>
-                            setSections(sections.filter((_, i) => i !== index))
-                          }
-                          disabled={saving || locating}
-                        >
-                          <Text style={areaStyles.boundaryTitle}>
-                            {t('settings.fieldExtras.deleteZone', {
-                              name: section.name,
-                            })}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    ))}
-                    <Pressable
-                      accessibilityRole="button"
-                      style={areaStyles.boundaryButton}
-                      onPress={() => {
-                        setSectionIndex(null);
-                        setSectionOpen(true);
-                      }}
-                      disabled={saving || locating}
-                    >
-                      <Text style={areaStyles.boundaryTitle}>
-                        {t('settings.fieldExtras.addZone')}
-                      </Text>
-                    </Pressable>
-                  </>
-                ) : (
-                  <>
-                    <Text style={areaStyles.coordsHint}>
-                      {t('settings.createField.boundary.noBoundary')}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={areaStyles.boundaryButton}
-                      onPress={() => setGeometryPicker('redraw')}
-                      disabled={saving || locating}
-                    >
-                      <Text style={areaStyles.boundaryTitle}>
-                        {t('settings.createField.boundary.draw')}
-                      </Text>
-                    </Pressable>
-                  </>
-                )}
-              </View>
+              <FieldZonesStep
+                boundary={boundary}
+                excludedZones={excludedZones}
+                sections={sections}
+                point={point}
+                unit={areaUnit}
+                disabled={saving || locating}
+                onChange={setSections}
+              />
             ) : null}
             {step === 4 ? (
               <View style={styles.card}>
@@ -782,32 +678,17 @@ export default function EditFieldScreen() {
           </>
         )}
       </FieldFormSteps>
-      {geometryPicker ? (
+      {boundaryOpen ? (
         <FieldBoundaryPicker
           initialPoint={point}
-          initialBoundary={geometryPicker === 'redraw' ? [] : (boundary ?? [])}
-          initialExcludedZones={
-            geometryPicker === 'redraw' ? [] : excludedZones
-          }
+          initialBoundary={boundary ?? []}
+          initialExcludedZones={excludedZones}
           sections={sections.map((section) => section.points)}
           unit={areaUnit}
-          readOnly={geometryPicker === 'view'}
-          onCancel={() => setGeometryPicker(null)}
+          onCancel={() => setBoundaryOpen(false)}
           onConfirm={(points, zones) => {
             void applyGeometry(points, zones);
           }}
-        />
-      ) : null}
-      {sectionOpen ? (
-        <FieldSectionPicker
-          point={point}
-          sectionIndex={sectionIndex}
-          sections={sections}
-          boundary={boundary ?? []}
-          excludedZones={excludedZones}
-          unit={areaUnit}
-          onCancel={() => setSectionOpen(false)}
-          onChange={setSections}
         />
       ) : null}
     </View>

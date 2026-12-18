@@ -22,8 +22,14 @@ function CropSuggestInput({
   onChange: (patch: Partial<PlantingDraft>) => void;
 }) {
   const [suggestions, setSuggestions] = useState<FaoCropSuggestion[]>([]);
-  const { i18n } = useTranslation();
-  const language = i18n?.resolvedLanguage || i18n?.language || 'ca';
+  const [searchState, setSearchState] = useState<'idle' | 'empty' | 'error'>(
+    'idle',
+  );
+  const { t, i18n } = useTranslation();
+  const language = (i18n?.resolvedLanguage || i18n?.language || 'ca').slice(
+    0,
+    2,
+  );
   useEffect(() => {
     if (draft.fao_id || draft.crop.trim().length < 2) return;
     let active = true;
@@ -32,9 +38,14 @@ function CropSuggestInput({
         const auth = await getAuth();
         if (!auth?.token) return;
         const found = await suggestFaoCrops(draft.crop, auth.token, language);
-        if (active) setSuggestions(found);
-      } catch {
-        if (active) setSuggestions([]);
+        if (!active) return;
+        setSuggestions(found);
+        setSearchState(found.length ? 'idle' : 'empty');
+      } catch (error) {
+        if (!active) return;
+        setSuggestions([]);
+        const message = error instanceof Error ? error.message : '';
+        setSearchState(/no crops found/i.test(message) ? 'empty' : 'error');
       }
     }, 250);
     return () => {
@@ -50,6 +61,7 @@ function CropSuggestInput({
         value={draft.crop}
         onChangeText={(crop) => {
           setSuggestions([]);
+          setSearchState('idle');
           onChange({ crop, fao_id: null });
         }}
         placeholder={placeholder}
@@ -57,23 +69,45 @@ function CropSuggestInput({
         maxLength={100}
         editable={!disabled}
       />
+      {!draft.fao_id && suggestions.length > 0 ? (
+        <View style={editorStyles.suggestions}>
+          {suggestions.map((crop) => (
+            <Pressable
+              key={crop.fao_id}
+              accessibilityRole="button"
+              accessibilityLabel={`${crop.name} (FAO ${crop.fao_id})`}
+              onPress={() => {
+                onChange({ crop: crop.name, fao_id: crop.fao_id });
+                setSuggestions([]);
+                setSearchState('idle');
+              }}
+            >
+              <Text style={editorStyles.suggestion}>
+                {crop.name}
+                {crop.scientific_name ? ` · ${crop.scientific_name}` : ''}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {!draft.fao_id && searchState === 'empty' ? (
+        <Text style={editorStyles.note}>
+          {t('settings.fieldPlanting.noMatches')}
+        </Text>
+      ) : null}
+      {!draft.fao_id && searchState === 'error' ? (
+        <Text style={editorStyles.note}>
+          {t('settings.fieldPlanting.searchFailed')}
+        </Text>
+      ) : null}
       {!draft.fao_id &&
-        suggestions.map((crop) => (
-          <Pressable
-            key={crop.fao_id}
-            accessibilityRole="button"
-            accessibilityLabel={`${crop.name} (FAO ${crop.fao_id})`}
-            onPress={() => {
-              onChange({ crop: crop.name, fao_id: crop.fao_id });
-              setSuggestions([]);
-            }}
-          >
-            <Text style={editorStyles.suggestion}>
-              {crop.name}
-              {crop.scientific_name ? ` · ${crop.scientific_name}` : ''}
-            </Text>
-          </Pressable>
-        ))}
+      suggestions.length === 0 &&
+      draft.crop.trim().length >= 2 &&
+      searchState === 'idle' ? (
+        <Text style={editorStyles.note}>
+          {t('settings.fieldPlanting.pickFromList')}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -98,130 +132,87 @@ export function PlantingHistoryEditor({
     textStyle: styles.chipText,
     selectedTextStyle: styles.chipTextSelected,
   };
-  const update = (id: number, patch: Partial<PlantingDraft>) => {
-    onChange(
-      drafts.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft)),
+  const zones: Array<string | null> =
+    sectionNames.length > 0 ? sectionNames : [null];
+  function draftFor(zone: string | null, index: number): PlantingDraft {
+    const found = drafts.find((draft) =>
+      zone === null
+        ? draft.sections == null
+        : draft.sections?.length === 1 && draft.sections[0] === zone,
     );
-  };
+    return (
+      found ?? {
+        id: index + 1,
+        crop: '',
+        period: 'current',
+        sections: zone ? [zone] : null,
+      }
+    );
+  }
+  function updateZone(
+    zone: string | null,
+    index: number,
+    patch: Partial<PlantingDraft>,
+  ) {
+    const next = zones.map((name, item) => {
+      const current = draftFor(name, item);
+      if (item !== index) return current;
+      return {
+        ...current,
+        ...patch,
+        sections: name ? [name] : null,
+      };
+    });
+    onChange(next);
+  }
   return (
     <View style={editorStyles.list}>
       <Text style={styles.label}>
         {t('settings.fieldExtras.plantingQuestion')}
       </Text>
-      {drafts.map((draft, index) => (
-        <View key={draft.id} style={editorStyles.record}>
-          <View style={editorStyles.heading}>
+      {zones.map((zone, index) => {
+        const draft = draftFor(zone, index);
+        const title =
+          zone ??
+          t(
+            sectionNames.length
+              ? 'settings.fieldPlanting.allZones'
+              : 'settings.fieldExtras.wholeField',
+          );
+        return (
+          <View key={zone ?? 'field'} style={editorStyles.record}>
+            <Text style={styles.label}>{title}</Text>
+            <CropSuggestInput
+              draft={draft}
+              label={t('settings.fieldPlanting.cropNumber', {
+                number: index + 1,
+              })}
+              placeholder={t('settings.fieldPlanting.cropPlaceholder')}
+              disabled={disabled}
+              onChange={(patch) => updateZone(zone, index, patch)}
+            />
             <Text style={styles.label}>
-              {t('settings.fieldPlanting.cropNumber', { number: index + 1 })}
+              {t('settings.fieldPlanting.period')}
             </Text>
-            {drafts.length > 1 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('settings.fieldPlanting.removeCrop', {
-                  number: index + 1,
-                })}
-                onPress={() =>
-                  onChange(drafts.filter((item) => item.id !== draft.id))
-                }
+            <View style={styles.chipRow}>
+              <OptionChip
+                {...chipStyles}
+                label={t('settings.fieldExtras.current')}
+                selected={draft.period === 'current'}
+                onPress={() => updateZone(zone, index, { period: 'current' })}
                 disabled={disabled}
-              >
-                <Text style={editorStyles.remove}>
-                  {t('settings.fieldPlanting.remove')}
-                </Text>
-              </Pressable>
-            ) : null}
+              />
+              <OptionChip
+                {...chipStyles}
+                label={t('settings.fieldExtras.lastYear')}
+                selected={draft.period === 'last-year'}
+                onPress={() => updateZone(zone, index, { period: 'last-year' })}
+                disabled={disabled}
+              />
+            </View>
           </View>
-          <CropSuggestInput
-            draft={draft}
-            label={t('settings.fieldPlanting.cropNumber', {
-              number: index + 1,
-            })}
-            placeholder={t('settings.fieldPlanting.cropPlaceholder')}
-            disabled={disabled}
-            onChange={(patch) => update(draft.id, patch)}
-          />
-          <Text style={styles.label}>{t('settings.fieldPlanting.period')}</Text>
-          <View style={styles.chipRow}>
-            <OptionChip
-              {...chipStyles}
-              label={t('settings.fieldExtras.current')}
-              selected={draft.period === 'current'}
-              onPress={() => update(draft.id, { period: 'current' })}
-              disabled={disabled}
-            />
-            <OptionChip
-              {...chipStyles}
-              label={t('settings.fieldExtras.lastYear')}
-              selected={draft.period === 'last-year'}
-              onPress={() => update(draft.id, { period: 'last-year' })}
-              disabled={disabled}
-            />
-          </View>
-          <Text style={styles.label}>
-            {t('settings.fieldPlanting.cropZones')}
-          </Text>
-          <View style={styles.chipRow}>
-            <OptionChip
-              {...chipStyles}
-              label={t(
-                sectionNames.length
-                  ? 'settings.fieldPlanting.allZones'
-                  : 'settings.fieldExtras.wholeField',
-              )}
-              selected={draft.sections === null}
-              onPress={() => update(draft.id, { sections: null })}
-              disabled={disabled}
-            />
-            {sectionNames.map((name) => {
-              const selected =
-                draft.sections === null || draft.sections.includes(name);
-              return (
-                <OptionChip
-                  {...chipStyles}
-                  key={name}
-                  label={name}
-                  selected={selected}
-                  onPress={() => {
-                    const next =
-                      draft.sections === null
-                        ? [name]
-                        : selected
-                          ? draft.sections.length > 1
-                            ? draft.sections.filter((item) => item !== name)
-                            : draft.sections
-                          : [...draft.sections, name];
-                    update(draft.id, {
-                      sections:
-                        next.length === sectionNames.length ? null : next,
-                    });
-                  }}
-                  disabled={disabled}
-                />
-              );
-            })}
-          </View>
-        </View>
-      ))}
-      <Pressable
-        accessibilityRole="button"
-        style={styles.boundaryButton}
-        onPress={() =>
-          onChange([
-            ...drafts,
-            {
-              id: Math.max(...drafts.map((draft) => draft.id), 0) + 1,
-              crop: '',
-              period: 'current',
-              sections: null,
-            },
-          ])
-        }
-        disabled={disabled}
-      >
-        <Text style={styles.boundaryTitle}>
-          {t('settings.fieldPlanting.addCrop')}
-        </Text>
-      </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -241,5 +232,14 @@ const editorStyles = StyleSheet.create({
     gap: 8,
   },
   remove: { color: Colors.light.primaryDark, textDecorationLine: 'underline' },
+  suggestions: {
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    overflow: 'hidden',
+  },
   suggestion: { padding: 10, color: Colors.light.primaryDark },
+  note: { marginTop: 6, color: Colors.light.textSecondary, fontSize: 13 },
 });

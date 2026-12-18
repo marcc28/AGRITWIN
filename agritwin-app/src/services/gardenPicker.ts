@@ -46,6 +46,33 @@ export function subscribeGardenPicker(listener: Listener) {
 let loadingPromise: Promise<Field[]> | null = null;
 let loadingUsername: string | null = null;
 let loadedUsername: string | null = null;
+let requestGeneration = 0;
+const pinnedFieldIds = new Set<number>();
+
+/** Keeps a garden that was just created, even if a list loaded earlier is still empty. */
+export function rememberGardenField(field: Field): void {
+  pinnedFieldIds.add(field.id);
+  const fields = state.fields.some((item) => item.id === field.id)
+    ? state.fields.map((item) => (item.id === field.id ? field : item))
+    : [...state.fields, field];
+  state = { ...state, fields, loaded: true, refreshing: false };
+  notify();
+  void cacheFields(fields);
+  queryClient.setQueryData(queryKeys.fields, fields);
+}
+
+function mergePinned(incoming: Field[]): Field[] {
+  if (pinnedFieldIds.size === 0) return incoming;
+  if (incoming.length > 0) {
+    const ids = new Set(incoming.map((field) => field.id));
+    for (const id of pinnedFieldIds) {
+      if (ids.has(id)) pinnedFieldIds.delete(id);
+    }
+    return incoming;
+  }
+  const kept = state.fields.filter((field) => pinnedFieldIds.has(field.id));
+  return kept.length > 0 ? kept : incoming;
+}
 
 async function getCacheKey(): Promise<string | null> {
   const auth = await getAuth();
@@ -105,6 +132,7 @@ export async function loadGardenPickerFields(
 
   if (loadedUsername !== username) {
     loadedUsername = username;
+    pinnedFieldIds.clear();
     state = {
       ...state,
       fields: [],
@@ -119,10 +147,11 @@ export async function loadGardenPickerFields(
     return state.fields;
   }
 
-  if (loadingPromise && loadingUsername === username) {
+  if (!forceRefresh && loadingPromise && loadingUsername === username) {
     return loadingPromise;
   }
 
+  const generation = ++requestGeneration;
   state = { ...state, refreshing: true };
   notify();
 
@@ -139,26 +168,27 @@ export async function loadGardenPickerFields(
     return getFields();
   })()
     .then((fields) => {
-      if (loadedUsername !== username) {
+      if (generation !== requestGeneration || loadedUsername !== username) {
         return fields;
       }
 
+      const nextFields = mergePinned(fields);
       state = {
         ...state,
-        fields,
+        fields: nextFields,
         loaded: true,
         refreshing: false,
       };
       loadedUsername = username;
 
       notify();
-      void cacheFields(fields);
+      void cacheFields(nextFields);
       // Same list for the screens that read it from the shared cache.
-      queryClient.setQueryData(queryKeys.fields, fields);
-      return fields;
+      queryClient.setQueryData(queryKeys.fields, nextFields);
+      return nextFields;
     })
     .catch((error) => {
-      if (loadedUsername === username) {
+      if (generation === requestGeneration && loadedUsername === username) {
         state = { ...state, refreshing: false };
         notify();
       }

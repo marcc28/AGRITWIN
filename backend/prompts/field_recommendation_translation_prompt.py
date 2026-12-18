@@ -21,6 +21,7 @@ def build_translation_prompt(
     content: dict | list,
     language: str,
     source_language: str | None = None,
+    note: str | None = None,
 ) -> str:
     """Build a structure-preserving prompt for translating agricultural JSON."""
     normalized_language = language.strip().replace("_", "-").lower()
@@ -31,6 +32,8 @@ def build_translation_prompt(
     )
     if normalized_language != base_language:
         target_language = f"{target_language} ({normalized_language})"
+
+    extra = f"- {note.strip()}\n" if note and note.strip() else ""
 
     source_instruction = ""
     if source_language:
@@ -62,6 +65,7 @@ RULES
 - Do not translate enum values, categories, or status codes.
 - Return only one valid JSON value with the same top-level type as the input.
 - Do not include Markdown or explanations.
+{extra}
 
 INPUT JSON:
 {serialized_content}

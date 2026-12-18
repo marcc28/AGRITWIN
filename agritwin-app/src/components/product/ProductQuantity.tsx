@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Colors } from '../../constants/theme';
 import { getProductStyles } from '../../styles/product.styles';
@@ -19,6 +20,7 @@ export default function ProductQuantity({
   outOfStock,
   onChange,
 }: Props) {
+  const { t } = useTranslation();
   const cannotDecrease = quantity <= 1;
   const cannotIncrease = quantity >= available || outOfStock;
 
@@ -26,8 +28,12 @@ export default function ProductQuantity({
     <View style={styles.quantityPanel}>
       <View style={styles.quantityHeader}>
         <View>
-          <Text style={styles.quantityTitle}>Quantitat</Text>
-          <Text style={styles.quantityHint}>Selecciona els kg que vols</Text>
+          <Text style={styles.quantityTitle}>
+            {t('market.productDisplay.quantity')}
+          </Text>
+          <Text style={styles.quantityHint}>
+            {t('market.productDisplay.quantityHint')}
+          </Text>
         </View>
 
         <Text style={styles.quantityUnit}>kg</Text>
@@ -36,7 +42,7 @@ export default function ProductQuantity({
       <View style={styles.quantityRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Reduir quantitat"
+          accessibilityLabel={t('market.productDisplay.decrease')}
           style={[
             styles.quantityButton,
             cannotDecrease && styles.disabledButton,
@@ -54,7 +60,7 @@ export default function ProductQuantity({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Augmentar quantitat"
+          accessibilityLabel={t('market.productDisplay.increase')}
           style={[
             styles.quantityButton,
             cannotIncrease && styles.disabledButton,
