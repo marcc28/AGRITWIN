@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { Keyboard, KeyboardAvoidingView } from 'react-native';
 import { router } from 'expo-router';
 
 import GardenChatScreen from '@/app/garden-chat';
@@ -301,6 +302,32 @@ describe('GardenChatScreen', () => {
     expect(screen.getByTestId('garden-chat-loading')).toBeTruthy();
     expect(screen.queryByTestId('garden-chat-no-garden')).toBeNull();
     expect(screen.queryByTestId('garden-chat-input')).toBeNull();
+  });
+
+  it('lifts the question bar above the keyboard on every system', () => {
+    const remove = jest.fn();
+    const addListener = jest
+      .spyOn(Keyboard, 'addListener')
+      .mockReturnValue({ remove } as unknown as ReturnType<
+        typeof Keyboard.addListener
+      >);
+    const { unmount } = render(<GardenChatScreen />);
+
+    expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBe(
+      'padding',
+    );
+    expect(addListener).toHaveBeenCalledWith(
+      'keyboardDidShow',
+      expect.any(Function),
+    );
+    // The newest message is scrolled into sight when the keyboard opens.
+    const onShow = addListener.mock.calls.find(
+      ([event]) => event === 'keyboardDidShow',
+    )?.[1] as () => void;
+    expect(() => onShow()).not.toThrow();
+    unmount();
+    expect(remove).toHaveBeenCalled();
+    addListener.mockRestore();
   });
 
   it('asks to choose a garden first', () => {

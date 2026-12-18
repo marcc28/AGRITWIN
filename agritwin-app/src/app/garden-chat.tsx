@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -135,6 +135,14 @@ export default function GardenChatScreen() {
   }, [messages.length, asking]);
 
   useEffect(() => {
+    // The newest message stays in sight above the keyboard.
+    const subscription = Keyboard.addListener('keyboardDidShow', () =>
+      scrollRef.current?.scrollToEnd({ animated: true }),
+    );
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
     // Another answer on the 3D starts from its first day.
     setShownDay(0);
   }, [shown?.id]);
@@ -166,7 +174,9 @@ export default function GardenChatScreen() {
     <KeyboardAvoidingView
       testID="garden-chat-screen"
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Android draws edge to edge, so the window no longer shrinks for the
+      // keyboard: the screen lifts the question bar itself on both systems.
+      behavior="padding"
     >
       <View style={[styles.header, { paddingTop: 14 + insets.top }]}>
         <Pressable
