@@ -398,11 +398,56 @@ async def test_gemini_answers_from_the_data_and_picks_one_product(db):
 async def test_a_product_that_was_not_given_is_never_suggested(db):
     ask = Recorder(json.dumps({"answer": "Buy this.", "product_id": str(HIDDEN_ID)}))
 
-    result = await GardenAdviceService(db, ask).answer("Quin adob?", "ca", 1)
+    result = await GardenAdviceService(db, ask).answer("Les fulles tenen pugó?", "ca", 1)
 
     assert result.source == "gemini"
-    assert result.advice.products == []
-    assert result.advice.suggested_product_id is None
+    assert HIDDEN_ID not in [item.id for item in result.advice.products]
+    assert result.advice.suggested_product_id != HIDDEN_ID
+
+
+async def test_a_fertilizer_question_always_gets_a_market_product(db):
+    # Gemini picked no product, or one that was not given: the best match is used.
+    for product_id in (None, str(HIDDEN_ID)):
+        ask = Recorder(json.dumps({"answer": "Use some fertilizer.", "product_id": product_id}))
+
+        result = await GardenAdviceService(db, ask).answer("Quin adob?", "ca", 1)
+
+        assert result.advice.topic == "fertilizer"
+        assert len(result.advice.products) == 1
+        assert result.advice.suggested_product_id == result.advice.products[0].id
+        assert result.advice.suggested_product_id != HIDDEN_ID
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Cosa posso usare per far crescere meglio le piante?",
+        "¿Qué uso para que crezcan mis tomates?",
+        "What helps my plants grow?",
+    ],
+)
+def test_helping_the_plants_grow_is_a_fertilizer_question(question):
+    assert topic_of(question) == "fertilizer"
+
+
+async def test_only_the_part_beyond_water_is_answered(db):
+    await place_garden(db)
+    ask = Recorder(RuntimeError("down"))
+
+    result = await GardenAdviceService(
+        db, ask, today=lambda: TODAY, forecast=FakeForecast([0, 0, 0])
+    ).answer("Devo annaffiare e che concime uso?", "it", 1, watering_answered=True)
+
+    # The simulation already answered the watering: the template does not repeat it.
+    assert "annaffia" not in result.explanation
+    assert "Nel nostro market" in result.explanation
+
+
+def test_advice_prompt_for_the_part_beyond_water():
+    prompt = build_advice_prompt("q", {}, [], "it", watering_answered=True)
+    assert "answer only the other part" in prompt
+    assert "answer only the other part" not in build_advice_prompt("q", {}, [], "it")
+    assert "always suggest the one that fits best" in prompt
 
 
 async def test_the_topic_read_by_gemini_wins(db):

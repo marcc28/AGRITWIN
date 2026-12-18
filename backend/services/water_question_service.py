@@ -27,7 +27,12 @@ from uuid import UUID
 
 from google import genai
 
-from models.water_question import RainComparison, WaterQuestionRequest, WaterQuestionResponse
+from models.water_question import (
+    RainComparison,
+    SoilNow,
+    WaterQuestionRequest,
+    WaterQuestionResponse,
+)
 from models.water_simulation import WaterSimulationRequest, WaterSimulationResponse
 from prompts.water_question_prompt import INTENTS, build_explain_prompt, build_interpret_prompt
 from services.crop_water_params import normalize
@@ -247,6 +252,37 @@ def scenario_for(interpretation: Interpretation) -> WaterSimulationRequest:
 
 # 2. Facts for the explanation ---------------------------------------------------------
 
+# A thirsty garden can wait for the rain only if the rain ends the thirst this soon.
+RAIN_RESCUE_DAYS = 2
+
+
+def soil_now(without_irrigation: WaterSimulationResponse) -> SoilNow | None:
+    """
+    The real situation of today, decided by the backend from the soil reading and
+    the simulation without irrigation: whether to water today, to wait for the rain
+    or not to water. The model only explains it.
+    """
+    if without_irrigation.status != "ok" or not without_irrigation.zones:
+        return None
+    zones = [zone for zone in without_irrigation.zones if zone.days]
+    thirsty = [zone for zone in zones if zone.days[0].water_stress]
+    days = zones[0].days if zones else []
+    if not thirsty:
+        watering = "no_water_needed"
+    elif all(
+        any(not day.water_stress for day in zone.days[1 : RAIN_RESCUE_DAYS + 1]) for zone in thirsty
+    ):
+        watering = "rain_expected"
+    else:
+        watering = "water_now"
+    reading = without_irrigation.soil_reading
+    return SoilNow(
+        measured_soil_moisture_percent=reading.soil_moisture_percent if reading else None,
+        thirsty_zones_today=[zone.zone_name for zone in thirsty],
+        rain_next_2_days_mm=round(sum(day.rain_mm for day in days[:RAIN_RESCUE_DAYS]), 1),
+        watering=watering,
+    )
+
 
 def _sum(values: Iterable[float | None]) -> float | None:
     values = list(values)
@@ -279,6 +315,8 @@ def build_facts(
     simulation: WaterSimulationResponse,
     comparison: RainComparison | None,
     beyond_water: bool = False,
+    now: SoilNow | None = None,
+    other_part_answered: bool = False,
 ) -> dict:
     scenario = simulation.scenario
     first_days = simulation.zones[0].days if simulation.zones else []
@@ -316,6 +354,10 @@ def build_facts(
         facts["rain_comparison"] = comparison.model_dump()
     if beyond_water:
         facts["beyond_water"] = True
+    if other_part_answered:
+        facts["other_part_answered_separately"] = True
+    if now is not None:
+        facts["now"] = {**now.model_dump(), "rain_window_days": RAIN_RESCUE_DAYS}
     return facts
 
 
@@ -399,6 +441,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "horizon": "The last days of the forecast are less reliable.",
         "no_location": "This garden has no location, so its forecast cannot be read.",
         "no_crop_zone": "This garden has no planted crop to simulate.",
+        "now_reading": "The soil sensor reads {soil}% now.",
+        "now_water_now": "The plants are thirsty today ({zones}) and the rain of the next 2 days is not enough: water today, early in the morning or in the evening.",
+        "now_rain_expected": "The plants are thirsty today ({zones}), but {rain} mm of rain in the next 2 days will be enough: you can wait for the rain.",
+        "now_no_water_needed": "Today the plants have enough water: there is no need to water now.",
         "no_soil_reading": "This garden has no soil reading from the last 72 hours, so it "
         "cannot be simulated.",
         "unsupported": "I can answer questions about this garden: how much water it "
@@ -427,6 +473,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "horizon": "Los últimos días de la previsión son menos fiables.",
         "no_location": "Este huerto no tiene ubicación, así que no se puede leer su previsión.",
         "no_crop_zone": "Este huerto no tiene ningún cultivo plantado que simular.",
+        "now_reading": "El sensor del suelo marca ahora un {soil}%.",
+        "now_water_now": "Hoy las plantas tienen sed ({zones}) y la lluvia de los próximos 2 días no basta: riega hoy, temprano por la mañana o por la tarde.",
+        "now_rain_expected": "Hoy las plantas tienen sed ({zones}), pero bastarán los {rain} mm de lluvia de los próximos 2 días: puedes esperar a la lluvia.",
+        "now_no_water_needed": "Hoy las plantas tienen agua suficiente: ahora no hace falta regar.",
         "no_soil_reading": "Este huerto no tiene lecturas del suelo de las últimas 72 horas, "
         "así que no se puede simular.",
         "unsupported": "Puedo responder preguntas sobre este huerto: cuánta agua necesita, "
@@ -454,6 +504,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "horizon": "Els últims dies de la previsió són menys fiables.",
         "no_location": "Aquest hort no té ubicació, així que no se'n pot llegir la previsió.",
         "no_crop_zone": "Aquest hort no té cap cultiu plantat per simular.",
+        "now_reading": "El sensor del sòl marca ara un {soil}%.",
+        "now_water_now": "Avui les plantes tenen set ({zones}) i la pluja dels propers 2 dies no n'hi ha prou: rega avui, a primera hora del matí o al vespre.",
+        "now_rain_expected": "Avui les plantes tenen set ({zones}), però n'hi haurà prou amb els {rain} mm de pluja dels propers 2 dies: pots esperar la pluja.",
+        "now_no_water_needed": "Avui les plantes tenen prou aigua: ara no cal regar.",
         "no_soil_reading": "Aquest hort no té lectures del sòl de les últimes 72 hores, així "
         "que no es pot simular.",
         "unsupported": "Puc respondre preguntes sobre aquest hort: quanta aigua necessita, "
@@ -482,6 +536,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "horizon": "Gli ultimi giorni della previsione sono meno affidabili.",
         "no_location": "Questo orto non ha una posizione, quindi non si può leggere la previsione.",
         "no_crop_zone": "Questo orto non ha nessuna coltura piantata da simulare.",
+        "now_reading": "Il sensore del suolo segna ora il {soil}%.",
+        "now_water_now": "Oggi le piante hanno sete ({zones}) e la pioggia dei prossimi 2 giorni non basta: annaffia oggi, al mattino presto o alla sera.",
+        "now_rain_expected": "Oggi le piante hanno sete ({zones}), ma basteranno i {rain} mm di pioggia dei prossimi 2 giorni: puoi aspettare la pioggia.",
+        "now_no_water_needed": "Oggi le piante hanno acqua a sufficienza: ora non serve annaffiare.",
         "no_soil_reading": "Questo orto non ha letture del suolo nelle ultime 72 ore, quindi "
         "non si può simulare.",
         "unsupported": "Posso rispondere a domande su questo orto: quanta acqua serve, "
@@ -536,6 +594,7 @@ def template_explanation(
     simulation: WaterSimulationResponse | None,
     comparison: RainComparison | None = None,
     beyond_water: bool = False,
+    now: SoilNow | None = None,
 ) -> str:
     texts = TEXTS.get(language, TEXTS["en"])
     if intent == "unsupported" or simulation is None:
@@ -545,6 +604,18 @@ def template_explanation(
 
     days = len(simulation.zones[0].days) if simulation.zones else simulation.scenario.days
     sentences: list[str] = []
+    if now is not None:
+        # The real situation first, then what the simulation adds.
+        if now.measured_soil_moisture_percent is not None:
+            sentences.append(
+                texts["now_reading"].format(soil=number(now.measured_soil_moisture_percent))
+            )
+        sentences.append(
+            texts[f"now_{now.watering}"].format(
+                zones=", ".join(now.thirsty_zones_today),
+                rain=number(now.rain_next_2_days_mm),
+            )
+        )
     if comparison is not None:
         sentence = texts["rain"].format(
             with_=_amount(
@@ -656,6 +727,38 @@ class WaterQuestionService:
             if dry.status == "ok":
                 comparison = rain_comparison(simulation, dry)
 
+        now = None
+        if simulation.status == "ok":
+            # Today's decision always comes from the garden as it is, without the
+            # watering the scenario may add.
+            without_irrigation = simulation
+            if (
+                scenario.irrigation != "none"
+                or scenario.ignore_rain
+                or scenario.days <= RAIN_RESCUE_DAYS
+            ):
+                without_irrigation = await self._simulation.simulate(
+                    user_id,
+                    field_id,
+                    WaterSimulationRequest(
+                        days=max(scenario.days, RAIN_RESCUE_DAYS + 1), irrigation="none"
+                    ),
+                )
+            now = soil_now(without_irrigation)
+
+        # A question with a part beyond water (fertilizer, pests...) gets that part
+        # answered from the garden data, after the water answer.
+        advice = None
+        if interpretation.beyond_water and self._advice is not None:
+            advice = await self._advice.answer(
+                request.question,
+                request.lang,
+                field_id,
+                interpretation.topic,
+                watering_answered=True,
+            )
+        beyond_water = interpretation.beyond_water and advice is None
+
         explanation, source = None, "template"
         if simulation.status == "ok":
             facts = build_facts(
@@ -663,7 +766,9 @@ class WaterQuestionService:
                 interpretation.intent,
                 simulation,
                 comparison,
-                interpretation.beyond_water,
+                beyond_water,
+                now,
+                other_part_answered=advice is not None,
             )
             explanation = await self._explain(facts, request.lang)
             source = "gemini" if explanation else "template"
@@ -673,12 +778,17 @@ class WaterQuestionService:
                 request.lang,
                 simulation,
                 comparison,
-                interpretation.beyond_water,
+                beyond_water,
+                now,
             )
+        if advice is not None:
+            explanation = f"{explanation}\n\n{advice.explanation}"
         return response(
             explanation_source=source,
             explanation=explanation,
             scenario=scenario,
             simulation=simulation,
             rain_comparison=comparison,
+            soil_now=now,
+            advice=advice.advice if advice is not None else None,
         )

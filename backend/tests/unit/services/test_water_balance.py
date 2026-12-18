@@ -49,11 +49,59 @@ def test_total_available_water():
     assert total_available_water(LOAM, 0.7) == pytest.approx(91.0)
 
 
-def test_initial_depletion_is_between_zero_and_taw():
+def test_initial_depletion_starts_from_the_real_reading():
     taw = total_available_water(LOAM, 0.7)
     assert initial_depletion(100, LOAM, 0.7) == 0.0
-    assert initial_depletion(0, LOAM, 0.7) == pytest.approx(taw)
     assert 0 < initial_depletion(40, LOAM, 0.7) < taw
+    # A soil drier than the wilting point is kept as it is: Dr goes past TAW.
+    # (0.25 - 0) m3/m3 * 0.7 m * 1000 = 175 mm
+    assert initial_depletion(0, LOAM, 0.7) == pytest.approx(175.0)
+    assert initial_depletion(10, LOAM, 0.7) > taw
+
+
+def test_a_soil_drier_than_the_wilting_point_stays_as_measured():
+    # The garden of the issue: sandy soil read at 1.6 %, wilting point at 12.5 %.
+    sandy = soil_params("sandy")
+    result = simulate_zone(
+        soil=sandy,
+        crop=TOMATO,
+        initial_soil_moisture_percent=1.6,
+        weather=dry_days(3),
+    )
+
+    assert result.initial_soil_moisture_percent == 1.6
+    assert [day.soil_moisture_percent for day in result.days] == [1.6, 1.6, 1.6]
+    # Below the wilting point the crop takes no water: full stress every day.
+    assert all(day.ks == 0 and day.water_stress for day in result.days)
+    assert all(day.etc_mm == 0 for day in result.days)
+
+
+def test_rain_brings_a_very_dry_soil_back_up():
+    sandy = soil_params("sandy")
+    weather = [DayWeather(START, 1.0, 6.4), DayWeather(START + timedelta(days=1), 1.0, 0.0)]
+    result = simulate_zone(
+        soil=sandy, crop=TOMATO, initial_soil_moisture_percent=1.6, weather=weather
+    )
+
+    assert result.days[0].soil_moisture_percent > 1.6
+    assert result.days[0].water_stress
+
+
+def test_auto_irrigation_refills_a_very_dry_soil_to_field_capacity():
+    sandy = soil_params("sandy")
+    result = simulate_zone(
+        soil=sandy,
+        crop=TOMATO,
+        initial_soil_moisture_percent=1.6,
+        weather=dry_days(1),
+        plan=IrrigationPlan(mode=IrrigationMode.AUTO),
+    )
+
+    # The whole deficit, below the wilting point too, is given back on day one.
+    assert result.days[0].irrigation_mm == pytest.approx(
+        initial_depletion(1.6, sandy, TOMATO.root_depth_m), abs=0.01
+    )
+    assert not result.days[0].water_stress
 
 
 def test_depletion_and_moisture_round_trip():
@@ -125,7 +173,7 @@ def test_fixed_irrigation_every_n_days():
     assert [day.irrigation_mm for day in result.days] == [10, 0, 0, 10, 0, 0, 10]
 
 
-def test_soil_never_goes_above_field_capacity_or_below_wilting_point():
+def test_soil_never_goes_above_field_capacity_or_dries_past_wilting_point():
     weather = [DayWeather(START + timedelta(days=i), 5.0, 80.0) for i in range(3)]
     wet = run(weather, moisture=95)
     assert all(day.depletion_mm >= 0 for day in wet.days)

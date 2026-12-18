@@ -44,6 +44,16 @@ class AdviceProduct(BaseModel):
     image_url: str | None = None
 
 
+class SoilNow(BaseModel):
+    """The real situation of today, from the soil sensor and the forecast."""
+
+    measured_soil_moisture_percent: float | None = None
+    thirsty_zones_today: list[str] = []
+    rain_next_2_days_mm: float = 0.0
+    # "water_now", "rain_expected" or "no_water_needed"
+    watering: Literal["water_now", "rain_expected", "no_water_needed"]
+
+
 class GardenAdvice(BaseModel):
     """Extra data of an answer to a garden advice question."""
 
@@ -65,5 +75,7 @@ class WaterQuestionResponse(BaseModel):
     # The daily series the 3D view plays. None for an unsupported question.
     simulation: WaterSimulationResponse | None = None
     rain_comparison: RainComparison | None = None
+    # What the garden needs today, decided by the backend (water questions only).
+    soil_now: SoilNow | None = None
     # Only for a garden advice question: answered from the garden data, not simulated.
     advice: GardenAdvice | None = None

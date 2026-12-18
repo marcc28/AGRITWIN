@@ -60,7 +60,8 @@ FORECAST_DAYS = 3
 # Words of a question, in ca / es / en / it, and the words that find the matching
 # products in the market (the products have no category yet).
 _FERTILIZER = re.compile(
-    r"(concim|fertili|abon|adob|compost|humus|letame|estiercol|fems|manure|nutrient)",
+    r"(concim|fertili|abon|adob|compost|humus|letame|estiercol|fems|manure|nutrient|"
+    r"cresc|crecer|crece|crezc|creix|grow)",
     re.IGNORECASE,
 )
 _PESTS = re.compile(
@@ -349,28 +350,44 @@ class GardenAdviceService:
     # 3. Answer -------------------------------------------------------------------------
 
     async def answer(
-        self, question: str, language: str, field_id: int, topic: str | None = None
+        self,
+        question: str,
+        language: str,
+        field_id: int,
+        topic: str | None = None,
+        watering_answered: bool = False,
     ) -> AdviceResult:
+        """
+        Answer from the garden data. With watering_answered the water part of the
+        question was already answered by the simulation, so only the rest is answered.
+        """
         topic = topic if topic in ("fertilizer", "pests") else topic_of(question)
         summary = await self.garden_summary(field_id)
         products = await self.market_products(topic)
         try:
             raw = await self._ask(
                 build_advice_prompt(
-                    question, summary, [_product_dict(item) for item in products], language
+                    question,
+                    summary,
+                    [_product_dict(item) for item in products],
+                    language,
+                    watering_answered,
                 )
             )
             text, product_id = parse_advice(raw)
         except Exception:
             logger.warning("Gemini could not answer the garden advice; using the template")
             return AdviceResult(
-                explanation=template_advice(summary, products, language),
+                explanation=template_advice(summary, products, language, watering_answered),
                 source="template",
                 advice=GardenAdvice(
                     topic=topic, products=[_advice_product(item) for item in products]
                 ),
             )
         chosen = [item for item in products if str(item.id) == product_id]
+        if not chosen and topic == "fertilizer":
+            # A fertilizer question always gets a product of our market when there is one.
+            chosen = products[:1]
         return AdviceResult(
             explanation=text,
             source="gemini",
@@ -494,7 +511,12 @@ def _value(value: float | None) -> str:
     return str(int(value)) if float(value).is_integer() else str(value)
 
 
-def template_advice(summary: dict, products: list[ConteMercat], language: str) -> str:
+def template_advice(
+    summary: dict,
+    products: list[ConteMercat],
+    language: str,
+    watering_answered: bool = False,
+) -> str:
     texts = ADVICE_TEXTS.get(language, ADVICE_TEXTS["en"])
     zones = [
         (texts["zone_days"] if "days_since_planting" in zone else texts["zone"]).format(
@@ -510,7 +532,7 @@ def template_advice(summary: dict, products: list[ConteMercat], language: str) -
         )
     ]
     assessment = summary.get("assessment") or {}
-    watering = assessment.get("watering")
+    watering = None if watering_answered else assessment.get("watering")
     if watering in ("water_now", "rain_expected", "no_water_needed", "do_not_water"):
         parts.append(
             texts[watering].format(
