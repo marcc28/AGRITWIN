@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -26,10 +27,14 @@ from services.garden_advice_service import (
     MAX_DIAGNOSES,
     MAX_PRODUCTS,
     GardenAdviceService,
+    assess,
     parse_advice,
+    soil_state,
     template_advice,
     topic_of,
+    watering_advice,
 )
+from services.water_balance import DayWeather
 
 OWNER = UUID("00000000-0000-0000-0000-000000000001")
 TODAY = date(2026, 6, 10)
@@ -179,6 +184,33 @@ async def db():
     async with factory() as session:
         yield session
     await engine.dispose()
+
+
+async def place_garden(db, field_id=1):
+    await db.execute(update(Field).where(Field.id == field_id).values(lat=41.6, lon=0.62))
+    await db.commit()
+
+
+class FakeForecast:
+    def __init__(self, rain_mm: list[float] | Exception):
+        self.rain_mm = rain_mm
+        self.calls: list[tuple] = []
+
+    async def get_days(self, latitude, longitude, days):
+        self.calls.append((latitude, longitude, days))
+        if isinstance(self.rain_mm, Exception):
+            raise self.rain_mm
+        return [
+            DayWeather(
+                day=TODAY + timedelta(days=index),
+                et0_mm=3,
+                rain_mm=rain,
+                rain_probability_percent=80 if rain else 5,
+                temperature_max_c=18.44,
+                temperature_min_c=7.0,
+            )
+            for index, rain in enumerate(self.rain_mm)
+        ]
 
 
 class Recorder:
@@ -440,3 +472,162 @@ def test_advice_prompt_keeps_the_rules():
     assert "Never suggest a product that is not in the list" in prompt
     assert "follow the dose on the" in prompt
     assert '"product_id":null' in prompt
+
+
+# Soil assessment: decided by the backend, explained by the model --------------------
+
+
+@pytest.mark.parametrize(
+    "moisture, state",
+    [
+        (None, None),
+        (3, "very_dry"),
+        (19.9, "very_dry"),
+        (20, "dry"),
+        (34.9, "dry"),
+        (35, "ok"),
+        (70, "ok"),
+        (70.1, "wet"),
+    ],
+)
+def test_soil_state_uses_the_app_thresholds(moisture, state):
+    assert soil_state(moisture) == state
+
+
+@pytest.mark.parametrize(
+    "state, rain, advice",
+    [
+        (None, 10, "unknown"),
+        ("very_dry", None, "water_now"),
+        ("dry", 4.9, "water_now"),
+        ("dry", 5, "rain_expected"),
+        ("ok", 0, "no_water_needed"),
+        ("wet", 0, "do_not_water"),
+    ],
+)
+def test_watering_advice(state, rain, advice):
+    assert watering_advice(state, rain) == advice
+
+
+def test_assess_adds_the_rain_of_the_next_two_days():
+    summary = {
+        "latest_sensor_reading": {"soil_moisture_percent": 3.0},
+        "weather_next_days": [{"rain_mm": 2.5}, {"rain_mm": 3.0}, {"rain_mm": 40.0}],
+    }
+
+    assert assess(summary) == {
+        "soil_moisture_percent": 3.0,
+        "soil_state": "very_dry",
+        "rain_next_2_days_mm": 5.5,
+        "watering": "rain_expected",
+    }
+    assert assess({"latest_sensor_reading": None})["watering"] == "unknown"
+
+
+async def test_dry_soil_without_rain_must_be_watered(db):
+    await place_garden(db)
+    forecast = FakeForecast([0, 0.4, 0])
+
+    summary = await GardenAdviceService(db, Recorder(""), forecast=forecast).garden_summary(
+        1, TODAY
+    )
+
+    assert forecast.calls == [(41.6, 0.62, 3)]
+    assert summary["weather_next_days"][0] == {
+        "date": "2026-06-10",
+        "rain_mm": 0.0,
+        "rain_probability_percent": 5,
+        "temp_max_c": 18.4,
+        "temp_min_c": 7.0,
+    }
+    assert summary["assessment"] == {
+        "soil_moisture_percent": 34.2,
+        "soil_state": "dry",
+        "rain_next_2_days_mm": 0.4,
+        "watering": "water_now",
+    }
+
+
+async def test_rain_coming_means_waiting(db):
+    await place_garden(db)
+
+    summary = await GardenAdviceService(
+        db, Recorder(""), forecast=FakeForecast([8.3, 0, 0])
+    ).garden_summary(1, TODAY)
+
+    assert summary["assessment"]["watering"] == "rain_expected"
+
+
+async def test_the_advice_works_without_the_forecast(db):
+    await place_garden(db)
+
+    summary = await GardenAdviceService(
+        db, Recorder(""), forecast=FakeForecast(RuntimeError("down"))
+    ).garden_summary(1, TODAY)
+
+    assert summary["weather_next_days"] is None
+    assert summary["assessment"]["watering"] == "water_now"
+    # A garden without a location gets no forecast call at all.
+    no_location = FakeForecast([0, 0, 0])
+    await GardenAdviceService(db, Recorder(""), forecast=no_location).garden_summary(2, TODAY)
+    assert no_location.calls == []
+
+
+async def test_the_assessment_is_sent_to_gemini(db):
+    ask = Recorder(json.dumps({"answer": "Water today.", "product_id": None}))
+
+    await GardenAdviceService(db, ask, today=lambda: TODAY).answer("Devo annaffiare?", "it", 1)
+
+    prompt = ask.prompts[0]
+    assert '"watering": "water_now"' in prompt
+    assert '"soil_state": "dry"' in prompt
+
+
+def test_advice_prompt_says_how_to_use_the_assessment():
+    prompt = build_advice_prompt("Devo annaffiare?", {"garden": "Hort"}, [], "it")
+
+    assert "Never contradict it" in prompt
+    assert "'water_now'" in prompt
+    assert "Write numbers with digits" in prompt
+    assert "Only when the sensor reading has simulated: true" in prompt
+
+
+@pytest.mark.parametrize(
+    "language, sentence",
+    [
+        ("it", "Il suolo è secco (3%): annaffia oggi"),
+        ("es", "El suelo está seco (3%): riega hoy"),
+        ("ca", "El sòl és sec (3%): rega avui"),
+        ("en", "The soil is dry (3%): water today"),
+    ],
+)
+def test_template_starts_from_the_watering_advice(language, sentence):
+    summary = {
+        "garden": "Hort",
+        "zones": [],
+        "latest_sensor_reading": None,
+        "photo_diagnoses": [],
+        "assessment": {
+            "soil_moisture_percent": 3.0,
+            "rain_next_2_days_mm": 0.0,
+            "watering": "water_now",
+        },
+    }
+
+    assert sentence in template_advice(summary, [], language)
+
+
+def test_template_says_to_wait_for_the_rain():
+    summary = {
+        "garden": "Hort",
+        "zones": [],
+        "assessment": {
+            "soil_moisture_percent": 12.0,
+            "rain_next_2_days_mm": 8.3,
+            "watering": "rain_expected",
+        },
+    }
+
+    text = template_advice(summary, [], "it")
+
+    assert "sono previsti 8.3 mm di pioggia" in text

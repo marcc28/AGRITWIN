@@ -2,7 +2,9 @@
 
 Retrieval-augmented answer, with the database as the knowledge source:
 1. The backend reads a short summary of the garden (zones and crops, latest sensor
-   reading, last photo diagnoses, tasks) with plain SQL queries.
+   reading, last photo diagnoses, tasks, rain of the next days) with plain SQL queries,
+   and decides itself what the soil needs (dry, rain coming, wet): the model only
+   explains it, it never judges a number on its own.
 2. For fertilizer or pest questions it finds up to 3 products of our market with a
    keyword search, without any model.
 3. One Gemini call answers from that summary only and may pick one of the given
@@ -46,6 +48,14 @@ MAX_OPEN_TASKS = 3
 MAX_PRODUCTS = 3
 MAX_TEXT_CHARS = 240
 MAX_ANSWER_CHARS = 1200
+
+# Soil moisture thresholds, in %. "Dry" is the threshold of the app's sensor card.
+SOIL_VERY_DRY = 20.0
+SOIL_DRY = 35.0
+SOIL_WET = 70.0
+# Rain in the next 2 days that is enough to wait instead of watering, in mm.
+RAIN_ENOUGH_MM = 5.0
+FORECAST_DAYS = 3
 
 # Words of a question, in ca / es / en / it, and the words that find the matching
 # products in the market (the products have no category yet).
@@ -107,6 +117,47 @@ def _number(value: Decimal | float | None, digits: int = 1) -> float | None:
     return None if value is None else round(float(value), digits)
 
 
+def soil_state(moisture: float | None) -> str | None:
+    """ "very_dry", "dry", "ok" or "wet", from the soil moisture in %."""
+    if moisture is None:
+        return None
+    if moisture < SOIL_VERY_DRY:
+        return "very_dry"
+    if moisture < SOIL_DRY:
+        return "dry"
+    if moisture > SOIL_WET:
+        return "wet"
+    return "ok"
+
+
+def watering_advice(state: str | None, rain_next_2_days_mm: float | None) -> str:
+    """What the soil needs, decided by the backend and explained by the model."""
+    if state is None:
+        return "unknown"
+    if state in ("very_dry", "dry"):
+        if rain_next_2_days_mm is not None and rain_next_2_days_mm >= RAIN_ENOUGH_MM:
+            return "rain_expected"
+        return "water_now"
+    if state == "wet":
+        return "do_not_water"
+    return "no_water_needed"
+
+
+def assess(summary: dict) -> dict:
+    """The facts the answer must start from."""
+    reading = summary.get("latest_sensor_reading") or {}
+    moisture = reading.get("soil_moisture_percent")
+    weather = summary.get("weather_next_days")
+    rain = round(sum(day["rain_mm"] or 0 for day in weather[:2]), 1) if weather else None
+    state = soil_state(moisture)
+    return {
+        "soil_moisture_percent": moisture,
+        "soil_state": state,
+        "rain_next_2_days_mm": rain,
+        "watering": watering_advice(state, rain),
+    }
+
+
 def _product_dict(product: ConteMercat) -> dict:
     return {
         "id": str(product.id),
@@ -133,10 +184,12 @@ class AdviceResult:
 
 
 class GardenAdviceService:
-    def __init__(self, db: AsyncSession, ask, today=date.today):
+    def __init__(self, db: AsyncSession, ask, today=date.today, forecast=None):
         self._db = db
         self._ask = ask
         self._today = today
+        # WaterForecastService, for the rain of the next days (optional).
+        self._forecast = forecast
 
     # 1. Garden data ------------------------------------------------------------------
 
@@ -145,7 +198,11 @@ class GardenAdviceService:
         today = today or self._today()
         # Only the columns needed: the garden row also holds its photo.
         garden = (
-            await self._db.execute(select(Field.name, Field.soil_type).where(Field.id == field_id))
+            await self._db.execute(
+                select(Field.name, Field.soil_type, Field.lat, Field.lon).where(
+                    Field.id == field_id
+                )
+            )
         ).first()
         summary: dict[str, Any] = {
             "garden": garden.name if garden else None,
@@ -156,7 +213,28 @@ class GardenAdviceService:
             "photo_diagnoses": await self._diagnoses(field_id),
         }
         summary.update(await self._tasks(field_id))
+        summary["weather_next_days"] = await self._weather(garden)
+        summary["assessment"] = assess(summary)
         return summary
+
+    async def _weather(self, garden) -> list[dict] | None:
+        if self._forecast is None or garden is None or garden.lat is None or garden.lon is None:
+            return None
+        try:
+            days = await self._forecast.get_days(garden.lat, garden.lon, FORECAST_DAYS)
+        except Exception:
+            logger.warning("No forecast for the garden advice; answering without it")
+            return None
+        return [
+            {
+                "date": day.day.isoformat(),
+                "rain_mm": _number(day.rain_mm),
+                "rain_probability_percent": day.rain_probability_percent,
+                "temp_max_c": _number(day.temperature_max_c),
+                "temp_min_c": _number(day.temperature_min_c),
+            }
+            for day in days
+        ]
 
     async def _zones(self, field_id: int, today: date) -> list[dict]:
         result = await self._db.execute(
@@ -324,6 +402,10 @@ def parse_advice(raw: str) -> tuple[str, str | None]:
 ADVICE_TEXTS: dict[str, dict[str, str]] = {
     "en": {
         "garden": "Your garden {name}: {zones}.",
+        "water_now": "The soil is dry ({soil}%): water today, early in the morning or in the evening.",
+        "rain_expected": "The soil is dry ({soil}%), but {rain} mm of rain are expected in the next 2 days: check it again after the rain.",
+        "no_water_needed": "The soil moisture is good ({soil}%): there is no need to water now.",
+        "do_not_water": "The soil is wet ({soil}%): do not water now.",
         "zone": "{zone}: {crop}",
         "zone_days": "{zone}: {crop} ({days} days since planting)",
         "no_crop": "no crop",
@@ -341,6 +423,10 @@ ADVICE_TEXTS: dict[str, dict[str, str]] = {
     },
     "es": {
         "garden": "Tu huerto {name}: {zones}.",
+        "water_now": "El suelo está seco ({soil}%): riega hoy, temprano por la mañana o por la tarde.",
+        "rain_expected": "El suelo está seco ({soil}%), pero se esperan {rain} mm de lluvia en los próximos 2 días: vuelve a mirarlo después de la lluvia.",
+        "no_water_needed": "La humedad del suelo es buena ({soil}%): ahora no hace falta regar.",
+        "do_not_water": "El suelo está mojado ({soil}%): ahora no riegues.",
         "zone": "{zone}: {crop}",
         "zone_days": "{zone}: {crop} ({days} días desde la siembra)",
         "no_crop": "sin cultivo",
@@ -359,6 +445,10 @@ ADVICE_TEXTS: dict[str, dict[str, str]] = {
     },
     "ca": {
         "garden": "El teu hort {name}: {zones}.",
+        "water_now": "El sòl és sec ({soil}%): rega avui, a primera hora del matí o al vespre.",
+        "rain_expected": "El sòl és sec ({soil}%), però s'esperen {rain} mm de pluja els propers 2 dies: torna-ho a mirar després de la pluja.",
+        "no_water_needed": "La humitat del sòl és bona ({soil}%): ara no cal regar.",
+        "do_not_water": "El sòl és moll ({soil}%): ara no reguis.",
         "zone": "{zone}: {crop}",
         "zone_days": "{zone}: {crop} ({days} dies des de la sembra)",
         "no_crop": "sense cultiu",
@@ -376,6 +466,10 @@ ADVICE_TEXTS: dict[str, dict[str, str]] = {
     },
     "it": {
         "garden": "Il tuo orto {name}: {zones}.",
+        "water_now": "Il suolo è secco ({soil}%): annaffia oggi, al mattino presto o alla sera.",
+        "rain_expected": "Il suolo è secco ({soil}%), ma nei prossimi 2 giorni sono previsti {rain} mm di pioggia: ricontrollalo dopo la pioggia.",
+        "no_water_needed": "L'umidità del suolo è buona ({soil}%): ora non serve annaffiare.",
+        "do_not_water": "Il suolo è bagnato ({soil}%): ora non annaffiare.",
         "zone": "{zone}: {crop}",
         "zone_days": "{zone}: {crop} ({days} giorni dalla semina)",
         "no_crop": "nessuna coltura",
@@ -415,6 +509,15 @@ def template_advice(summary: dict, products: list[ConteMercat], language: str) -
             name=summary["garden"] or "", zones="; ".join(zones) or texts["no_zones"]
         )
     ]
+    assessment = summary.get("assessment") or {}
+    watering = assessment.get("watering")
+    if watering in ("water_now", "rain_expected", "no_water_needed", "do_not_water"):
+        parts.append(
+            texts[watering].format(
+                soil=_value(assessment["soil_moisture_percent"]),
+                rain=_value(assessment.get("rain_next_2_days_mm")),
+            )
+        )
     reading = summary.get("latest_sensor_reading")
     if reading:
         parts.append(
