@@ -234,6 +234,7 @@ export default function RecommendationsScreen() {
               <FieldVisualization
                 fieldId={Number(fieldId)}
                 height={Math.min(420, Math.max(260, width * 0.65))}
+                place="recommendations"
               />
               <Pressable
                 onPress={() =>

@@ -131,6 +131,7 @@ export default function SettingsScreen() {
                 height={Math.min(460, Math.max(300, width * 0.42))}
                 selectedZoneId={selectedZoneId}
                 onSelectZone={setSelectedZoneId}
+                place="crops"
               />
               <TwinZonesCard
                 fieldId={Number(field.id)}

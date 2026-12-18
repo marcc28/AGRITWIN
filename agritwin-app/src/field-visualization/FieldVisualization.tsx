@@ -57,15 +57,18 @@ export default function FieldVisualization({
   height = 340,
   selectedZoneId: selectedFromParent,
   onSelectZone,
+  place = 'crops',
 }: {
   fieldId: number;
   height?: number;
   /** When set, the crops list below owns which zone is lit. */
   selectedZoneId?: string | null;
   onSelectZone?: (id: string | null) => void;
+  /** Route that owns this view, so a hidden tab cannot keep a second 3D canvas. */
+  place?: 'crops' | 'recommendations' | 'field';
 }) {
   const { t } = useTranslation();
-  const focused = useSceneActive();
+  const focused = useSceneActive(place);
   const [field, setField] = useState<FieldSceneData | null>(null);
   const [fieldType, setFieldType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
