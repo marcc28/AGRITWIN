@@ -53,7 +53,7 @@ SPRINT 3,Create and edit a garden,7,marcc28,7,100%,105,105,105,0,,,,,,,,
 SPRINT 3,Crop catalog and recommendations,7.3,flaviaserret04,7.3,100%,109.5,109.5,109.5,0,,,,,,,,
 SPRINT 3,Crop zones on the field,6,marcc28,6,100%,90,90,90,0,,,,,,,,
 SPRINT 3,Dashboard,6,marcc28 & flaviaserret04 & Tigre44 & ainhoaaf & atnic15,6,100%,90,90,90,0,,,,,,,,
-SPRINT 3,Final documentation,6,flaviaserret04 & Tigre44 & ainhoaaf & marcc28 & atnic15,10,0%,90,150,0,-60,,,,,,,,
+SPRINT 3,Final documentation,6,flaviaserret04 & Tigre44 & ainhoaaf & marcc28 & atnic15,10,100%,90,150,90,-60,,,,,,,,
 SPRINT 3,Garden tasks in the user's language,6,ainhoaaf,4.5,100%,90,67.5,90,22.5,,,,,,,,
 SPRINT 3,"Loading, language and back navigation",7,atnic15,5.9,100%,105,88.5,105,16.5,,,,,,,,
 SPRINT 3,Market basket and admin panel,10,flaviaserret04,10,100%,150,150,150,0,,,,,,,,
@@ -69,4 +69,4 @@ SPRINT 3,Simulated data without a device,10,Tigre44,10,100%,150,150,150,0,,,,,,,
 SPRINT 3,UI and UX improvements,2.5,ainhoaaf,2.5,100%,37.5,37.5,37.5,0,,,,,,,,
 SPRINT 1,TOTAL SPRINT 1,153,,154.5,,2295,2317.5,2295,-22.5,10168,0.990291,1,-22.5,0,10267.686275,7950.186275,-99.686275
 SPRINT 2,TOTAL SPRINT 2,223.9,,240.2,,3358.5,3603,3358.5,-244.5,10168,0.93214,1,-244.5,0,10908.234033,7305.234033,-740.234033
-SPRINT 3,TOTAL SPRINT 3,172.3,,168.2,,2584.5,2523,2374.5,61.5,10168,0.941141,0.918746,-148.5,-210,10803.901453,8280.901453,-635.901453
+SPRINT 3,TOTAL SPRINT 3,172.3,,168.2,,2584.5,2523,2464.5,61.5,10168,0.976813,0.953569,-58.5,-120,10409.358491,7886.358491,-241.358491
