@@ -1451,7 +1451,8 @@
     "readingSimulated": "Umidità del suolo (dati simulati): {{percent}} % ({{minutes}} min fa)",
     "forecastNote": "Previsione: l'umidità è stimata dal meteo previsto e dal consumo d'acqua di ogni coltura.",
     "growthGain": "+{{percent}} %",
-    "thirstyShort": "Sete"
+    "thirstyShort": "Sete",
+    "scenarioSubtitle": "La risposta alla tua domanda, giorno per giorno."
   },
   "oauth": {
     "missingTicket": "Il ritorno social non include il ticket di sessione.",
@@ -1537,6 +1538,54 @@
       "diagnosis": "Impossibile completare la diagnosi",
       "diagnosisHistory": "Impossibile caricare la cronologia delle diagnosi",
       "managerAccess": "Impossibile verificare l'accesso di gestione"
+    }
+  },
+  "gardenChat": {
+    "open": "Chiedi all'orto",
+    "title": "Chiedi all'orto",
+    "back": "Indietro",
+    "intro": "Ciao! Sono il tuo orto {{name}}. Chiedimi cosa succede all'acqua nei prossimi giorni (te lo mostro sul 3D), come sto andando o che concime usare.",
+    "suggestionsTitle": "Prova a chiedere:",
+    "suggestion": {
+      "waterNeed": "Quanta acqua mi serve questa settimana?",
+      "noIrrigation": "Cosa succede se non annaffio per 5 giorni?",
+      "progress": "Come sta andando il mio orto?",
+      "fertilizer": "Che concime mi consigli?"
+    },
+    "placeholder": "Scrivi una domanda…",
+    "send": "Invia",
+    "thinking": "Sto facendo i calcoli…",
+    "showOn3D": "Guarda sul 3D",
+    "shownOn3D": "Sul 3D",
+    "simulatedDays": "Giorni simulati: {{days}}",
+    "simulatedSoil": "Nessun sensore ha mandato dati: l'umidità di partenza del suolo è stimata.",
+    "noGarden": "Scegli prima un orto.",
+    "day": {
+      "title": "Giorno {{day}} · {{date}}",
+      "moisture": "Umidità",
+      "thirst": {
+        "fine": "Sta bene",
+        "thirsty": "Inizia ad avere sete",
+        "veryThirsty": "Sete forte"
+      },
+      "thirstyDays": "Giorni di sete: {{days}}",
+      "rain": "Pioggia: {{mm}} mm",
+      "irrigation": "Acqua data: {{mm}} mm",
+      "endOfDay": "Umidità prevista a fine giornata, con il meteo del giorno.",
+      "now": "Adesso {{now}}% (sensore) → stasera {{end}}%",
+      "nowEstimated": "Adesso {{now}}% (stimata) → stasera {{end}}%"
+    },
+    "advice": {
+      "suggested": "Dal nostro market",
+      "found": "Nel nostro market",
+      "open": "Apri {{name}} nel market"
+    },
+    "errors": {
+      "session": "La sessione è scaduta. Entra di nuovo per fare domande.",
+      "notFound": "Non trovo questo orto. Scegline un altro.",
+      "unavailable": "Il server a cui è collegata l'app non ha ancora la chat dell'orto.",
+      "weather": "Il servizio meteo ora non risponde. Riprova tra qualche minuto.",
+      "generic": "Non sono riuscito a rispondere. Riprova."
     }
   }
 }

@@ -1451,7 +1451,8 @@
     "readingSimulated": "Soil moisture (simulated data): {{percent}} % ({{minutes}} min ago)",
     "forecastNote": "Forecast: moisture is estimated from the expected weather and the water use of each crop.",
     "growthGain": "+{{percent}} %",
-    "thirstyShort": "Thirsty"
+    "thirstyShort": "Thirsty",
+    "scenarioSubtitle": "The answer to your question, day by day."
   },
   "oauth": {
     "missingTicket": "The social return did not include a session ticket.",
@@ -1537,6 +1538,54 @@
       "diagnosis": "The diagnosis could not be completed",
       "diagnosisHistory": "The diagnosis history could not be loaded",
       "managerAccess": "Could not check product manager access"
+    }
+  },
+  "gardenChat": {
+    "open": "Ask the garden",
+    "title": "Ask the garden",
+    "back": "Back",
+    "intro": "Hi! I'm your garden {{name}}. Ask me what will happen to the water in the next days (I'll show you on the 3D view), how I'm doing or which fertilizer to use.",
+    "suggestionsTitle": "Try asking:",
+    "suggestion": {
+      "waterNeed": "How much water do I need this week?",
+      "noIrrigation": "What happens if I don't water for 5 days?",
+      "progress": "How is my garden going?",
+      "fertilizer": "Which fertilizer do you recommend?"
+    },
+    "placeholder": "Write a question…",
+    "send": "Send",
+    "thinking": "Doing the maths…",
+    "showOn3D": "See on 3D",
+    "shownOn3D": "On 3D",
+    "simulatedDays": "Simulated days: {{days}}",
+    "simulatedSoil": "No sensor has sent data: the starting soil moisture is estimated.",
+    "noGarden": "Choose a garden first.",
+    "day": {
+      "title": "Day {{day}} · {{date}}",
+      "moisture": "Moisture",
+      "thirst": {
+        "fine": "Doing fine",
+        "thirsty": "Getting thirsty",
+        "veryThirsty": "Very thirsty"
+      },
+      "thirstyDays": "Thirsty days: {{days}}",
+      "rain": "Rain: {{mm}} mm",
+      "irrigation": "Water given: {{mm}} mm",
+      "endOfDay": "Expected moisture at the end of the day, with the day's weather.",
+      "now": "Now {{now}}% (sensor) → tonight {{end}}%",
+      "nowEstimated": "Now {{now}}% (estimated) → tonight {{end}}%"
+    },
+    "advice": {
+      "suggested": "From our market",
+      "found": "In our market",
+      "open": "Open {{name}} in the market"
+    },
+    "errors": {
+      "session": "Your session has expired. Log in again to ask questions.",
+      "notFound": "I can't find this garden. Choose another one.",
+      "unavailable": "The server the app is connected to doesn't have the garden chat yet.",
+      "weather": "The weather service isn't answering right now. Try again in a few minutes.",
+      "generic": "I couldn't answer. Try again."
     }
   }
 }

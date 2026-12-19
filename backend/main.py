@@ -29,6 +29,7 @@ from api.v1 import (
     tasks,
     twin,
     user,
+    water_simulation,
     weather,
     xauth,
 )
@@ -101,6 +102,7 @@ app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(fields.router, prefix="/api/v1")
 app.include_router(field_recommendations.router, prefix="/api/v1")
 app.include_router(weather.router, prefix="/api/v1")
+app.include_router(water_simulation.router, prefix="/api/v1")
 app.include_router(diagnosis.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")

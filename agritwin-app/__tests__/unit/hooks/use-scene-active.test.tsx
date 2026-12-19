@@ -101,5 +101,9 @@ test('matches the recommendations and field screens, and nothing else', () => {
   expect(scenePlaceMatches('home', '///')).toBe(false);
   expect(scenePlaceMatches('crops', '/app/crops?x=1')).toBe(true);
   expect(scenePlaceMatches('forecast', '/twin-forecast')).toBe(true);
+  // The garden chat plays its answer on its own 3D view (#393).
+  expect(scenePlaceMatches('chat', '/garden-chat')).toBe(true);
+  expect(scenePlaceMatches('chat', '/app/home')).toBe(false);
+  expect(scenePlaceMatches('home', '/garden-chat')).toBe(false);
   expect(scenePlaceMatches('nope' as ScenePlace, '/app/home')).toBe(false);
 });

@@ -11,7 +11,12 @@ import {
 import canRender3D from '@/digital-twin/canRender3D';
 import { DigitalTwinCard } from '@/digital-twin/DigitalTwinCard';
 import { TwinZonesCard } from '@/digital-twin/TwinZonesCard';
-import { loadTwinData, type TwinData } from '@/digital-twin/twinForecast';
+import {
+  loadTwinData,
+  type TwinData,
+  type TwinDayView,
+} from '@/digital-twin/twinForecast';
+import type { TwinField } from '@/digital-twin/twinGeometry';
 import { getField } from '@/services/api';
 import { getCropById } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
@@ -519,4 +524,144 @@ test('starts the twin in low quality on Android', async () => {
       value: previous,
     });
   }
+});
+
+// --------------------------------------------------
+// WHAT-IF SCENARIO (#393): the twin plays the simulated days
+// --------------------------------------------------
+
+const SCENARIO_LENGTH = 7;
+
+function scenario(field: TwinField): TwinDayView[] {
+  return Array.from({ length: SCENARIO_LENGTH }, (_, offset) => ({
+    offset,
+    date: daysFromToday(offset),
+    weather: {
+      sky: offset === 3 ? 'rain' : 'clear',
+      minC: 15,
+      maxC: 28,
+      rainMm: offset === 3 ? 6 : 0,
+      rainProbability: offset === 3 ? 90 : 0,
+      windSpeed: null,
+    },
+    live: null,
+    scene: null,
+    soil: Object.fromEntries(
+      field.zones.map((zone) => [
+        zone.id,
+        { moisture: 60 - offset * 5, stress: offset > 4 ? 0.6 : 0 },
+      ]),
+    ),
+  })) as TwinDayView[];
+}
+
+async function renderScenario() {
+  (loadTwinData as jest.Mock).mockResolvedValue(withForecast());
+  render(
+    <DigitalTwinCard fieldId={8} variant="forecast" scenarioDays={scenario} />,
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId('canvas-day').props.children).toBe('0:clear'),
+  );
+}
+
+test('plays every day of the what-if answer, not only four', async () => {
+  await renderScenario();
+  expect(screen.getByText('twin.scenarioSubtitle')).toBeTruthy();
+  expect(screen.getByTestId(`twin-day-${SCENARIO_LENGTH - 1}`)).toBeTruthy();
+  expect(screen.queryByTestId(`twin-day-${SCENARIO_LENGTH}`)).toBeNull();
+  // The scenario is not the live dashboard: no link to the forecast.
+  expect(screen.queryByTestId('twin-forecast-open')).toBeNull();
+
+  const soil = mockCanvas.mock.calls.at(-1)[0].day.soil;
+  expect(Object.values(soil)[0]).toEqual({ moisture: 60, stress: 0 });
+});
+
+test('plays the answer once and stops on its last day', async () => {
+  jest.useFakeTimers();
+  try {
+    await renderScenario();
+    for (let offset = 1; offset < SCENARIO_LENGTH; offset++) {
+      act(() => jest.advanceTimersByTime(1800));
+      expect(screen.getByTestId('canvas-day').props.children).toMatch(
+        new RegExp(`^${offset}:`),
+      );
+    }
+    act(() => jest.advanceTimersByTime(1800 * 3));
+    expect(screen.getByTestId('canvas-day').props.children).toBe('6:clear');
+    expect(mockCanvas.mock.calls.at(-1)[0].day.soil).toEqual(
+      expect.objectContaining({
+        [mockCanvas.mock.calls.at(-1)[0].field.zones[0].id]: {
+          moisture: 30,
+          stress: 0.6,
+        },
+      }),
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('stops on the day the user picks', async () => {
+  await renderScenario();
+  jest.useFakeTimers();
+  try {
+    fireEvent.press(screen.getByTestId('twin-day-3'));
+    expect(screen.getByTestId('canvas-day').props.children).toBe('3:rain');
+    act(() => jest.advanceTimersByTime(1800 * 4));
+    expect(screen.getByTestId('canvas-day').props.children).toBe('3:rain');
+
+    const track = screen.getByTestId('twin-timeline');
+    fireEvent(track, 'layout', { nativeEvent: { layout: { width: 700 } } });
+    // 7 days on 700 px: each day takes 100 px.
+    fireEvent(track, 'responderGrant', { nativeEvent: { locationX: 650 } });
+    expect(screen.getByTestId('canvas-day').props.children).toBe('6:clear');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('keeps the forecast when the scenario has no days', async () => {
+  (loadTwinData as jest.Mock).mockResolvedValue(withForecast());
+  render(
+    <DigitalTwinCard fieldId={8} variant="forecast" scenarioDays={() => []} />,
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId('canvas-day').props.children).toBe('0:clear'),
+  );
+  expect(screen.getByText('twin.forecastSubtitle')).toBeTruthy();
+  expect(screen.queryByTestId('twin-day-4')).toBeNull();
+});
+
+test('tells which scenario day is on the 3D', async () => {
+  const onDayChange = jest.fn();
+  (loadTwinData as jest.Mock).mockResolvedValue(withForecast());
+  render(
+    <DigitalTwinCard
+      fieldId={8}
+      variant="forecast"
+      scenarioDays={scenario}
+      onDayChange={onDayChange}
+    />,
+  );
+  await waitFor(() => expect(onDayChange).toHaveBeenCalledWith(0));
+
+  fireEvent.press(screen.getByTestId('twin-day-4'));
+  expect(onDayChange).toHaveBeenLastCalledWith(4);
+});
+
+test('says nothing about days without a scenario', async () => {
+  const onDayChange = jest.fn();
+  (loadTwinData as jest.Mock).mockResolvedValue(withForecast());
+  render(
+    <DigitalTwinCard
+      fieldId={8}
+      variant="forecast"
+      onDayChange={onDayChange}
+    />,
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId('canvas-day').props.children).toBe('0:clear'),
+  );
+  expect(onDayChange).not.toHaveBeenCalled();
 });

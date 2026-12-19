@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { setAuth, getAuth, clearAuth } from '@/services/auth';
 import { clearCurrentField } from '@/services/currentField';
+import { addGardenChatMessage, getGardenChat } from '@/services/gardenChat';
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
@@ -302,6 +303,14 @@ describe('auth service', () => {
   describe('clearAuth - Web', () => {
     beforeEach(() => {
       setPlatform('web');
+    });
+
+    it('forgets the garden chat of the user', async () => {
+      addGardenChatMessage(8, { id: 'a', role: 'user', text: 'question' });
+
+      await clearAuth();
+
+      expect(getGardenChat(8)).toEqual([]);
     });
 
     it('should remove all stored credentials', async () => {

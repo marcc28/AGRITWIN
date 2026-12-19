@@ -14,9 +14,15 @@ os.environ.setdefault("SUPABASE_SECRET_KEY", "test-secret-key")
 import services.supabase_storage_service as storage_module
 from services.supabase_storage_service import SupabaseService
 
+TEST_SUPABASE_URL = "https://example.supabase.co"
+
 
 @pytest.fixture
 def storage(monkeypatch):
+    # Another module can load the developer's .env before this one is
+    # imported, so the service may hold the real project URL: the tests
+    # always use the example one.
+    monkeypatch.setattr(storage_module, "SUPABASE_URL", TEST_SUPABASE_URL)
     mock_client = MagicMock()
     mock_bucket = MagicMock()
 

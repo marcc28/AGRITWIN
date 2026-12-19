@@ -1,3 +1,6 @@
+// Runs first: three needs it before any 3D view is created.
+import '../polyfills/finalizationRegistry';
+
 import { useEffect, useState } from 'react';
 import { Appearance, Platform, View } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
@@ -6,6 +9,7 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import AgritwinLoadingScreen from '../components/AgritwinLoadingScreen';
+import GardenChatButton from '../components/garden-chat/GardenChatButton';
 
 import {
   isProviderAccount,
@@ -200,6 +204,8 @@ export default function RootLayout() {
           presentation: 'card',
         }}
       />
+      {/* Garden chat, reachable from every screen of the app (#393). */}
+      {preparing ? null : <GardenChatButton segments={segments} />}
       {preparing ? (
         <View style={styles.loadingContainer}>
           <AgritwinLoadingScreen

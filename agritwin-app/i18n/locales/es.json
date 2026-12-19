@@ -1451,7 +1451,8 @@
     "readingSimulated": "Humedad del suelo (datos simulados): {{percent}} % (hace {{minutes}} min)",
     "forecastNote": "Previsión: la humedad se estima con el tiempo previsto y el consumo de agua de cada cultivo.",
     "growthGain": "+{{percent}} %",
-    "thirstyShort": "Sed"
+    "thirstyShort": "Sed",
+    "scenarioSubtitle": "La respuesta a tu pregunta, día a día."
   },
   "oauth": {
     "missingTicket": "El retorno social no ha incluido el ticket de sesión.",
@@ -1537,6 +1538,54 @@
       "diagnosis": "No se ha podido completar el diagnóstico",
       "diagnosisHistory": "No se ha podido cargar el historial de diagnóstico",
       "managerAccess": "No se ha podido comprobar el acceso de gestor"
+    }
+  },
+  "gardenChat": {
+    "open": "Pregunta al huerto",
+    "title": "Pregunta al huerto",
+    "back": "Atrás",
+    "intro": "¡Hola! Soy tu huerto {{name}}. Pregúntame qué pasará con el agua en los próximos días (te lo enseño en 3D), cómo voy o qué abono usar.",
+    "suggestionsTitle": "Prueba a preguntar:",
+    "suggestion": {
+      "waterNeed": "¿Cuánta agua necesito esta semana?",
+      "noIrrigation": "¿Qué pasa si no riego durante 5 días?",
+      "progress": "¿Cómo va mi huerto?",
+      "fertilizer": "¿Qué abono me recomiendas?"
+    },
+    "placeholder": "Escribe una pregunta…",
+    "send": "Enviar",
+    "thinking": "Estoy haciendo los cálculos…",
+    "showOn3D": "Ver en 3D",
+    "shownOn3D": "En 3D",
+    "simulatedDays": "Días simulados: {{days}}",
+    "simulatedSoil": "Ningún sensor ha enviado datos: la humedad inicial del suelo es estimada.",
+    "noGarden": "Elige primero un huerto.",
+    "day": {
+      "title": "Día {{day}} · {{date}}",
+      "moisture": "Humedad",
+      "thirst": {
+        "fine": "Está bien",
+        "thirsty": "Empieza a tener sed",
+        "veryThirsty": "Mucha sed"
+      },
+      "thirstyDays": "Días con sed: {{days}}",
+      "rain": "Lluvia: {{mm}} mm",
+      "irrigation": "Agua dada: {{mm}} mm",
+      "endOfDay": "Humedad prevista al final del día, con el tiempo del día.",
+      "now": "Ahora {{now}}% (sensor) → esta noche {{end}}%",
+      "nowEstimated": "Ahora {{now}}% (estimada) → esta noche {{end}}%"
+    },
+    "advice": {
+      "suggested": "De nuestro mercado",
+      "found": "En nuestro mercado",
+      "open": "Abrir {{name}} en el mercado"
+    },
+    "errors": {
+      "session": "La sesión ha caducado. Vuelve a entrar para hacer preguntas.",
+      "notFound": "No encuentro este huerto. Elige otro.",
+      "unavailable": "El servidor al que está conectada la app todavía no tiene el chat del huerto.",
+      "weather": "El servicio del tiempo no responde ahora. Inténtalo de nuevo en unos minutos.",
+      "generic": "No he podido responder. Inténtalo de nuevo."
     }
   }
 }
