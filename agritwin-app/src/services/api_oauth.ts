@@ -52,17 +52,20 @@ export type FacebookSignupRequired = {
 export type FacebookLoginResponse =
   FacebookLoginSuccess | FacebookSignupRequired;
 
+export type SocialIntent = 'login' | 'signup';
+
 export async function exchangeGoogleLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<XLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/google/exchange`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Google authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.googleFailed'));
   }
   return data as XLoginResponse;
 }
@@ -100,7 +103,7 @@ export async function socialGoogleLogin(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Google authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.googleFailed'));
   }
 
   return data as SocialLoginResponse;
@@ -130,26 +133,27 @@ export async function completeSocialSignup(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Could not complete social signup'));
+    throw new Error(errorDetail(data, 'oauth.signupFailed'));
   }
 
   return data;
 }
 export async function exchangeXLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<XLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/x/exchange`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'X authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.xFailed'));
   }
 
   return data as XLoginResponse;
@@ -157,19 +161,20 @@ export async function exchangeXLoginTicket(
 
 export async function exchangeFacebookLoginTicket(
   ticket: string,
+  intent: SocialIntent = 'login',
 ): Promise<FacebookLoginResponse> {
   const response = await fetch(`${API_URL}/api/v1/social/facebook/exchange`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, intent }),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'Facebook authentication failed'));
+    throw new Error(errorDetail(data, 'oauth.facebookFailed'));
   }
 
   return data as FacebookLoginResponse;

@@ -131,7 +131,7 @@ async def test_authenticate_user_success(monkeypatch):
     user = make_user()
 
     service = MagicMock()
-    service.get_user_by_username = AsyncMock(return_value=user)
+    service.get_user_by_login = AsyncMock(return_value=user)
 
     monkeypatch.setattr(auth, "UserService", MagicMock(return_value=service))
     make_db_mock(monkeypatch)
@@ -141,13 +141,13 @@ async def test_authenticate_user_success(monkeypatch):
     result = await auth.authenticate_user("joan", "password123")
 
     assert result == user
-    service.get_user_by_username.assert_awaited_once_with("joan")
+    service.get_user_by_login.assert_awaited_once_with("joan")
 
 
 @pytest.mark.asyncio
 async def test_authenticate_user_not_found(monkeypatch):
     service = MagicMock()
-    service.get_user_by_username = AsyncMock(return_value=None)
+    service.get_user_by_login = AsyncMock(return_value=None)
 
     monkeypatch.setattr(auth, "UserService", MagicMock(return_value=service))
     make_db_mock(monkeypatch)
@@ -163,7 +163,7 @@ async def test_authenticate_user_without_password(monkeypatch):
     user.password_hash = None
 
     service = MagicMock()
-    service.get_user_by_username = AsyncMock(return_value=user)
+    service.get_user_by_login = AsyncMock(return_value=user)
 
     monkeypatch.setattr(auth, "UserService", MagicMock(return_value=service))
     make_db_mock(monkeypatch)
@@ -178,7 +178,7 @@ async def test_authenticate_user_wrong_password(monkeypatch):
     user = make_user()
 
     service = MagicMock()
-    service.get_user_by_username = AsyncMock(return_value=user)
+    service.get_user_by_login = AsyncMock(return_value=user)
 
     monkeypatch.setattr(auth, "UserService", MagicMock(return_value=service))
     make_db_mock(monkeypatch)
@@ -361,6 +361,7 @@ async def test_login_for_access_token_success(monkeypatch):
         "refresh_token": "refresh-token",
         "token_type": "bearer",
         "account_type": "client",
+        "username": "joan",
     }
 
 

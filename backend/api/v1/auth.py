@@ -61,7 +61,7 @@ async def authenticate_user(
     async with AsyncSessionLocal() as db:
         service = UserService(db)
 
-        user = await service.get_user_by_username(username)
+        user = await service.get_user_by_login(username)
 
         if not user:
             return False
@@ -203,6 +203,7 @@ async def login_for_access_token(
         "refresh_token": refresh_token,
         "token_type": "bearer",
         "account_type": user.account_type,
+        "username": user.username,
     }
 
 

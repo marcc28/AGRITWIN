@@ -145,7 +145,7 @@ export const styles = StyleSheet.create({
 
   cancelText: {
     fontWeight: '700',
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
   },
 
   successCard: {

@@ -168,7 +168,7 @@ export default function RecommendationsScreen() {
       showAlert(
         t('recommendations.refreshErrorTitle'),
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('recommendations.refreshError'),
       );
     }
@@ -234,6 +234,7 @@ export default function RecommendationsScreen() {
               <FieldVisualization
                 fieldId={Number(fieldId)}
                 height={Math.min(420, Math.max(260, width * 0.65))}
+                place="recommendations"
               />
               <Pressable
                 onPress={() =>

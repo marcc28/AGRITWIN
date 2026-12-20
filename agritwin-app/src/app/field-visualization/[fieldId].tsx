@@ -18,6 +18,7 @@ export default function FieldVisualizationDetail() {
         <FieldVisualization
           fieldId={Number(fieldId)}
           height={Math.max(350, height * 0.65)}
+          place="field"
         />
       </View>
     </ScrollView>

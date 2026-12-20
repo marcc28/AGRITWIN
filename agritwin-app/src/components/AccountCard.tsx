@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -43,6 +43,17 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
   const [emailDraft, setEmailDraft] = useState('');
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  // The chip turns green from this, on the same tap that changes the language.
+  const [pickedLanguage, setPickedLanguage] = useState<string | null>(null);
+  const pickedLanguageRef = useRef<string | null>(null);
+
+  function languageCode(value: string | null | undefined) {
+    return (value ?? '').slice(0, 2).toLowerCase();
+  }
+
+  const activeLanguage = languageCode(
+    pickedLanguage ?? me?.language ?? i18n.language,
+  );
 
   useEffect(() => {
     async function loadMe() {
@@ -51,12 +62,24 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
           ...meQuery(),
           staleTime: 0,
         });
-        rememberMe(data);
-        if (data.language && data.language !== i18n.language) {
+        const picked = pickedLanguageRef.current;
+        const profileLanguage = languageCode(data.language);
+        // A slow profile response must not paint the previous language
+        // over the one the user just chose.
+        rememberMe(
+          picked && profileLanguage !== picked
+            ? { ...data, language: picked }
+            : data,
+        );
+        if (
+          !picked &&
+          data.language &&
+          profileLanguage !== languageCode(i18n.language)
+        ) {
           await i18n.changeLanguage(data.language);
         }
         if (data.language) {
-          await saveLanguage(data.language);
+          await saveLanguage(picked ?? data.language);
         }
       } catch (error) {
         if (isAuthError(error)) {
@@ -66,7 +89,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
         }
         setErrorMessage(
           error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('settings.errors.loadProfile'),
         );
       }
@@ -92,7 +115,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.saveProfile'),
       );
       return false;
@@ -107,9 +130,11 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
   }
 
   async function handleLanguageChange(value: string) {
-    if (!me || value === me.language) {
+    if (!me || value === activeLanguage) {
       return;
     }
+    pickedLanguageRef.current = value;
+    setPickedLanguage(value);
     await i18n.changeLanguage(value);
     await saveLanguage(value);
     await savePrefs({ ...me, language: value });
@@ -160,7 +185,7 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('settings.errors.changeEmail'),
       );
     } finally {
@@ -208,24 +233,25 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
     );
   }
 
-  function renderRow(label: string, value: string, onPress: () => void) {
+  function renderRow(
+    label: string,
+    value: string,
+    onPress: () => void,
+    icon: 'create-outline' | 'chevron-forward' = 'create-outline',
+  ) {
     return (
       <Pressable style={styles.editRow} onPress={onPress}>
         <View style={styles.editText}>
           <Text style={styles.editLabel}>{label}</Text>
           <Text style={styles.editValue}>{value}</Text>
         </View>
-        <Ionicons
-          name="create-outline"
-          size={18}
-          color={Colors.light.primary}
-        />
+        <Ionicons name={icon} size={18} color={Colors.light.primary} />
       </Pressable>
     );
   }
 
   return (
-    <View>
+    <View style={styles.sections}>
       {errorMessage ? (
         <Text style={styles.errorText}>{errorMessage}</Text>
       ) : null}
@@ -253,34 +279,38 @@ export function AccountCard({ showGardenAlerts = true }: AccountCardProps) {
               true,
             )
           : renderRow(t('settings.email'), me?.email ?? '…', openEmailEdit)}
+      </View>
 
-        {renderRow(t('settings.password'), t('settings.changePassword'), () =>
-          router.push('/change-password'),
+      <View style={styles.profileCard}>
+        <Text style={styles.sectionTitle}>{t('settings.password')}</Text>
+        {renderRow(
+          t('settings.password'),
+          t('settings.changePassword'),
+          () => router.push('/change-password'),
+          'chevron-forward',
         )}
+      </View>
 
-        <View style={styles.languageBlock}>
-          <Text style={styles.languageLabel}>{t('settings.language')}</Text>
-          <View style={styles.languageGrid}>
-            {LANGUAGES.map((language) => (
-              <OptionChip
-                key={language.value}
-                label={t(language.labelKey)}
-                selected={(me?.language ?? i18n.language).startsWith(
-                  language.value,
-                )}
-                onPress={() => void handleLanguageChange(language.value)}
-                style={styles.chip}
-                selectedStyle={styles.chipSelected}
-                textStyle={styles.chipText}
-                selectedTextStyle={styles.chipTextSelected}
-              />
-            ))}
-          </View>
+      <View style={styles.profileCard}>
+        <Text style={styles.sectionTitle}>{t('settings.language')}</Text>
+        <View style={styles.languageGrid}>
+          {LANGUAGES.map((language) => (
+            <OptionChip
+              key={language.value}
+              label={t(language.labelKey)}
+              selected={activeLanguage === language.value}
+              onPress={() => void handleLanguageChange(language.value)}
+              style={styles.chip}
+              selectedStyle={styles.chipSelected}
+              textStyle={styles.chipText}
+              selectedTextStyle={styles.chipTextSelected}
+            />
+          ))}
         </View>
+      </View>
 
-        <Text style={[styles.sectionTitle, styles.preferencesTitle]}>
-          {t('settings.preferences')}
-        </Text>
+      <View style={styles.profileCard}>
+        <Text style={styles.sectionTitle}>{t('settings.preferences')}</Text>
 
         <View style={styles.editRow}>
           <Text style={styles.editValue}>{t('settings.notifications')}</Text>

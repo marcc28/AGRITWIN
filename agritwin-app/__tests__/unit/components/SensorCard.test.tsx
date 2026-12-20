@@ -52,7 +52,7 @@ describe('SensorCard', () => {
         onPress={jest.fn()}
       />,
     );
-    expect(screen.getByText('Encara no tens cap camp.')).toBeTruthy();
+    expect(screen.getByText('readings.noField')).toBeTruthy();
   });
 
   it('shows no devices', () => {
@@ -69,9 +69,7 @@ describe('SensorCard', () => {
         title="Dades"
       />,
     );
-    expect(
-      screen.getByText('Aquest camp encara no té cap dispositiu.'),
-    ).toBeTruthy();
+    expect(screen.getByText('readings.noDevice')).toBeTruthy();
   });
 
   it('shows no reading', () => {
@@ -88,7 +86,7 @@ describe('SensorCard', () => {
         title="Dades"
       />,
     );
-    expect(screen.getByText('Encara no hi ha cap lectura.')).toBeTruthy();
+    expect(screen.getByText('readings.noReading')).toBeTruthy();
   });
 
   it('opens the data screen when there is a reading', () => {

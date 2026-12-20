@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import type { MarketProduct } from '@/services/api_market';
 import {
@@ -23,6 +24,7 @@ import { productManagerStyles as styles } from '@/styles/product_manager.styles'
 
 export default function ProductManagerScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [products, setProducts] = useState<MarketProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,13 +52,13 @@ export default function ProductManagerScreen() {
       setProducts(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'S’ha produït un error inesperat.',
+        err instanceof Error ? err.message : t('market.legacy.unexpected'),
       );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,17 +76,21 @@ export default function ProductManagerScreen() {
     const newHiddenState = !product.is_hidden;
 
     Alert.alert(
-      newHiddenState ? 'Amagar producte' : 'Publicar producte',
       newHiddenState
-        ? `Vols amagar "${product.product}" del mercat públic?`
-        : `Vols tornar a publicar "${product.product}"?`,
+        ? t('market.legacy.hideTitle')
+        : t('market.legacy.publishTitle'),
+      newHiddenState
+        ? t('market.legacy.hideAsk', { name: product.product })
+        : t('market.legacy.publishAsk', { name: product.product }),
       [
         {
-          text: 'Cancel·lar',
+          text: t('common.dismiss'),
           style: 'cancel',
         },
         {
-          text: newHiddenState ? 'Amagar' : 'Publicar',
+          text: newHiddenState
+            ? t('market.legacy.hide')
+            : t('market.legacy.publish'),
           onPress: () => {
             void (async () => {
               try {
@@ -97,10 +103,10 @@ export default function ProductManagerScreen() {
                 await loadProducts();
               } catch (err) {
                 Alert.alert(
-                  'Error',
+                  t('common.error'),
                   err instanceof Error
                     ? err.message
-                    : 'No s’ha pogut actualitzar el producte.',
+                    : t('market.legacy.updateFailed'),
                 );
               } finally {
                 setUpdatingId(null);
@@ -155,7 +161,9 @@ export default function ProductManagerScreen() {
                   item.is_hidden ? styles.hiddenText : styles.publicText,
                 ]}
               >
-                {item.is_hidden ? 'Privat' : 'Públic'}
+                {item.is_hidden
+                  ? t('market.legacy.private')
+                  : t('market.legacy.public')}
               </Text>
             </View>
           </View>
@@ -168,7 +176,7 @@ export default function ProductManagerScreen() {
           </Text>
 
           <Text style={styles.stockText}>
-            {item.left_units} unitats disponibles
+            {t('market.legacy.units', { count: item.left_units })}
           </Text>
 
           <View style={styles.actions}>
@@ -181,7 +189,9 @@ export default function ProductManagerScreen() {
                 })
               }
             >
-              <Text style={styles.editButtonText}>✎ Editar</Text>
+              <Text style={styles.editButtonText}>
+                {t('market.legacy.edit')}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -193,7 +203,9 @@ export default function ProductManagerScreen() {
                 <ActivityIndicator size="small" color="#347A45" />
               ) : (
                 <Text style={styles.visibilityButtonText}>
-                  {item.is_hidden ? '◎ Publicar' : '◉ Amagar'}
+                  {item.is_hidden
+                    ? t('market.legacy.publishMark')
+                    : t('market.legacy.hideMark')}
                 </Text>
               )}
             </TouchableOpacity>
@@ -207,7 +219,7 @@ export default function ProductManagerScreen() {
     return (
       <SafeAreaView style={styles.center}>
         <ActivityIndicator size="large" color="#347A45" />
-        <Text style={styles.loadingText}>Carregant el teu espai...</Text>
+        <Text style={styles.loadingText}>{t('market.legacy.loading')}</Text>
       </SafeAreaView>
     );
   }
@@ -217,7 +229,9 @@ export default function ProductManagerScreen() {
   if (error && !hasAccess) {
     return (
       <SafeAreaView style={styles.center}>
-        <Text style={styles.noAccessTitle}>No s'ha pogut carregar</Text>
+        <Text style={styles.noAccessTitle}>
+          {t('market.legacy.loadFailed')}
+        </Text>
         <Text style={styles.noAccessText}>{error}</Text>
 
         <TouchableOpacity
@@ -227,14 +241,14 @@ export default function ProductManagerScreen() {
             void loadProducts();
           }}
         >
-          <Text style={styles.backButtonText}>Torna-ho a provar</Text>
+          <Text style={styles.backButtonText}>{t('market.legacy.retry')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ marginTop: 15 }}
         >
-          <Text style={styles.retryText}>Tornar</Text>
+          <Text style={styles.retryText}>{t('market.legacy.back')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -244,17 +258,18 @@ export default function ProductManagerScreen() {
     return (
       <SafeAreaView style={styles.center}>
         <Text style={styles.lockIcon}>🔒</Text>
-        <Text style={styles.noAccessTitle}>Accés restringit</Text>
+        <Text style={styles.noAccessTitle}>
+          {t('market.legacy.restricted')}
+        </Text>
         <Text style={styles.noAccessText}>
-          Aquest espai és exclusiu per als membres de l'equip de gestió del
-          mercat.
+          {t('market.legacy.restrictedBody')}
         </Text>
 
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <Text style={styles.backButtonText}>Tornar</Text>
+          <Text style={styles.backButtonText}>{t('market.legacy.back')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -278,14 +293,14 @@ export default function ProductManagerScreen() {
         ListHeaderComponent={
           <View>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>AGRITWIN · EQUIP</Text>
+              <Text style={styles.eyebrow}>{t('market.teamEyebrow')}</Text>
 
               <Text style={styles.welcomeTitle}>
-                Benvingut/da al teu espai!
+                {t('market.legacy.welcome')}
               </Text>
 
               <Text style={styles.welcomeDescription}>
-                Gestiona els teus productes del mercat des d'un sol lloc.
+                {t('market.legacy.welcomeBody')}
               </Text>
             </View>
 
@@ -296,43 +311,53 @@ export default function ProductManagerScreen() {
               <Text style={styles.createIcon}>＋</Text>
 
               <View style={styles.createTextContainer}>
-                <Text style={styles.createTitle}>Crear un producte</Text>
+                <Text style={styles.createTitle}>
+                  {t('market.legacy.create')}
+                </Text>
                 <Text style={styles.createSubtitle}>
-                  Afegeix un producte nou al mercat
+                  {t('market.legacy.createHint')}
                 </Text>
               </View>
 
               <Text style={styles.createArrow}>›</Text>
             </TouchableOpacity>
 
-            <Text style={styles.sectionTitle}>El teu resum</Text>
+            <Text style={styles.sectionTitle}>
+              {t('market.legacy.summary')}
+            </Text>
 
             <View style={styles.statsContainer}>
               <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{totalProducts}</Text>
-                <Text style={styles.statLabel}>Total</Text>
+                <Text style={styles.statLabel}>{t('market.legacy.total')}</Text>
               </View>
 
               <View style={styles.statCard}>
                 <Text style={[styles.statNumber, styles.statNumberPublic]}>
                   {publicProducts}
                 </Text>
-                <Text style={styles.statLabel}>Públics</Text>
+                <Text style={styles.statLabel}>
+                  {t('market.legacy.publicCount')}
+                </Text>
               </View>
 
               <View style={styles.statCard}>
                 <Text style={[styles.statNumber, styles.statNumberHidden]}>
                   {hiddenProducts}
                 </Text>
-                <Text style={styles.statLabel}>Privats</Text>
+                <Text style={styles.statLabel}>
+                  {t('market.legacy.privateCount')}
+                </Text>
               </View>
             </View>
 
             <View style={styles.productsHeading}>
               <View>
-                <Text style={styles.sectionTitle}>Els teus productes</Text>
+                <Text style={styles.sectionTitle}>
+                  {t('market.legacy.yours')}
+                </Text>
                 <Text style={styles.productsSubtitle}>
-                  Administra els productes que has creat.
+                  {t('market.legacy.yoursHint')}
                 </Text>
               </View>
 
@@ -343,7 +368,9 @@ export default function ProductManagerScreen() {
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
                 <TouchableOpacity onPress={onRefresh}>
-                  <Text style={styles.retryText}>Torna-ho a provar</Text>
+                  <Text style={styles.retryText}>
+                    {t('market.legacy.retry')}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -354,10 +381,10 @@ export default function ProductManagerScreen() {
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyIcon}>🧺</Text>
 
-              <Text style={styles.emptyTitle}>Encara no tens productes</Text>
+              <Text style={styles.emptyTitle}>{t('market.legacy.empty')}</Text>
 
               <Text style={styles.emptyDescription}>
-                Comença afegint el teu primer producte al mercat.
+                {t('market.legacy.emptyHint')}
               </Text>
 
               <TouchableOpacity
@@ -365,7 +392,7 @@ export default function ProductManagerScreen() {
                 onPress={() => router.push('/market/add-product')}
               >
                 <Text style={styles.emptyButtonText}>
-                  Crear el primer producte
+                  {t('market.legacy.emptyAction')}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { getField } from '@/services/api';
 import { getCropById, type Crop } from '@/services/api_crops';
 import { getFieldCrops, getFieldZones } from '@/services/api_fieldCrops';
+import { requestLanguage } from '@/services/appLanguage';
 import { getAuth } from '@/services/auth';
 
 import { buildTwinField, type TwinField } from './twinGeometry';
@@ -14,6 +16,7 @@ export type TwinFieldState =
 
 /** Garden, zones and current or planned crops, ready to draw. */
 export function useTwinField(fieldId: number | null) {
+  useTranslation();
   const [state, setState] = useState<TwinFieldState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
@@ -59,7 +62,7 @@ export function useTwinField(fieldId: number | null) {
     return () => {
       active = false;
     };
-  }, [fieldId, attempt]);
+  }, [fieldId, attempt, requestLanguage()]);
 
   return { state, retry };
 }

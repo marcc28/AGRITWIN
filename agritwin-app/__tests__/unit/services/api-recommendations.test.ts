@@ -135,10 +135,10 @@ describe('field recommendations api', () => {
       }) as jest.Mock;
 
     await expect(refreshFieldRecommendations(7, 'token')).rejects.toThrow(
-      'No s’han pogut actualitzar les recomanacions',
+      'errors.api.refreshRecommendations',
     );
     await expect(refreshFieldRecommendations(7, 'token')).rejects.toThrow(
-      'La resposta de les recomanacions no és vàlida',
+      'errors.api.recommendationsInvalid',
     );
   });
 
@@ -160,7 +160,7 @@ describe('field recommendations api', () => {
     }) as jest.Mock;
 
     await expect(getFieldRecommendations(7, 'token')).rejects.toThrow(
-      'Error obtenint les recomanacions del camp',
+      'errors.api.loadRecommendations',
     );
   });
 
@@ -171,7 +171,7 @@ describe('field recommendations api', () => {
     }) as jest.Mock;
 
     await expect(getFieldRecommendations(7, 'token')).rejects.toThrow(
-      'La resposta de les recomanacions no és vàlida',
+      'errors.api.recommendationsInvalid',
     );
   });
 

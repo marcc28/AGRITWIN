@@ -1,5 +1,6 @@
 import { authenticatedFetch, getAuth } from './auth';
 import { forgetField, invalidateField } from './cacheInvalidation';
+import { CACHE_MAX_AGE_MS, queryClient } from './queryClient';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -44,7 +45,7 @@ export async function signup(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || "No s'ha pogut crear l'usuari");
+    throw new Error(data.detail || 'errors.api.createUser');
   }
 
   return data;
@@ -71,7 +72,7 @@ export async function login(username: string, password: string) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || 'Error iniciant sessió');
+    throw new Error(data.detail || 'errors.api.login');
   }
 
   return data;
@@ -82,15 +83,7 @@ export async function login(username: string, password: string) {
 // --------------------------------------------------
 
 export async function getPrivacyPolicy(): Promise<LegalDocument> {
-  const response = await fetch(`${API_URL}/api/v1/legal/privacy`);
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'No s’ha pogut carregar la Privacy Notice');
-  }
-
-  return data as LegalDocument;
+  return loadLegalDocument('privacy', 'errors.api.privacy');
 }
 
 // --------------------------------------------------
@@ -98,15 +91,26 @@ export async function getPrivacyPolicy(): Promise<LegalDocument> {
 // --------------------------------------------------
 
 export async function getSecurityPolicy(): Promise<LegalDocument> {
-  const response = await fetch(`${API_URL}/api/v1/legal/security`);
+  return loadLegalDocument('security', 'errors.api.security');
+}
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'No s’ha pogut carregar la Security Policy');
-  }
-
-  return data as LegalDocument;
+/** Privacy and security texts change only when a new version is published. */
+function loadLegalDocument(
+  kind: 'privacy' | 'security',
+  fallback: string,
+): Promise<LegalDocument> {
+  return queryClient.fetchQuery({
+    queryKey: ['legal', kind],
+    staleTime: CACHE_MAX_AGE_MS,
+    queryFn: async () => {
+      const response = await fetch(`${API_URL}/api/v1/legal/${kind}`);
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail || fallback);
+      }
+      return data as LegalDocument;
+    },
+  });
 }
 
 // --------------------------------------------------
@@ -151,7 +155,7 @@ export async function getDashboard(fieldId?: number): Promise<Dashboard> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || 'No s’ha pogut carregar el dashboard');
+    throw new Error(data.detail || 'errors.api.dashboard');
   }
 
   const deviceIds: string[] = Array.isArray(data.device_ids)
@@ -222,7 +226,7 @@ export async function getMe(): Promise<Me> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut carregar el perfil'));
+    throw new Error(errorDetail(data, 'errors.api.profile'));
   }
 
   return data as Me;
@@ -247,7 +251,7 @@ export async function updateMe(payload: MeUpdate): Promise<Me> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut guardar el perfil'));
+    throw new Error(errorDetail(data, 'errors.api.saveProfile'));
   }
 
   meListeners.forEach((listener) => listener(data as Me));
@@ -274,7 +278,7 @@ export async function savePushToken(token: string): Promise<void> {
   );
 
   if (!response.ok) {
-    throw new Error('Could not save the push token');
+    throw new Error('errors.api.pushToken');
   }
 }
 
@@ -297,7 +301,7 @@ export async function updateMyEmail(email: string): Promise<Me> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut canviar el correu'));
+    throw new Error(errorDetail(data, 'errors.api.changeEmail'));
   }
 
   return data as Me;
@@ -330,7 +334,7 @@ export async function updateMyPassword(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut canviar la contrasenya'));
+    throw new Error(errorDetail(data, 'errors.api.changePassword'));
   }
 }
 
@@ -431,7 +435,7 @@ export async function getField(id: number): Promise<FieldDetail> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut carregar el camp'));
+    throw new Error(errorDetail(data, 'errors.api.loadField'));
   }
 
   return data as FieldDetail;
@@ -464,15 +468,15 @@ export async function getFields(): Promise<Field[]> {
   try {
     data = await response.json();
   } catch {
-    throw new Error('No s’ha pogut carregar els camps');
+    throw new Error('errors.api.loadFields');
   }
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut carregar els camps'));
+    throw new Error(errorDetail(data, 'errors.api.loadFields'));
   }
 
   if (!Array.isArray(data)) {
-    throw new TypeError('No s’ha pogut carregar els camps');
+    throw new TypeError('errors.api.loadFields');
   }
 
   return data.map((field) => ({
@@ -514,9 +518,7 @@ export async function updateDevice(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(data, 'No s’ha pogut actualitzar el dispositiu'),
-    );
+    throw new Error(errorDetail(data, 'errors.api.updateDevice'));
   }
 
   invalidateField(fieldId);
@@ -545,7 +547,7 @@ export async function deleteDevice(
 
   if (!response.ok) {
     const data = await response.json();
-    throw new Error(errorDetail(data, 'No s’ha pogut treure el dispositiu'));
+    throw new Error(errorDetail(data, 'errors.api.removeDevice'));
   }
 
   invalidateField(fieldId);
@@ -576,7 +578,7 @@ export async function createDevice(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut enllaçar el dispositiu'));
+    throw new Error(errorDetail(data, 'errors.api.linkDevice'));
   }
 
   invalidateField(fieldId);
@@ -606,7 +608,7 @@ export async function updateDevicePosition(
   );
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut guardar la posició'));
+    throw new Error(errorDetail(data, 'errors.api.savePosition'));
   }
   invalidateField(fieldId);
   return data as FieldDevice;
@@ -638,7 +640,7 @@ export async function createField(payload: FieldPayload): Promise<Field> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha pogut crear el camp'));
+    throw new Error(errorDetail(data, 'errors.api.createField'));
   }
 
   invalidateField();
@@ -664,7 +666,7 @@ export async function geocodeLocation(query: string): Promise<GeoLocation> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(errorDetail(data, 'No s’ha trobat aquesta ubicació'));
+    throw new Error(errorDetail(data, 'errors.api.locationNotFound'));
   }
 
   return data as GeoLocation;
@@ -699,7 +701,7 @@ export async function updateField(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || 'No s’ha pogut guardar el camp');
+    throw new Error(data.detail || 'errors.api.saveField');
   }
 
   invalidateField(id);
@@ -722,7 +724,7 @@ export async function deleteField(id: number): Promise<void> {
 
   if (!response.ok) {
     const data = await response.json();
-    throw new Error(errorDetail(data, 'No s’ha pogut esborrar el camp'));
+    throw new Error(errorDetail(data, 'errors.api.deleteField'));
   }
 
   forgetField(id);
@@ -862,7 +864,7 @@ export async function reverseGeocodeLocation(
   );
   const data = await response.json();
   if (!response.ok)
-    throw new Error(errorDetail(data, 'Address not found for this location'));
+    throw new Error(errorDetail(data, 'errors.api.addressNotFound'));
   return data as GeoLocation;
 }
 
@@ -880,9 +882,7 @@ async function requireGeometrySupport(
     (exclusions && !properties.excluded_zones) ||
     (sections && !properties.sections)
   ) {
-    throw new Error(
-      'The backend must be updated before saving field boundaries and zones',
-    );
+    throw new Error('errors.api.geometrySupport');
   }
 }
 
@@ -904,9 +904,7 @@ export async function forgotPassword(email: string): Promise<void> {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      errorDetail(data, 'No s’ha pogut enviar el correu de recuperació'),
-    );
+    throw new Error(errorDetail(data, 'errors.api.recoveryEmail'));
   }
 }
 
@@ -988,7 +986,7 @@ export async function getGardenTasks(
 ): Promise<GardenTaskList> {
   const data = await taskRequest(
     `?field_id=${fieldId}&lang=${encodeURIComponent(lang)}`,
-    'No s’han pogut carregar les tasques',
+    'errors.api.loadTasks',
   );
   return data as GardenTaskList;
 }
@@ -1000,7 +998,7 @@ export async function createGardenTask(
   priority: TaskPriority,
   details?: string,
 ): Promise<GardenTask> {
-  const data = await taskRequest('', 'No s’ha pogut crear la tasca', {
+  const data = await taskRequest('', 'errors.api.createTask', {
     method: 'POST',
     body: {
       field_id: fieldId,
@@ -1022,7 +1020,7 @@ export async function updateGardenTask(
   const language = lang ? `&lang=${encodeURIComponent(lang)}` : '';
   const data = await taskRequest(
     `/${taskId}?field_id=${fieldId}${language}`,
-    'No s’ha pogut actualitzar la tasca',
+    'errors.api.updateTask',
     { method: 'PATCH', body: changes },
   );
   return data as GardenTask;
@@ -1032,9 +1030,18 @@ export async function deleteGardenTask(
   fieldId: number,
   taskId: number,
 ): Promise<void> {
+  await taskRequest(`/${taskId}?field_id=${fieldId}`, 'errors.api.deleteTask', {
+    method: 'DELETE',
+  });
+}
+
+export async function deleteRecommendation(
+  fieldId: number,
+  recommendationId: number,
+): Promise<void> {
   await taskRequest(
-    `/${taskId}?field_id=${fieldId}`,
-    'No s’ha pogut esborrar la tasca',
+    `/recommendations/${recommendationId}?field_id=${fieldId}`,
+    'errors.api.deleteRecommendation',
     { method: 'DELETE' },
   );
 }
@@ -1045,7 +1052,7 @@ export async function dismissRecommendation(
 ): Promise<void> {
   await taskRequest(
     `/recommendations/${recommendationId}/seen?field_id=${fieldId}`,
-    'No s’ha pogut actualitzar la recomanació',
+    'errors.api.updateRecommendation',
     { method: 'POST' },
   );
 }
@@ -1056,7 +1063,7 @@ export async function convertRecommendation(
 ): Promise<void> {
   await taskRequest(
     `/recommendations/${recommendationId}/task?field_id=${fieldId}`,
-    'No s’ha pogut actualitzar la recomanació',
+    'errors.api.updateRecommendation',
     { method: 'POST' },
   );
 }

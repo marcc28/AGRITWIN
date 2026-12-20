@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -14,6 +15,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
+import { authCardStyle } from '../../components/AuthScroll';
 import LegalDocumentContent from '../../components/LegalDocumentContent';
 import {
   getPrivacyPolicy,
@@ -51,6 +53,7 @@ const providerErrorKeys: Record<string, string> = {
 
 export default function SignupScreen() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [passwordconfirm, setPasswordConf] = useState('');
@@ -104,7 +107,11 @@ export default function SignupScreen() {
     setLegalVersion('');
 
     // Mostrem el títol immediatament
-    setLegalTitle(type === 'privacy' ? 'Privacy Notice' : 'Security Policy');
+    setLegalTitle(
+      type === 'privacy'
+        ? t('signup.legal.privacy')
+        : t('signup.legal.security'),
+    );
 
     try {
       const document =
@@ -118,9 +125,7 @@ export default function SignupScreen() {
       console.error('Error loading legal document:', error);
 
       setLegalError(
-        error instanceof Error
-          ? error.message
-          : 'No s’ha pogut carregar el document',
+        error instanceof Error ? t(error.message) : t('signup.legal.loadError'),
       );
     } finally {
       setLegalLoading(false);
@@ -287,7 +292,7 @@ export default function SignupScreen() {
         errorKey
           ? t(errorKey)
           : error instanceof Error
-            ? error.message
+            ? t(error.message)
             : t('providerSignup.errors.createFailed'),
       );
     } finally {
@@ -324,7 +329,7 @@ export default function SignupScreen() {
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
+          ? t(error.message)
           : t('signup.errors.createFailed');
 
       setErrorMessage(message);
@@ -385,7 +390,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-username"
           style={styles.input}
-          placeholder="Nom d'usuari"
+          placeholder={t('signup.username')}
           placeholderTextColor="#aaa"
           value={username}
           onChangeText={handleUsernameChange}
@@ -396,7 +401,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-password"
           style={styles.input}
-          placeholder="Contrasenya"
+          placeholder={t('signup.password')}
           placeholderTextColor="#aaa"
           value={password}
           onChangeText={handlePasswordChange}
@@ -406,7 +411,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-password-confirm"
           style={styles.input}
-          placeholder="Repetir contrasenya"
+          placeholder={t('signup.passwordConfirmation')}
           placeholderTextColor="#aaa"
           value={passwordconfirm}
           onChangeText={handlePasswordConfirmChange}
@@ -416,7 +421,7 @@ export default function SignupScreen() {
         <TextInput
           testID="signup-email"
           style={styles.input}
-          placeholder="Email"
+          placeholder={t('signup.email')}
           placeholderTextColor="#aaa"
           value={email}
           onChangeText={handleEmailChange}
@@ -433,7 +438,7 @@ export default function SignupScreen() {
               onPress={() => setLegalAccepted((current) => !current)}
               disabled={loading}
               accessibilityRole="checkbox"
-              accessibilityLabel="Acceptar Privacy Notice i Security Policy"
+              accessibilityLabel={t('providerSignup.legal.accessibility')}
               accessibilityState={{
                 checked: legalAccepted,
                 disabled: loading,
@@ -449,23 +454,23 @@ export default function SignupScreen() {
               </View>
             </Pressable>
             <Text style={styles.legalText}>
-              He llegit i accepto la{' '}
+              {t('providerSignup.legal.acceptPrefix')}{' '}
               <Text
                 testID="privacy-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('privacy')}
                 accessibilityRole="link"
               >
-                Privacy Notice
+                {t('signup.legal.privacy')}
               </Text>{' '}
-              <Text>&</Text>{' '}
+              {t('providerSignup.legal.acceptJoin')}{' '}
               <Text
                 testID="security-checkbox-open"
                 style={styles.link}
                 onPress={() => openLegalDocument('security')}
                 accessibilityRole="link"
               >
-                Security Policy
+                {t('signup.legal.security')}
               </Text>
               .
             </Text>
@@ -741,9 +746,10 @@ export default function SignupScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View
-            style={
-              providerStep === 0 ? styles.container : fieldStyles.container
-            }
+            style={[
+              providerStep === 0 ? styles.container : fieldStyles.container,
+              providerStep === 0 ? authCardStyle(width) : null,
+            ]}
           >
             {providerStep === 0 ? (
               <>
@@ -759,7 +765,7 @@ export default function SignupScreen() {
                 </Text>
                 {errorMessage !== '' ? (
                   <View testID="signup-error">
-                    <Alert variant="danger" title="Error">
+                    <Alert variant="danger" title={t('common.error')}>
                       {errorMessage}
                     </Alert>
                   </View>
@@ -871,7 +877,7 @@ export default function SignupScreen() {
                   )}
                   {errorMessage !== '' ? (
                     <View testID="signup-error">
-                      <Alert variant="danger" title="Error">
+                      <Alert variant="danger" title={t('common.error')}>
                         {errorMessage}
                       </Alert>
                     </View>
@@ -916,7 +922,7 @@ export default function SignupScreen() {
                 <Text style={styles.modalTitle}>{legalTitle}</Text>
                 {legalVersion !== '' && (
                   <Text style={styles.modalVersion}>
-                    Version {legalVersion}
+                    {t('signup.legal.version')} {legalVersion}
                   </Text>
                 )}
               </View>
@@ -948,7 +954,9 @@ export default function SignupScreen() {
               </ScrollView>
             )}
             <Pressable style={styles.modalButton} onPress={closeLegalDocument}>
-              <Text style={styles.modalButtonText}>Tancar</Text>
+              <Text style={styles.modalButtonText}>
+                {t('signup.legal.close')}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -971,7 +979,7 @@ export default function SignupScreen() {
         {/* Error */}
         {errorMessage !== '' && (
           <View testID="signup-error">
-            <Alert variant="danger" title="Error">
+            <Alert variant="danger" title={t('common.error')}>
               {errorMessage}
             </Alert>
           </View>
@@ -979,7 +987,7 @@ export default function SignupScreen() {
 
         {successMessage !== '' && (
           <View testID="signup-success-message">
-            <Alert variant="success" title="Compte creat">
+            <Alert variant="success" title={t('signup.createdTitle')}>
               {successMessage}
             </Alert>
           </View>
@@ -1011,7 +1019,8 @@ export default function SignupScreen() {
           loading={loading}
           onLoadingChange={setLoading}
           onError={setErrorMessage}
-          title={t('login.socialLogin')}
+          mode="signup"
+          title={t('signup.socialLogin')}
         />
 
         {/* Enllaç per iniciar sessió */}

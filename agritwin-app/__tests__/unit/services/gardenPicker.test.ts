@@ -2,6 +2,7 @@ import {
   getGardenPicker,
   loadGardenPickerFields,
   openGardenPicker,
+  rememberGardenField,
   setGardenPicker,
   subscribeGardenPicker,
 } from '../../../src/services/gardenPicker';
@@ -142,6 +143,25 @@ describe('gardenPicker', () => {
     mockGetFields.mockResolvedValueOnce(fields);
     await expect(loadGardenPickerFields(true)).resolves.toEqual(fields);
     expect(mockGetItem).toHaveBeenCalled();
+  });
+
+  it('keeps a garden created while an older empty list is still loading', async () => {
+    let resolveOld!: (value: never[]) => void;
+    mockGetFields.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    const oldLoad = loadGardenPickerFields();
+    await waitFor(() => expect(mockGetFields).toHaveBeenCalledTimes(1));
+    const created = { ...fields[0], id: 8, name: 'Hort nou' };
+    rememberGardenField(created);
+    mockGetFields.mockResolvedValueOnce([created]);
+    await expect(loadGardenPickerFields(true)).resolves.toEqual([created]);
+    resolveOld([]);
+    await oldLoad;
+    expect(getGardenPicker().fields).toEqual([created]);
   });
 
   it('shares an in-flight request for the same username', async () => {

@@ -21,6 +21,7 @@ from api.v1 import tasks as tasks_router
 from api.v1.tasks import (
     convert_recommendation,
     create_task,
+    delete_recommendation,
     delete_task,
     dismiss_recommendation,
     generate_tasks,
@@ -204,6 +205,21 @@ async def test_delete_task_409_for_a_task_made_by_the_ai(service):
     with pytest.raises(HTTPException) as error:
         await delete_task(1, 7, USER, service)
     assert error.value.status_code == 409
+
+
+async def test_delete_recommendation_answers_no_content(service):
+    service.delete_recommendation.return_value = True
+    response = await delete_recommendation(3, 7, USER, service)
+    service.delete_recommendation.assert_awaited_once_with(USER.id, 7, 3)
+    assert response.status_code == 204
+
+
+async def test_delete_recommendation_404_when_the_notice_is_missing(service):
+    service.delete_recommendation.return_value = False
+    with pytest.raises(HTTPException) as error:
+        await delete_recommendation(3, 7, USER, service)
+    assert error.value.status_code == 404
+    assert error.value.detail == "Recommendation not found"
 
 
 async def test_dismiss_recommendation_says_ok(service):

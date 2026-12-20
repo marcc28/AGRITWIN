@@ -131,7 +131,7 @@ describe('market api', () => {
         left_units: 1,
         is_hidden: false,
       }),
-    ).rejects.toThrow('No hi ha cap sessió activa. Torna a iniciar sessió.');
+    ).rejects.toThrow('errors.api.noSession');
     expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
   });
 
@@ -147,9 +147,7 @@ describe('market api', () => {
         is_hidden: false,
         images: [{ uri: 'blob:missing-file', width: 1, height: 1 } as never],
       }),
-    ).rejects.toThrow(
-      'El navegador no ha retornat el fitxer d’imatge seleccionat.',
-    );
+    ).rejects.toThrow('errors.api.imageFile');
     expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
   });
 
@@ -298,7 +296,7 @@ describe('market api', () => {
           } as never,
         ],
       }),
-    ).rejects.toThrow('No s’ha pogut llegir la imatge seleccionada.');
+    ).rejects.toThrow('errors.api.readImage');
     expect(mockAuthenticatedFetch).not.toHaveBeenCalled();
   });
 
@@ -403,10 +401,10 @@ describe('market api', () => {
   });
 
   it.each([
-    [401, 'La sessió ha caducat. Torna a iniciar sessió.'],
+    [401, 'errors.api.sessionExpired'],
     // Without a backend code the screen shows the "not allowed" text.
     [403, 'PRODUCT_MANAGER_REQUIRED'],
-    [500, 'S’ha produït un error en comunicar-se amb el servidor.'],
+    [500, 'errors.api.server'],
   ])(
     'maps manager API status %s to a useful error',
     async (status, message) => {
@@ -443,16 +441,12 @@ describe('market api', () => {
     await expect(getMyMarketProducts()).rejects.toThrow(
       'Invalid price, Name required',
     );
-    await expect(getMyMarketProducts()).rejects.toThrow(
-      'S’ha produït un error en comunicar-se amb el servidor.',
-    );
+    await expect(getMyMarketProducts()).rejects.toThrow('errors.api.server');
   });
 
   it('requires a session for manager routes and withdraws a product by encoded id', async () => {
     mockGetAuth.mockResolvedValueOnce(null);
-    await expect(getMyMarketProducts()).rejects.toThrow(
-      'Has d’iniciar sessió.',
-    );
+    await expect(getMyMarketProducts()).rejects.toThrow('errors.api.signIn');
 
     mockGetAuth.mockResolvedValueOnce({ token: 'manager-token' });
     global.fetch = jest.fn().mockResolvedValue({
@@ -503,7 +497,7 @@ describe('market api', () => {
       json: async () => ({}),
     }) as jest.Mock;
 
-    await expect(searchNews('reg')).rejects.toThrow('Error cercant notícies');
+    await expect(searchNews('reg')).rejects.toThrow('errors.api.searchNews');
   });
 
   it('gets paginated news and reports failures', async () => {
@@ -547,7 +541,7 @@ describe('market api', () => {
       json: async () => ({ detail: ['invalid'] }),
     }) as jest.Mock;
     await expect(getNewsById('missing')).rejects.toThrow(
-      'No s’ha pogut carregar la notícia',
+      'errors.api.loadNewsItem',
     );
   });
 
@@ -567,9 +561,7 @@ describe('market api', () => {
       ok: false,
       json: async () => ({ total: 0 }),
     }) as jest.Mock;
-    await expect(getAnuncesCount()).rejects.toThrow(
-      'Error obtenint el nombre total d’anuncis',
-    );
+    await expect(getAnuncesCount()).rejects.toThrow('errors.api.newsCount');
   });
 
   it('encodes the product id', async () => {
@@ -606,7 +598,7 @@ describe('market api', () => {
     }) as jest.Mock;
 
     await expect(getMarketProduct('999')).rejects.toThrow(
-      'No s’ha pogut carregar el producte',
+      'errors.api.loadProduct',
     );
   });
 
@@ -731,7 +723,7 @@ describe('market api', () => {
     }) as jest.Mock;
 
     await expect(getMarketProductsCount()).rejects.toThrow(
-      'Error obtenint el nombre total de productes',
+      'errors.api.productCount',
     );
   });
 });

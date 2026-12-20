@@ -23,6 +23,7 @@ class TranslationService:
         content: dict | list,
         language: str,
         source_language: str | None = None,
+        note: str | None = None,
     ) -> dict | list:
         """
         Translate JSON content into the requested language.
@@ -52,6 +53,7 @@ class TranslationService:
             content=content,
             language=language,
             source_language=source_language,
+            note=note,
         )
 
         try:

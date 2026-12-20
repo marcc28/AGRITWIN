@@ -161,6 +161,7 @@ export const weatherStyles = StyleSheet.create({
   },
 
   forecastDay: {
+    flexShrink: 1,
     fontSize: 11,
     color: Colors.light.textMuted,
   },
@@ -174,5 +175,6 @@ export const weatherStyles = StyleSheet.create({
   forecastDescription: {
     fontSize: 11,
     color: Colors.light.textSecondary,
+    flexShrink: 1,
   },
 });

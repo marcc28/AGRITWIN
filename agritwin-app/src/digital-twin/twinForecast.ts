@@ -315,10 +315,12 @@ export function twinDays(
   forecast: TwinForecast | null,
   today: string,
   live: LiveWeather | null = null,
+  /** The what-if simulation (#393) plays more days than the twin timeline. */
+  dayCount: number = TIMELINE_DAYS,
 ): TwinDayView[] {
   const matches = forecast ? zoneMatches(field, forecast) : new Map();
   const views: TwinDayView[] = [];
-  for (let offset = 0; offset < TIMELINE_DAYS; offset++) {
+  for (let offset = 0; offset < dayCount; offset++) {
     const date = addDays(today, offset);
     const day = forecast?.days.find((entry) => entry.date === date);
     const soil: Record<string, ZoneSoil> = {};

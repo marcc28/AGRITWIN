@@ -22,7 +22,6 @@ import { useCurrentField } from '@/hooks/use-current-field';
 import { useFieldWeather } from '@/hooks/use-field-weather';
 import { useFieldDevices } from '@/hooks/use-field-devices';
 import { getSeenAlerts, markAlertSeen } from '@/services/seenWeatherAlerts';
-import { createAddCropHandler } from '@/services/fieldCropNavigation';
 import { useWeatherAlertsEnabled } from '@/hooks/use-weather-alerts-enabled';
 import { isoDate } from '@/utils/tasks';
 
@@ -54,7 +53,7 @@ export default function HomeScreen() {
 
   const devices = useFieldDevices(field ? field.id : null);
 
-  const openAddCrop = createAddCropHandler(field, router.push);
+  const openCrops = () => router.push('/app/crops');
 
   const weather =
     field === undefined ? ({ status: 'loading' } as const) : state;
@@ -88,7 +87,7 @@ export default function HomeScreen() {
   function openTodayTasks() {
     router.push({
       pathname: '/task-day',
-      params: { date: isoDate(new Date()) },
+      params: { date: isoDate(new Date()), from: 'home' },
     });
   }
 
@@ -149,8 +148,6 @@ export default function HomeScreen() {
             {t('home.titleSecond')}
           </Text>
 
-          <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
-
           {field ? (
             <>
               <Text testID="home-working-on" style={styles.workingOn}>
@@ -200,7 +197,7 @@ export default function HomeScreen() {
             <Pressable
               testID="home-add-crop"
               accessibilityRole="button"
-              onPress={openAddCrop}
+              onPress={openCrops}
               disabled={!field}
               style={[
                 styles.dashboardAction,

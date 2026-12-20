@@ -1,6 +1,20 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
+jest.mock('react-i18next', () => {
+  const locale = jest.requireActual('../../../i18n/locales/ca.json');
+  const t = (key: string, options?: Record<string, unknown>) => {
+    const value = key
+      .split('.')
+      .reduce((current: any, part) => current?.[part], locale);
+    if (typeof value !== 'string') return key;
+    return value.replace(/{{(\w+)}}/g, (_match: string, name: string) =>
+      String(options?.[name] ?? ''),
+    );
+  };
+  return { useTranslation: () => ({ t }) };
+});
+
 import ProductHeader from '@/components/product/ProductHeader';
 import ProductPrice from '@/components/product/ProductPrice';
 import ProductQuantity from '@/components/product/ProductQuantity';

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { clearCurrentField } from './currentField';
+import { clearGardenChats } from './gardenChat';
 import { clearQueryCache } from './queryPersistence';
 
 const TOKEN_KEY = 'agritwin_access_token';
@@ -285,4 +286,6 @@ export async function clearAuth() {
 
   await clearCurrentField();
   await clearQueryCache();
+  // The next user must not see the questions of this one.
+  clearGardenChats();
 }

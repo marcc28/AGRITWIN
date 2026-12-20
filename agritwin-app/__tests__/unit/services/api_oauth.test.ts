@@ -40,7 +40,7 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'google-ticket' }),
+          body: JSON.stringify({ ticket: 'google-ticket', intent: 'login' }),
         },
       );
 
@@ -86,7 +86,7 @@ describe('api_oauth', () => {
       mockFetch.mockResolvedValue(mockResponse({}, false));
 
       await expect(exchangeGoogleLoginTicket('ticket')).rejects.toThrow(
-        'Google authentication failed',
+        'oauth.googleFailed',
       );
     });
 
@@ -176,7 +176,7 @@ describe('api_oauth', () => {
       mockFetch.mockResolvedValue(mockResponse({}, false));
 
       await expect(socialGoogleLogin('token')).rejects.toThrow(
-        'Google authentication failed',
+        'oauth.googleFailed',
       );
     });
   });
@@ -259,7 +259,7 @@ describe('api_oauth', () => {
 
       await expect(
         completeSocialSignup('signup-token', 'testuser', true, true),
-      ).rejects.toThrow('Could not complete social signup');
+      ).rejects.toThrow('oauth.signupFailed');
     });
   });
 
@@ -281,7 +281,7 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'x-ticket' }),
+          body: JSON.stringify({ ticket: 'x-ticket', intent: 'login' }),
         },
       );
 
@@ -317,7 +317,7 @@ describe('api_oauth', () => {
       mockFetch.mockResolvedValue(mockResponse({}, false));
 
       await expect(exchangeXLoginTicket('ticket')).rejects.toThrow(
-        'X authentication failed',
+        'oauth.xFailed',
       );
     });
   });
@@ -340,7 +340,10 @@ describe('api_oauth', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket: 'facebook-ticket' }),
+          body: JSON.stringify({
+            ticket: 'facebook-ticket',
+            intent: 'login',
+          }),
         },
       );
 
@@ -376,7 +379,7 @@ describe('api_oauth', () => {
       mockFetch.mockResolvedValue(mockResponse({}, false));
 
       await expect(exchangeFacebookLoginTicket('ticket')).rejects.toThrow(
-        'Facebook authentication failed',
+        'oauth.facebookFailed',
       );
     });
   });

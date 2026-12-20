@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import UTC, datetime
 
 import httpx
@@ -157,7 +158,12 @@ async def test_timeout_raises_unavailable_after_retry():
 
     with pytest.raises(WeatherUnavailableError):
         await make_service(handler).get_forecast(41.61, 0.62)
-    assert len(calls) == 4
+    # The current weather and the forecast are asked together: the first one
+    # that fails twice ends the call, so the other one may not have retried
+    # yet. Every request is tried twice at most, and one of them was retried.
+    attempts = Counter(request.url.path for request in calls)
+    assert max(attempts.values()) == 2
+    assert set(attempts.values()) <= {1, 2}
 
 
 async def test_retries_once_after_provider_error(monkeypatch):

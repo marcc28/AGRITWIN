@@ -149,15 +149,17 @@ async def test_social_google_login_existing_user(
 
 
 @pytest.mark.asyncio
-async def test_social_google_login_rejects_existing_email(
+async def test_social_google_login_links_existing_email(
     monkeypatch,
     identity,
 ):
     make_db_mock(monkeypatch)
 
+    existing = SimpleNamespace(username="existing-user")
     service = MagicMock()
     service.get_user_by_auth_provider = AsyncMock(return_value=None)
-    service.get_user_by_email = AsyncMock(return_value=SimpleNamespace(username="existing-user"))
+    service.get_user_by_email = AsyncMock(return_value=existing)
+    service.link_auth_provider = AsyncMock(return_value=existing)
 
     monkeypatch.setattr(
         google,
@@ -171,15 +173,19 @@ async def test_social_google_login_rejects_existing_email(
         MagicMock(return_value=identity),
     )
 
+    mock_token_pair(monkeypatch)
+
     body = SimpleNamespace(id_token="google-id-token")
 
-    with pytest.raises(HTTPException) as exc:
-        await google.social_google_login(body)
+    response = await google.social_google_login(body)
 
-    assert exc.value.status_code == 409
-    assert "already belongs" in exc.value.detail
-
+    assert response["access_token"] == "access-token"
     service.get_user_by_email.assert_awaited_once_with("user@example.com")
+    service.link_auth_provider.assert_awaited_once_with(
+        existing,
+        "google",
+        "google-user-123",
+    )
 
 
 @pytest.mark.asyncio

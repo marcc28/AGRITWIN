@@ -182,7 +182,7 @@ describe('garden tasks api', () => {
     respond({ detail: [{ msg: 'field required' }] }, false);
 
     await expect(createGardenTask(7, 'x', '2026-11-10', 'low')).rejects.toThrow(
-      'No s’ha pogut crear la tasca',
+      'errors.api.createTask',
     );
   });
 
@@ -196,7 +196,7 @@ describe('garden tasks api', () => {
     });
 
     await expect(deleteGardenTask(7, 5)).rejects.toThrow(
-      'No s’ha pogut esborrar la tasca',
+      'errors.api.deleteTask',
     );
   });
 });

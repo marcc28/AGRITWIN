@@ -1,9 +1,57 @@
-import { createElement, useState, type ChangeEvent } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  createElement,
+  useState,
+  type ChangeEvent,
+  type ComponentType,
+} from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@expo/ui/datetimepicker';
+import { useTranslation } from 'react-i18next';
 
 import { Colors } from '../constants/theme';
+
+type PickerProps = {
+  value: Date;
+  mode: 'date';
+  display: string;
+  presentation?: string;
+  minimumDate?: Date;
+  maximumDate?: Date;
+  accentColor?: string;
+  positiveButton?: { label: string };
+  negativeButton?: { label: string };
+  onValueChange: (event: unknown, date?: Date) => void;
+  onDismiss?: () => void;
+};
+
+let nativePicker: ComponentType<PickerProps> | null | undefined;
+
+/** Loaded only when the calendar opens, so a missing native module cannot close the screen. */
+function loadDatePicker(): ComponentType<PickerProps> | null {
+  if (nativePicker !== undefined) return nativePicker;
+  try {
+    const loaded = require('@expo/ui/datetimepicker') as {
+      default?: ComponentType<PickerProps>;
+    };
+    nativePicker = loaded.default ?? (loaded as ComponentType<PickerProps>);
+  } catch {
+    nativePicker = null;
+  }
+  return nativePicker;
+}
+
+function ExpoDatePicker(props: PickerProps) {
+  const Picker = loadDatePicker();
+  if (!Picker) return null;
+  return <Picker {...props} />;
+}
 
 type DateFieldProps = {
   value: string;
@@ -46,8 +94,10 @@ export function DateField({
   maximumDate,
   disabled = false,
 }: DateFieldProps) {
+  const { t } = useTranslation();
   const [pickerVisible, setPickerVisible] = useState(false);
   const [draftDate, setDraftDate] = useState<Date | null>(null);
+  const [manual, setManual] = useState(false);
 
   if (Platform.OS === 'web') {
     return createElement('input', {
@@ -80,6 +130,24 @@ export function DateField({
   const selectedDate = fromIsoDate(value);
   const pickerValue = draftDate ?? selectedDate ?? new Date();
 
+  // The Android dialog is a native view. A failure there closes the app,
+  // and the try/catch around the module cannot stop it.
+  if (Platform.OS === 'android') {
+    return (
+      <TextInput
+        testID="date-field-manual"
+        accessibilityLabel={placeholder}
+        value={value}
+        onChangeText={onChange}
+        placeholder="YYYY-MM-DD"
+        autoCorrect={false}
+        autoCapitalize="none"
+        editable={!disabled}
+        style={[styles.manual, styles.manualFirst, disabled && styles.disabled]}
+      />
+    );
+  }
+
   return (
     <View>
       <Pressable
@@ -88,6 +156,10 @@ export function DateField({
           value ? nativeDateLabel(value, placeholder) : placeholder
         }
         onPress={() => {
+          if (!loadDatePicker()) {
+            setManual(true);
+            return;
+          }
           setDraftDate(selectedDate ?? new Date());
           setPickerVisible(true);
         }}
@@ -104,9 +176,23 @@ export function DateField({
         />
       </Pressable>
 
+      {manual ? (
+        <TextInput
+          testID="date-field-manual"
+          accessibilityLabel={`${placeholder} YYYY-MM-DD`}
+          value={value}
+          onChangeText={onChange}
+          placeholder="YYYY-MM-DD"
+          autoCorrect={false}
+          autoCapitalize="none"
+          editable={!disabled}
+          style={styles.manual}
+        />
+      ) : null}
+
       {pickerVisible && Platform.OS === 'ios' && (
         <View style={styles.iosPickerPanel}>
-          <DateTimePicker
+          <ExpoDatePicker
             value={pickerValue}
             mode="date"
             display="spinner"
@@ -123,7 +209,7 @@ export function DateField({
               onPress={() => setPickerVisible(false)}
               style={styles.iosAction}
             >
-              <Text style={styles.cancelText}>Cancel·lar</Text>
+              <Text style={styles.cancelText}>{t('common.dismiss')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -133,29 +219,10 @@ export function DateField({
               }}
               style={styles.iosAction}
             >
-              <Text style={styles.doneText}>Fet</Text>
+              <Text style={styles.doneText}>{t('common.done')}</Text>
             </Pressable>
           </View>
         </View>
-      )}
-
-      {pickerVisible && Platform.OS === 'android' && (
-        <DateTimePicker
-          value={pickerValue}
-          mode="date"
-          display="default"
-          presentation="dialog"
-          minimumDate={minimum ?? undefined}
-          maximumDate={maximum ?? undefined}
-          accentColor={Colors.light.primary}
-          positiveButton={{ label: 'Fet' }}
-          negativeButton={{ label: 'Cancel·lar' }}
-          onValueChange={(_event, date) => {
-            if (date) onChange(toIsoDate(date));
-            setPickerVisible(false);
-          }}
-          onDismiss={() => setPickerVisible(false)}
-        />
       )}
     </View>
   );
@@ -185,6 +252,19 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.55,
   },
+  manual: {
+    marginTop: 8,
+    minHeight: 48,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    color: Colors.light.text,
+    backgroundColor: Colors.light.background,
+  },
+  manualFirst: {
+    marginTop: 0,
+  },
   iosPickerPanel: {
     marginTop: 8,
     padding: 8,
@@ -206,7 +286,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   doneText: {
-    color: Colors.light.primary,
+    color: Colors.light.primaryDark,
     fontWeight: '700',
   },
 });

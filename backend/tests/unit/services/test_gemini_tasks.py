@@ -326,6 +326,36 @@ def gemini_env(monkeypatch):
     monkeypatch.setenv("MODEL_USE_IN_RECOMENDATION", " test-model ")
 
 
+async def test_translate_plan_pins_the_crop_name_before_the_sentence(monkeypatch, gemini_env):
+    monkeypatch.setenv("MODEL_USE_IN_TRANSLATION", "translator")
+    monkeypatch.setattr(gemini_tasks.genai, "Client", lambda api_key: object())
+    seen = []
+
+    class Service:
+        def __init__(self, client, model):
+            assert model == "translator"
+
+        async def translate(self, payload, language, source_language=None, note=None):
+            seen.append((language, payload, note))
+            return payload
+
+    monkeypatch.setattr("services.translation_service.TranslationService", Service)
+    plan = AiPlan(
+        [PlannedTask("water", "Water the Tomato", "Check the Tomato", TODAY, "medium")],
+        [PlannedClose("water", TODAY, "The Tomato is wet")],
+        [PlannedRecommendation("frost", "Cover the Tomato", None, TODAY)],
+    )
+    forms = [{"es": "Tomate", "en": "Tomato", "ca": "Tomàquet", "it": "Pomodoro"}]
+
+    translated = await gemini_tasks.translate_plan(plan, forms)
+
+    assert [language for language, _, _ in seen] == ["ca", "es", "it"]
+    assert "Tomàquet" in seen[0][1][0]["title"]
+    assert "Tomàquet" in seen[0][1][0]["details"]
+    assert seen[0][2]
+    assert translated.tasks[0].title == "Water the Tomato"
+
+
 async def test_ask_gemini_uses_the_shared_model_setting(monkeypatch, gemini_env):
     interactions, keys = _fake_client(monkeypatch, text='{"tasks": []}')
     answer = await ask_gemini({"today": "2026-11-04"}, "ca")

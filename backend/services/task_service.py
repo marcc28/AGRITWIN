@@ -23,6 +23,7 @@ from db.schema import (
     Telemetry,
     UserProfile,
 )
+from services.crop_names import crop_name_forms, rename_crops
 from services.field_weather_service import FieldWeatherService
 from services.gemini_tasks import (
     EXPIRE_DAYS,
@@ -117,8 +118,8 @@ def _task_row(task: GardenTask, language: str = "en") -> dict:
 
 
 def _can_delete(task: GardenTask) -> bool:
-    """Only a task the user wrote can go. The AI would bring back its own."""
-    return task.source == "user" and task.signature is None
+    """Any task of the garden can be removed, including one written by the AI."""
+    return task.id is not None
 
 
 def _recommendation_row(item: GardenTask, language: str = "en") -> dict:
@@ -159,6 +160,7 @@ class TaskService:
             .where(
                 GardenTask.field_id == field_id,
                 GardenTask.kind == "task",
+                GardenTask.deleted_at.is_(None),
                 GardenTask.due_on >= today - timedelta(days=LIST_DAYS),
                 GardenTask.due_on <= today + timedelta(days=LIST_DAYS),
             )
@@ -170,17 +172,22 @@ class TaskService:
                 GardenTask.field_id == field_id,
                 GardenTask.kind == "recommendation",
                 GardenTask.seen_at.is_(None),
+                GardenTask.deleted_at.is_(None),
                 GardenTask.due_on >= today - timedelta(days=EXPIRE_DAYS),
             )
             .order_by(GardenTask.due_on, GardenTask.id)
         )
+        forms = await crop_name_forms(await self._crop_names(field_id), language)
         return {
             "today": today,
             "has_sensors": has_sensors,
             "refresh": refresh,
-            "tasks": [_task_row(task, language) for task in tasks.all()],
+            "tasks": [
+                _with_crop_names(_task_row(task, language), forms, language) for task in tasks.all()
+            ],
             "recommendations": [
-                _recommendation_row(item, language) for item in recommendations.all()
+                _with_crop_names(_recommendation_row(item, language), forms, language)
+                for item in recommendations.all()
             ],
         }
 
@@ -249,7 +256,10 @@ class TaskService:
             task.completed_at = _now() if changes["completed"] else None
             task.completion_reason = None
         await self._db.commit()
-        return _task_row(task, normalize_language(language))
+        await self._db.refresh(task)
+        language = normalize_language(language)
+        forms = await crop_name_forms(await self._crop_names(field_id), language)
+        return _with_crop_names(_task_row(task, language), forms, language)
 
     async def delete_task(self, user_id: UUID, field_id: int, task_id: int) -> bool | None:
         """True when deleted, False when the task cannot be deleted, None if not found."""
@@ -258,9 +268,12 @@ class TaskService:
         task = await self._task(field_id, task_id)
         if task is None:
             return None
-        if not _can_delete(task):
-            return False
-        await self._db.delete(task)
+        # A task the AI knows by its key stays hidden. Deleting the row
+        # would make the next refresh write it again.
+        if task.signature:
+            task.deleted_at = _now()
+        else:
+            await self._db.delete(task)
         await self._db.commit()
         return True
 
@@ -276,6 +289,25 @@ class TaskService:
         if item is None:
             return False
         item.seen_at = _now()
+        await self._db.commit()
+        return True
+
+    async def delete_recommendation(
+        self,
+        user_id: UUID,
+        field_id: int,
+        recommendation_id: int,
+    ) -> bool:
+        """Hide a notice. The row stays so the AI does not write it again."""
+        if await self._owned_field(user_id, field_id) is None:
+            return False
+        item = await self._recommendation(field_id, recommendation_id)
+        if item is None:
+            return False
+        if item.signature:
+            item.deleted_at = _now()
+        else:
+            await self._db.delete(item)
         await self._db.commit()
         return True
 
@@ -363,6 +395,7 @@ class TaskService:
 
         today = madrid_today()
         try:
+            forms = await crop_name_forms([(crop.fao_id, crop.name) for crop in crops], "en")
             snapshot = {
                 "today": today.isoformat(),
                 "can_create_tasks": has_sensors,
@@ -375,8 +408,10 @@ class TaskService:
                 "sensors": await self._sensors(field_id),
                 "readings": await self._readings(field_id) if has_sensors else [],
                 "forecast": await self._forecast(field_id, language),
-                "crops": _crops_snapshot(crops, today),
-                "planned_tasks": await self._planned_tasks(field_id, today),
+                "crops": _crops_in_english(_crops_snapshot(crops, today), forms),
+                "planned_tasks": _plan_in_english(
+                    await self._planned_tasks(field_id, today), forms
+                ),
             }
             raw = await ask_gemini(snapshot, language)
             plan = parse_plan(raw, today, allow_tasks=has_sensors)
@@ -387,7 +422,7 @@ class TaskService:
             return False
 
         try:
-            plan = await translate_plan(plan)
+            plan = await translate_plan(plan, forms)
         except Exception:
             # The English tasks are still stored. A missing translation is shown in English.
             logger.warning("Could not translate the tasks of field %s", field_id, exc_info=True)
@@ -530,6 +565,8 @@ class TaskService:
                 GardenTask.due_on == item.due_on,
             )
         )
+        if row is not None and row.deleted_at is not None:
+            return
         if row is None:
             # A notice already turned into a task must not come back.
             if not await self._ai_task_exists(field_id, item.key, item.due_on):
@@ -583,6 +620,7 @@ class TaskService:
             .where(
                 GardenTask.field_id == field_id,
                 GardenTask.kind == "task",
+                GardenTask.deleted_at.is_(None),
                 GardenTask.due_on >= today - timedelta(days=PLANNED_DAYS),
                 GardenTask.due_on <= today + timedelta(days=PLANNED_DAYS),
             )
@@ -601,9 +639,20 @@ class TaskService:
             for task in result.all()
         ]
 
+    async def _crop_names(self, field_id: int) -> list[tuple[str | None, str]]:
+        """Every crop of the garden, including ones already harvested."""
+        result = await self._db.execute(
+            select(Crop.fao_id, Crop.name)
+            .join(FieldCrop, FieldCrop.crop_id == Crop.id)
+            .where(FieldCrop.field_id == field_id)
+            .distinct()
+        )
+        return [(row.fao_id, row.name) for row in result.all()]
+
     async def _crops(self, field_id: int) -> list:
         result = await self._db.execute(
             select(
+                Crop.fao_id,
                 Crop.name,
                 Crop.category,
                 FieldCrop.status,
@@ -770,6 +819,29 @@ def _merge_reason(current: dict | None, translated: dict | None) -> dict | None:
         stored["reason"] = reason
         merged[language] = stored
     return merged or None
+
+
+def _crops_in_english(snapshot: list[dict], forms: list[dict[str, str]]) -> list[dict]:
+    """The plan reads the crop in English, so the task is not left in Spanish."""
+    for item, form in zip(snapshot, forms, strict=True):
+        item["name"] = form.get("en") or form.get("es") or item["name"]
+    return snapshot
+
+
+def _plan_in_english(planned: list[dict], forms: list[dict[str, str]]) -> list[dict]:
+    for task in planned:
+        task["title"] = rename_crops(task.get("title"), forms, "en")
+    return planned
+
+
+def _with_crop_names(row: dict, forms: list[dict[str, str]], language: str) -> dict:
+    """The task text, with each crop name in the reader's language."""
+    row["title"] = rename_crops(row.get("title"), forms, language)
+    if row.get("details"):
+        row["details"] = rename_crops(row["details"], forms, language)
+    if row.get("completion_reason"):
+        row["completion_reason"] = rename_crops(row["completion_reason"], forms, language)
+    return row
 
 
 def _crops_snapshot(crops: list, today: date) -> list[dict]:
