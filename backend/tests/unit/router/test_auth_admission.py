@@ -5,11 +5,17 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.v1 import auth, forgot_password
+from api.v1 import auth
 
 
 @pytest.fixture
 def app(monkeypatch):
+    monkeypatch.setenv("APP_HOST", "http://localhost:8000")
+    monkeypatch.setenv("FORGET_PASSWORD_URL", "reset-password")
+    monkeypatch.setenv("BREVO_API_KEY", "local-test-only")
+    monkeypatch.setenv("BREVO_SENDER_EMAIL", "test@example.com")
+    from api.v1 import forgot_password
+
     monkeypatch.setenv("AUTH_RATE_LIMIT", "2/minute")
     monkeypatch.setenv("PASSWORD_RESET_RATE_LIMIT", "2/minute")
     monkeypatch.setattr(
@@ -37,6 +43,8 @@ def test_login_blocks_excess_before_password_work_and_preserves_success(app):
 
 
 def test_reset_response_does_not_disclose_account_and_limits_email_work(app, monkeypatch):
+    from api.v1 import forgot_password
+
     user_lookup = AsyncMock(side_effect=[None, SimpleNamespace(email="dummy@example.com")])
     monkeypatch.setattr(
         forgot_password, "PasswordService", lambda _: SimpleNamespace(get_user_by_email=user_lookup)
