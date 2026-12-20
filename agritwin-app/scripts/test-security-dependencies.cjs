@@ -140,6 +140,13 @@ async function main() {
     assert.deepEqual(await glob.glob('*.txt', { cwd: fixture }), [
       'garden.txt',
     ]);
+    const TestExclude = require('test-exclude');
+    const coverageFilter = new TestExclude({
+      cwd: fixture,
+      extension: ['.txt'],
+    });
+    assert.deepEqual(await coverageFilter.glob(fixture), ['garden.txt']);
+    assert.deepEqual(coverageFilter.globSync(fixture), ['garden.txt']);
     const controller = new AbortController();
     controller.abort(new Error('fixture cancelled'));
     await assert.rejects(

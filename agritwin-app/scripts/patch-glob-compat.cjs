@@ -23,14 +23,15 @@ function inspect(location) {
   if (fs.existsSync(manifest)) {
     const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
     if (pkg.name === 'glob' && pkg.version === '14.0.6') {
-      const file = path.join(location, 'dist/commonjs/index.js');
-      if (!fs.existsSync(file))
-        throw new Error('Unexpected glob package layout');
-      const source = fs.readFileSync(file, 'utf8');
-      if (!source.includes(marker))
-        fs.appendFileSync(
-          file,
-          `
+      for (const entry of ['index.js', 'index.min.js']) {
+        const file = path.join(location, 'dist/commonjs', entry);
+        if (!fs.existsSync(file))
+          throw new Error('Unexpected glob package layout');
+        const source = fs.readFileSync(file, 'utf8');
+        if (!source.includes(marker))
+          fs.appendFileSync(
+            file,
+            `
 ${marker}
 const upstreamGlob = module.exports;
 function legacyGlob(pattern, options, callback) {
@@ -40,8 +41,12 @@ function legacyGlob(pattern, options, callback) {
   return result;
 }
 module.exports = Object.assign(legacyGlob, upstreamGlob, { glob: legacyGlob, sync: upstreamGlob.globSync });
+const promiseGlob = (...args) => upstreamGlob.glob(...args);
+promiseGlob.sync = upstreamGlob.globSync;
+legacyGlob[require('node:util').promisify.custom] = promiseGlob;
 `,
-        );
+          );
+      }
     }
   }
   scanModules(path.join(location, 'node_modules'));
