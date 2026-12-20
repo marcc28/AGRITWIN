@@ -39,12 +39,13 @@ async function removeItem(key: string) {
 
 let expiredSessionCleanup: Promise<void> | null = null;
 
-async function expireSession() {
+async function expireSession(expectedSession = authSession) {
+  if (authSession !== expectedSession) return;
   expiredSessionCleanup ??= (async () => {
     try {
       await clearAuth();
     } finally {
-      router.replace('/auth/login');
+      if (authSession === expectedSession + 1) router.replace('/auth/login');
     }
   })().finally(() => {
     expiredSessionCleanup = null;
@@ -70,6 +71,26 @@ let authInMemory: Promise<Auth | null> | null = null;
 // for one account must not be retried with the next account's token.
 let authSession = 0;
 
+export function getAuthSessionGeneration(): number {
+  return authSession;
+}
+
+// Serialize native storage mutations so an older asynchronous write cannot
+// finish after a newer account installation or logout.
+let mutationQueue: Promise<void> = Promise.resolve();
+function mutateAuth<T>(operation: () => Promise<T>): Promise<T> {
+  const result = mutationQueue.then(operation);
+  mutationQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+function assertSession(session: number) {
+  if (authSession !== session)
+    throw new Error('Session changed during request');
+}
+
 /** Forgets the credentials kept in memory (they stay in the secure store). */
 export function resetAuthCache() {
   authInMemory = null;
@@ -82,25 +103,27 @@ export async function setAuth(
   refreshToken: string | undefined,
   account_type = 'client',
 ) {
-  const previousUsername = await getItem(USERNAME_KEY);
-  if (previousUsername && previousUsername !== username) {
-    authSession += 1;
-    // Another user: data cached for the previous account must not show up.
-    await clearQueryCache();
-  }
-
+  const session = ++authSession;
   resetAuthCache();
-  try {
-    await setItem(USERNAME_KEY, username);
-    await setItem(TOKEN_KEY, accessToken);
-    await setItem(ACCOUNT_TYPE_KEY, account_type);
-
-    if (refreshToken) {
-      await setItem(REFRESH_TOKEN_KEY, refreshToken);
+  await mutateAuth(async () => {
+    assertSession(session);
+    const previousUsername = await getItem(USERNAME_KEY);
+    if (previousUsername && previousUsername !== username) {
+      await clearCurrentField();
+      await clearQueryCache();
+      clearGardenChats();
     }
-  } finally {
-    resetAuthCache();
-  }
+    assertSession(session);
+    try {
+      await setItem(USERNAME_KEY, username);
+      await setItem(TOKEN_KEY, accessToken);
+      await setItem(ACCOUNT_TYPE_KEY, account_type);
+      if (refreshToken) await setItem(REFRESH_TOKEN_KEY, refreshToken);
+      else await removeItem(REFRESH_TOKEN_KEY);
+    } finally {
+      resetAuthCache();
+    }
+  });
 }
 
 async function readAuth(): Promise<Auth | null> {
@@ -123,6 +146,7 @@ async function readAuth(): Promise<Auth | null> {
 
 // Recuperar els tokens
 export async function getAuth(): Promise<Auth | null> {
+  await mutationQueue;
   if (!authInMemory) {
     const reading = readAuth();
     authInMemory = reading;
@@ -138,10 +162,14 @@ export async function getAuth(): Promise<Auth | null> {
 
 // Renovar l'access token
 export async function refreshAuth() {
+  const session = authSession;
+  await mutationQueue;
+  assertSession(session);
   const refreshToken = await getItem(REFRESH_TOKEN_KEY);
 
+  assertSession(session);
   if (!refreshToken) {
-    await expireSession();
+    await expireSession(session);
     throw new Error('No refresh token available');
   }
 
@@ -149,7 +177,6 @@ export async function refreshAuth() {
     throw new Error('EXPO_PUBLIC_API_URL is not configured');
   }
 
-  const session = authSession;
   const response = await fetch(`${API_URL.replace(/\/$/, '')}/api/v1/refresh`, {
     method: 'POST',
     headers: {
@@ -166,7 +193,7 @@ export async function refreshAuth() {
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      await expireSession();
+      await expireSession(session);
     }
 
     throw new Error(`Token refresh failed: ${response.status}`);
@@ -179,26 +206,24 @@ export async function refreshAuth() {
   }
 
   if (!data.access_token) {
-    await expireSession();
+    await expireSession(session);
     throw new Error('Refresh response does not contain access_token');
   }
 
   const username = await getItem(USERNAME_KEY);
   const account_type = await getItem(ACCOUNT_TYPE_KEY);
-
-  resetAuthCache();
-  try {
-    await setItem(TOKEN_KEY, data.access_token);
-
-    // Si el servidor rota el refresh token, guardar el nou.
-    // Si no el retorna, conservar l'anterior.
-    if (data.refresh_token) {
-      await setItem(REFRESH_TOKEN_KEY, data.refresh_token);
-    }
-  } finally {
-    // Every next request uses the new token.
+  await mutateAuth(async () => {
+    assertSession(session);
     resetAuthCache();
-  }
+    try {
+      await setItem(TOKEN_KEY, data.access_token);
+      if (data.refresh_token)
+        await setItem(REFRESH_TOKEN_KEY, data.refresh_token);
+    } finally {
+      resetAuthCache();
+    }
+  });
+  assertSession(session);
 
   return {
     accessToken: data.access_token,
@@ -226,30 +251,32 @@ export async function authenticatedFetch(
 
   // The stored token is canonical, so callers holding an older token still
   // automatically use the latest value after another request refreshes it.
-  const started = await getAuth();
   const session = authSession;
+  const started = await getAuth();
+  assertSession(session);
   const token = started?.token ?? accessToken ?? headerToken;
   if (!token) return fetch(input, init);
 
   headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(input, { ...init, headers });
 
+  assertSession(session);
   if (response.status !== 401) {
     return response;
   }
 
   // Logout or a different account happened while this request was in flight.
-  if (authSession !== session) {
-    return response;
-  }
+  assertSession(session);
 
   // A concurrent request may already have refreshed the shared token.
   const currentAuth = await getAuth();
+  assertSession(session);
   if (currentAuth?.token && currentAuth.token !== token) {
     headers.set('Authorization', `Bearer ${currentAuth.token}`);
     const response = await fetch(input, { ...init, headers });
+    assertSession(session);
     if (response.status === 401) {
-      await expireSession();
+      await expireSession(session);
     }
     return response;
   }
@@ -259,13 +286,19 @@ export async function authenticatedFetch(
       refreshInFlight = null;
     });
     const refreshed = await refreshInFlight;
+    assertSession(session);
     headers.set('Authorization', `Bearer ${refreshed.accessToken}`);
     const retryResponse = await fetch(input, { ...init, headers });
+    assertSession(session);
     if (retryResponse.status === 401) {
-      await expireSession();
+      await expireSession(session);
     }
     return retryResponse;
   } catch {
+    // A refresh may have deliberately expired this session. Preserve its 401,
+    // but do not deliver an obsolete auth failure into a replacement account.
+    if (authSession !== session && (await getAuth()) !== null)
+      assertSession(session);
     // Keep the original 401 so the calling service can handle it as usual.
     return response;
   }
@@ -275,17 +308,17 @@ export async function authenticatedFetch(
 export async function clearAuth() {
   authSession += 1;
   resetAuthCache();
-  try {
-    await removeItem(TOKEN_KEY);
-    await removeItem(REFRESH_TOKEN_KEY);
-    await removeItem(USERNAME_KEY);
-    await removeItem(ACCOUNT_TYPE_KEY);
-  } finally {
-    resetAuthCache();
-  }
-
-  await clearCurrentField();
-  await clearQueryCache();
-  // The next user must not see the questions of this one.
-  clearGardenChats();
+  await mutateAuth(async () => {
+    try {
+      await removeItem(TOKEN_KEY);
+      await removeItem(REFRESH_TOKEN_KEY);
+      await removeItem(USERNAME_KEY);
+      await removeItem(ACCOUNT_TYPE_KEY);
+      await clearCurrentField();
+      await clearQueryCache();
+      clearGardenChats();
+    } finally {
+      resetAuthCache();
+    }
+  });
 }

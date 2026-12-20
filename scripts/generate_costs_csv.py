@@ -74,6 +74,13 @@ def clean_parent_title(title: str) -> str:
     return re.sub(r"^\s*\[\s*SPRINT\s*\d+\s*\]\s*", "", title, flags=re.IGNORECASE).strip()
 
 
+def spreadsheet_text(value: str) -> str:
+    """Keep externally supplied text from being interpreted as a CSV formula."""
+    if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")):
+        return "'" + value
+    return value
+
+
 def sprint_sort_key(value: str) -> tuple[int, int, str]:
     match = re.search(r"\d+", value)
     return (0, int(match.group(0)), normalize_text(value)) if match else (1, 0, normalize_text(value))
@@ -420,6 +427,9 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
             if row.get("Progress") != "":
                 progress = Decimal(str(row["Progress"])) * Decimal("100")
                 rendered["Progress"] = f"{format_value(progress)}%"
+            for key in ("Sprint", "Task", "Member"):
+                if isinstance(row.get(key), str):
+                    rendered[key] = spreadsheet_text(rendered[key])
             writer.writerow(rendered)
 
 
@@ -615,6 +625,8 @@ def write_xlsx(path: Path, rows: list[dict[str, Any]], config: dict[str, Any]) -
             ]
             for column, value in enumerate(values, start=1):
                 cell = ws.cell(row, column, value)
+                if isinstance(value, str):
+                    cell.data_type = "s"
                 cell.font = Font(name="Arial", size=10, color=dark)
                 cell.alignment = Alignment(vertical="center", wrap_text=column in (1, 3))
                 cell.border = Border(left=thin_gray, right=thin_gray, bottom=thin_gray)

@@ -24,6 +24,8 @@ jest.mock('expo-router', () => ({
 
 jest.mock('../../../i18n', () => ({}));
 
+jest.mock('../../../src/components/garden-chat/GardenChatButton', () => () => null);
+
 jest.mock('../../../src/services/api', () => ({
   isAuthError: jest.fn(() => false),
 }));

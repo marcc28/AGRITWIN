@@ -72,7 +72,7 @@ async def test_create_anunce_without_image(service):
 @pytest.mark.asyncio
 async def test_create_anunce_uploads_image_and_saves_public_url(service, monkeypatch):
     item = SimpleNamespace(id=uuid4())
-    image = object()
+    image = SimpleNamespace(read=AsyncMock(return_value=b"image"), seek=AsyncMock())
     service.create_anunce.return_value = item
     service.update_image_url.return_value = item
 
@@ -122,7 +122,7 @@ async def test_create_anunce_rolls_back_when_image_upload_fails(service, monkeyp
             subtile=None,
             agent=None,
             content=None,
-            image=object(),
+            image=SimpleNamespace(read=AsyncMock(return_value=b"image"), seek=AsyncMock()),
             service=service,
         )
 

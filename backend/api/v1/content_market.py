@@ -4,7 +4,17 @@ import re
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
@@ -12,6 +22,7 @@ from models.content_market import ConteMercatRead
 from models.promotion import PromotionWrite
 from services.content_market_service import ConteMercatService
 from services.provider_service import ProviderService
+from services.rate_limit import enforce_public_translation_rate_limit
 from services.supabase_storage_service import SupabaseService
 from services.translation_memory import recall, remember
 
@@ -21,9 +32,7 @@ LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
 LANGUAGE_RE = re.compile(LANGUAGE_PATTERN)
 MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_PRODUCT_IMAGES = 10
-ALLOWED_PRODUCT_IMAGE_TYPES = frozenset(
-    {"image/jpeg", "image/png", "image/webp"}
-)
+ALLOWED_PRODUCT_IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 INVALID_IMAGE_LIST = "Invalid image list"
 
 
@@ -55,7 +64,7 @@ async def _validate_product_images(images: list[UploadFile]) -> None:
                 detail="Les imatges han de ser JPEG, PNG o WebP",
             )
 
-        content = await image.read()
+        content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
         if len(content) > MAX_PRODUCT_IMAGE_SIZE:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -125,7 +134,7 @@ async def _validate_new_product_images(images: list[UploadFile]) -> None:
                 status_code=415,
                 detail=f"Format no permès: {filename}",
             )
-        content = await image.read()
+        content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
         if not content:
             raise HTTPException(
                 status_code=400,
@@ -192,6 +201,13 @@ async def _get_owned_product(service: "ConteMercatService", conte_mercat_id: UUI
     return conte_mercat
 
 
+async def _limit_public_translation(request: Request, language: str = "ca") -> None:
+    # The source-language public catalogue requires no paid translation.
+    normalized = _normalize_language(language)
+    if normalized.split("-")[0] != "ca":
+        await enforce_public_translation_rate_limit(request)
+
+
 async def get_conte_mercat_service():
     async with AsyncSessionLocal() as session:
         yield ConteMercatService(session=session)
@@ -202,7 +218,9 @@ async def get_provider():
         yield ProviderService(session=session)
 
 
-@router.get("", response_model=list[ConteMercatRead])
+@router.get(
+    "", response_model=list[ConteMercatRead], dependencies=[Depends(_limit_public_translation)]
+)
 async def get_conte_mercat(
     offset: int = 0,
     limit: int = 10,
@@ -316,7 +334,11 @@ async def product_manager_status(
     }
 
 
-@router.get("/search", response_model=list[ConteMercatRead])
+@router.get(
+    "/search",
+    response_model=list[ConteMercatRead],
+    dependencies=[Depends(_limit_public_translation)],
+)
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
     language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
@@ -413,6 +435,7 @@ async def delete_promotion(
 @router.get(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
+    dependencies=[Depends(_limit_public_translation)],
 )
 async def get_conte_mercat_by_id(
     conte_mercat_id: UUID,
@@ -484,6 +507,7 @@ async def create_conte_mercat(
 @router.patch(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
+    dependencies=[Depends(_limit_public_translation)],
 )
 async def update_conte_mercat(
     conte_mercat_id: UUID,
@@ -600,7 +624,7 @@ async def update_conte_mercat(
                     detail=f"Format no permès: {getattr(image, 'filename', 'imatge')}",
                 )
 
-            content = await image.read()
+            content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
 
             if not content:
                 raise HTTPException(

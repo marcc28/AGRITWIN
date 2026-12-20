@@ -60,6 +60,9 @@ def validate_app_redirect_uri(uri: str, provider: str) -> str:
         except ValueError:
             pass
         raise HTTPException(status_code=400, detail="Invalid Expo redirect URI")
+    if parts.scheme == "http" and host not in {"localhost", "127.0.0.1", "::1"}:
+        # Authorization tickets must never be delivered over a public cleartext link.
+        raise HTTPException(status_code=400, detail="HTTPS is required for public callbacks")
     if parts.scheme in {"http", "https"} and host in allowed_hosts:
         return uri
     raise HTTPException(status_code=400, detail="App redirect URI is not allowed")

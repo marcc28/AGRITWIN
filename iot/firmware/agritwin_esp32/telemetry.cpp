@@ -2,6 +2,7 @@
 
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <time.h>
 
 #include "config.h"
@@ -14,7 +15,12 @@ namespace {
 // Any epoch after 2024-01-01 means NTP has synchronised the clock.
 constexpr time_t kMinValidEpoch = 1704067200;
 
+#if MQTT_TLS_ENABLED
+WiFiClientSecure networkClient;
+#else
 WiFiClient networkClient;
+#endif
+bool mqttConfigured = false;
 PubSubClient mqtt(networkClient);
 
 DeviceSettings activeSettings;
@@ -55,7 +61,7 @@ String buildPayload(const SensorReading& r) {
 }
 
 void ensureMqttConnected() {
-  if (mqtt.connected() || millis() - lastMqttAttempt < MQTT_RETRY_INTERVAL_MS) {
+  if (!mqttConfigured || mqtt.connected() || millis() - lastMqttAttempt < MQTT_RETRY_INTERVAL_MS) {
     return;
   }
   lastMqttAttempt = millis();
@@ -63,8 +69,11 @@ void ensureMqttConnected() {
   Serial.printf("[MQTT] connecting to %s:%u ...\n", MQTT_BROKER_HOST,
                 MQTT_BROKER_PORT);
 
-  // The device id is unique, so it is a safe MQTT client id.
-  if (mqtt.connect(deviceId().c_str())) {
+  // Client ids identify sessions; broker credentials and ACLs authenticate boards.
+  const bool connected = strlen(MQTT_USERNAME) > 0
+      ? mqtt.connect(deviceId().c_str(), MQTT_USERNAME, MQTT_PASSWORD)
+      : mqtt.connect(deviceId().c_str());
+  if (connected) {
     Serial.printf("[MQTT] connected, publishing on %s\n", topic.c_str());
   } else {
     Serial.printf("[MQTT] failed, state %d, retry in %lus\n", mqtt.state(),
@@ -89,6 +98,9 @@ void publishReading() {
 void telemetryBegin(const DeviceSettings& settings) {
   activeSettings = settings;
   topic = String(MQTT_TOPIC_PREFIX) + String(settings.fieldId);
+#if MQTT_TLS_ENABLED
+  topic += "/" + deviceId();
+#endif
 
   Serial.printf("[WIFI] connecting to \"%s\"\n", settings.wifiSsid.c_str());
   setLedMode(LedMode::Connecting);
@@ -101,6 +113,16 @@ void telemetryBegin(const DeviceSettings& settings) {
   // UTC time for the "timestamp" field (the backend stores UTC).
   configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);
 
+#if MQTT_TLS_ENABLED
+  mqttConfigured = strlen(MQTT_BROKER_HOST) > 0 && strlen(MQTT_CA_CERT) > 0 &&
+      strlen(MQTT_USERNAME) > 0 && strlen(MQTT_PASSWORD) > 0;
+  if (mqttConfigured) networkClient.setCACert(MQTT_CA_CERT);
+#else
+  mqttConfigured = MQTT_ALLOW_INSECURE_DEVELOPMENT && strlen(MQTT_BROKER_HOST) > 0;
+#endif
+  if (!mqttConfigured) {
+    Serial.println("[MQTT] disabled: provision broker CA and board credentials; no insecure fallback");
+  }
   mqtt.setServer(MQTT_BROKER_HOST, MQTT_BROKER_PORT);
   mqtt.setBufferSize(512);  // default 256 bytes is too close to the payload size
   mqtt.setKeepAlive(30);

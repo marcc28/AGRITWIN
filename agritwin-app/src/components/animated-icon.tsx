@@ -55,9 +55,10 @@ export function AnimatedSplashOverlay() {
   ) : (
     <View
       onLayout={() => {
-        void SplashScreen.hideAsync().finally(() => {
-          setAnimate(true);
-        });
+        void SplashScreen.hideAsync().then(
+          () => setAnimate(true),
+          () => setAnimate(true),
+        );
       }}
       style={styles.splashOverlay}
     >

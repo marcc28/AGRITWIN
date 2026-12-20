@@ -12,15 +12,17 @@ import { useTranslation } from 'react-i18next';
 
 import Alert from '../../components/Alert';
 import { completeSocialLogin } from '../../services/complete_social_login';
+import { bindSocialLoginFlow } from '../../services/socialLoginFlow';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SocialOAuthCallbackScreen() {
   const { t } = useTranslation();
-  const { provider, ticket, intent } = useLocalSearchParams<{
+  const { provider, ticket, intent, flowId } = useLocalSearchParams<{
     provider: string;
     ticket: string;
     intent?: string;
+    flowId?: string;
   }>();
   const socialIntent = intent === 'signup' ? 'signup' : 'login';
   const processedTicket = useRef<string | null>(null);
@@ -49,6 +51,9 @@ export default function SocialOAuthCallbackScreen() {
           throw new Error(t('oauth.invalidProvider'));
         }
 
+        if (!bindSocialLoginFlow(flowId, provider, socialIntent, ticket)) {
+          throw new Error(t('oauth.failed'));
+        }
         await completeSocialLogin(provider, ticket, socialIntent);
       } catch (error) {
         setErrorMessage(
@@ -58,7 +63,7 @@ export default function SocialOAuthCallbackScreen() {
     }
 
     void finishLogin();
-  }, [provider, ticket, socialIntent, t]);
+  }, [provider, ticket, socialIntent, flowId, t]);
 
   return (
     <View

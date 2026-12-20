@@ -6,7 +6,7 @@ import {
   exchangeXLoginTicket,
   type SocialIntent,
 } from './api_oauth';
-import { setAuth } from './auth';
+import { getAuthSessionGeneration, setAuth } from './auth';
 import { routeAfterAuth } from './routeAfterAuth';
 
 export type SocialLoginProvider = 'google' | 'facebook' | 'x';
@@ -18,12 +18,15 @@ async function completeLogin(
   ticket: string,
   intent: SocialIntent,
 ) {
+  const session = getAuthSessionGeneration();
   const result =
     provider === 'google'
       ? await exchangeGoogleLoginTicket(ticket, intent)
       : provider === 'x'
         ? await exchangeXLoginTicket(ticket, intent)
         : await exchangeFacebookLoginTicket(ticket, intent);
+
+  if (getAuthSessionGeneration() !== session) throw new Error('oauth.failed');
 
   if ('signup_token' in result) {
     router.replace({
