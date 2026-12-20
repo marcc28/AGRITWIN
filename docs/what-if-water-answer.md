@@ -81,6 +81,14 @@ Each intent becomes one simulation:
 | Crops                      | The crop planted in each zone, with its planting date                                                                                                                                                                                                                                      |
 | Crop water values          | FAO-56: `Kc` (Table 12), rooting depth and depletion fraction `p` (Table 22). A crop is matched by its scientific name, then by its common names. An unknown crop gets generic values and the answer says so.                                                                              |
 
+If Open-Meteo does not answer (on Render the free API can refuse calls from the
+shared server address), it is tried once more after 1 second. If it is still
+down, the forecast comes from **OpenWeather** (the same service as the
+dashboard weather, up to 5 days): rain and temperatures, with ET0 worked out by
+the **Hargreaves equation** (FAO-56, Eq. 52), the FAO-56 method when only the
+temperatures are known. This forecast is kept for 30 minutes, so Open-Meteo is
+tried again soon, and the answer then credits "Weather data by OpenWeather".
+
 A day without ET0 or rain in the forecast ends the series: a missing value is
 never guessed. A garden without a location, without a planted zone or without
 a soil reading from the last 72 hours is **not simulated**. The answer says

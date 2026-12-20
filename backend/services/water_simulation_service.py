@@ -46,8 +46,6 @@ logger = logging.getLogger(__name__)
 
 # A soil reading older than this is not used as the starting point.
 MAX_READING_AGE = timedelta(hours=72)
-FORECAST_SOURCE = "open-meteo"
-FORECAST_ATTRIBUTION = "Weather data by Open-Meteo.com (CC BY 4.0)"
 
 LATEST_SOIL_READINGS = text(
     """
@@ -306,7 +304,8 @@ class WaterSimulationService:
             return empty("no_soil_reading", skipped_zones=skipped, simulated_data=simulated_data)
 
         # Weather errors go up to the router, which answers 503 or 502.
-        weather = await self._forecast.get_days(field.lat, field.lon, request.days)
+        forecast = await self._forecast.get_forecast(field.lat, field.lon, request.days)
+        weather = forecast.days
         starting = await self._starting_moisture_by_zone(planted, reading)
         zones = [
             simulate_planted_zone(
@@ -326,8 +325,8 @@ class WaterSimulationService:
                 measured_at=reading.measured_at,
                 device_count=reading.device_count,
             ),
-            forecast_source=FORECAST_SOURCE,
-            forecast_attribution=FORECAST_ATTRIBUTION,
+            forecast_source=forecast.source,
+            forecast_attribution=forecast.attribution,
             zones=zones,
             skipped_zones=skipped,
         )
