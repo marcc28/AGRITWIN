@@ -7,6 +7,13 @@ import pytest
 
 from models.water_simulation import WaterSimulationRequest
 from services.water_balance import DayWeather
+from services.water_forecast_service import (
+    BACKUP_ATTRIBUTION,
+    BACKUP_SOURCE,
+    OPEN_METEO_ATTRIBUTION,
+    OPEN_METEO_SOURCE,
+    Forecast,
+)
 from services.water_simulation_service import (
     MAX_READING_AGE,
     FieldNotFoundError,
@@ -108,7 +115,11 @@ def dry_forecast(days):
 def make_service(results, simulated_device=None, forecast_days=None):
     session = FakeSession(results)
     forecast = SimpleNamespace(
-        get_days=AsyncMock(side_effect=lambda _lat, _lon, days: dry_forecast(forecast_days or days))
+        get_forecast=AsyncMock(
+            side_effect=lambda _lat, _lon, days: Forecast(
+                dry_forecast(forecast_days or days), OPEN_METEO_SOURCE, OPEN_METEO_ATTRIBUTION
+            )
+        )
     )
     simulated = SimpleNamespace(ensure_for_field=AsyncMock(return_value=simulated_device))
     service = WaterSimulationService(
@@ -132,7 +143,7 @@ async def test_garden_without_location_is_not_simulated():
     result = await service.simulate(USER_ID, 3, WaterSimulationRequest())
     assert result.status == "no_location"
     assert result.zones == []
-    forecast.get_days.assert_not_called()
+    forecast.get_forecast.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -154,7 +165,7 @@ async def test_garden_without_planted_zone_returns_an_empty_result():
         ("South", "not_planted"),
     ]
     simulated.ensure_for_field.assert_not_called()
-    forecast.get_days.assert_not_called()
+    forecast.get_forecast.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -167,7 +178,7 @@ async def test_garden_without_recent_soil_reading_is_not_simulated():
     assert result.status == "no_soil_reading"
     assert result.zones == []
     assert result.soil_reading is None
-    forecast.get_days.assert_not_called()
+    forecast.get_forecast.assert_not_called()
     # Only readings of the last 72 hours are used.
     _, params = session.calls[-1]
     assert params == {"field_id": 3, "since": NOW - MAX_READING_AGE}
@@ -195,7 +206,7 @@ async def test_simulates_each_planted_zone_from_the_average_reading():
     assert result.soil_reading.measured_at == NOW - timedelta(minutes=10)
     assert result.forecast_source == "open-meteo"
     assert "Open-Meteo" in result.forecast_attribution
-    forecast.get_days.assert_awaited_once_with(41.6176, 0.62, 10)
+    forecast.get_forecast.assert_awaited_once_with(41.6176, 0.62, 10)
 
     tomato, mystery = result.zones
     assert tomato.zone_name == "Tomatoes"
@@ -257,7 +268,7 @@ async def test_weather_errors_reach_the_caller():
             FakeResult(rows=[reading(50.0)]),
         ]
     )
-    forecast.get_days.side_effect = WeatherUnavailableError()
+    forecast.get_forecast.side_effect = WeatherUnavailableError()
     with pytest.raises(WeatherUnavailableError):
         await service.simulate(USER_ID, 3, WaterSimulationRequest())
 
@@ -324,3 +335,20 @@ async def test_ensure_field_of_user():
     await service.ensure_field_of_user(USER_ID, 3)
     with pytest.raises(FieldNotFoundError):
         await service.ensure_field_of_user(USER_ID, 99)
+
+
+@pytest.mark.asyncio
+async def test_the_answer_credits_the_service_that_gave_the_forecast():
+    rows = [zone_row(2, "Tomatoes", points=SQUARE)]
+    service, _, forecast, _ = make_service(
+        [FakeResult(scalar=make_field()), FakeResult(rows=rows), FakeResult(rows=[reading(40.0)])]
+    )
+    forecast.get_forecast.side_effect = lambda _lat, _lon, days: Forecast(
+        dry_forecast(min(days, 5)), BACKUP_SOURCE, BACKUP_ATTRIBUTION
+    )
+
+    result = await service.simulate(USER_ID, 3, WaterSimulationRequest(days=10))
+
+    assert result.forecast_source == "openweather"
+    assert result.forecast_attribution == "Weather data by OpenWeather"
+    assert len(result.zones[0].days) == 5
