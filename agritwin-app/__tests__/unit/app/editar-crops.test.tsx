@@ -17,7 +17,7 @@ import {
   updateFieldCrop,
 } from '@/services/api_fieldCrops';
 import {
-  getCrops,
+  listFaoCrops,
   resolveFaoCrop,
   suggestFaoCrops,
 } from '@/services/api_crops';
@@ -43,7 +43,7 @@ jest.mock('@/services/api_fieldCrops', () => ({
   updateFieldCrop: jest.fn(),
 }));
 jest.mock('@/services/api_crops', () => ({
-  getCrops: jest.fn(),
+  listFaoCrops: jest.fn(),
   resolveFaoCrop: jest.fn(),
   suggestFaoCrops: jest.fn(),
 }));
@@ -180,7 +180,7 @@ describe('editar crops screen', () => {
         notes: 'old notes',
       },
     ]);
-    (getCrops as jest.Mock).mockResolvedValue([
+    (listFaoCrops as jest.Mock).mockResolvedValue([
       { id: 9, fao_id: '0356', name: 'Tomàquet' },
     ]);
     (getFieldZones as jest.Mock).mockResolvedValue([
@@ -283,7 +283,7 @@ describe('editar crops screen', () => {
     render(<ManageFieldCropsScreen />);
 
     await waitFor(() =>
-      expect(suggestFaoCrops).toHaveBeenCalledWith('Tomàquet', 'token', 'ca'),
+      expect(suggestFaoCrops).toHaveBeenCalledWith('Tomàquet', 'token', 'en'),
     );
     expect(await screen.findByTestId('selected-crop-state')).toHaveTextContent(
       'Tomàquet:0356:9',
@@ -304,7 +304,7 @@ describe('editar crops screen', () => {
       await jest.advanceTimersByTimeAsync(300);
     });
 
-    expect(suggestFaoCrops).toHaveBeenCalledWith('Tomàquet', 'token', 'ca');
+    expect(suggestFaoCrops).toHaveBeenCalledWith('Tomàquet', 'token', 'en');
     await waitFor(() =>
       expect(screen.getByTestId('available-crop-state')).toHaveTextContent(
         'Ceba|Tomàquet cherry',
@@ -319,12 +319,12 @@ describe('editar crops screen', () => {
     fireEvent.press(screen.getByTestId('clear-crop-search'));
 
     await waitFor(() =>
-      expect(getCrops).toHaveBeenLastCalledWith(0, 50, 'token', ''),
+      expect(listFaoCrops).toHaveBeenLastCalledWith('token', 'en', 0, 50, ''),
     );
   });
 
   it('shows a search failure when reloading the catalogue fails', async () => {
-    (getCrops as jest.Mock)
+    (listFaoCrops as jest.Mock)
       .mockResolvedValueOnce([{ id: 9, fao_id: '0356', name: 'Tomàquet' }])
       .mockRejectedValueOnce(new Error('catalogue failed'));
     render(<ManageFieldCropsScreen />);
@@ -372,7 +372,7 @@ describe('editar crops screen', () => {
     (getAuth as jest.Mock).mockResolvedValue(null);
     render(<ManageFieldCropsScreen />);
     expect(await screen.findByText('errors.noSession')).toBeTruthy();
-    expect(getCrops).not.toHaveBeenCalled();
+    expect(listFaoCrops).not.toHaveBeenCalled();
   });
 
   it('rolls back an optimistic add when the API fails', async () => {
@@ -393,14 +393,14 @@ describe('editar crops screen', () => {
       id: index + 1,
       name: `Crop ${index + 1}`,
     }));
-    (getCrops as jest.Mock)
+    (listFaoCrops as jest.Mock)
       .mockResolvedValueOnce(firstPage)
       .mockResolvedValueOnce([{ id: 51, name: 'Crop 51' }]);
     render(<ManageFieldCropsScreen />);
     await screen.findAllByText('Ceba');
     fireEvent.press(screen.getByTestId('load-next-page'));
     await waitFor(() =>
-      expect(getCrops).toHaveBeenLastCalledWith(50, 50, 'token'),
+      expect(listFaoCrops).toHaveBeenLastCalledWith('token', 'en', 50, 50),
     );
   });
 
@@ -409,7 +409,7 @@ describe('editar crops screen', () => {
       id: index + 1,
       name: `Crop ${index + 1}`,
     }));
-    (getCrops as jest.Mock)
+    (listFaoCrops as jest.Mock)
       .mockResolvedValueOnce(firstPage)
       .mockRejectedValueOnce(new Error('page failed'));
     render(<ManageFieldCropsScreen />);

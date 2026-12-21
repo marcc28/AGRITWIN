@@ -14,7 +14,7 @@ from db import AsyncSessionLocal, User
 from models.anunce import AnunceRead
 from services.anunce_service import AnunceService
 from services.rate_limit import enforce_forum_rate_limit
-from services.supabase_storage_service import SupabaseService
+from services.supabase_storage_service import SupabaseService, read_bounded_image
 
 router = APIRouter(
     prefix="/anunces",
@@ -96,6 +96,11 @@ async def create_anunce(
     _: User = Depends(get_current_user),
     service: AnunceService = Depends(get_anunce_service),
 ):
+    # Reject an oversized upload before creating a row or contacting storage.
+    if image is not None:
+        await read_bounded_image(image)
+        await image.seek(0)
+
     # 1. Crear l'anunci a la base de dades
     anunce = await service.create_anunce(
         title=title,

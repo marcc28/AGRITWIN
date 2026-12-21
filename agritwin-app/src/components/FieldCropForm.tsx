@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   ImageStyle,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -76,6 +77,7 @@ type Props = {
   cropNotes: string;
   setCropNotes: Dispatch<SetStateAction<string>>;
   onLoadMore: () => void;
+  hasMoreCrops?: boolean;
   onAdd: () => void;
   onEditZoneCrop?: (crop: FieldCrop) => void;
   onShowCropForm: () => void;
@@ -137,6 +139,8 @@ export function FieldCropForm({
   cropNotes,
   setCropNotes,
   onAdd,
+  onLoadMore,
+  hasMoreCrops = false,
   onEditZoneCrop,
   onShowCropForm,
   onCancel,
@@ -149,6 +153,7 @@ export function FieldCropForm({
   const { t } = useTranslation();
   const isEditing = editingCropId !== null;
   const [cropSearch, setCropSearch] = useState('');
+  const [showCropOptions, setShowCropOptions] = useState(true);
   const availableOptions = availableCrops.filter((crop) => crop.fao_id);
   const selectableZones = zones.filter((zone) => !zone.is_virtual);
   const occupiedZones = new Set(existingCrops.map((crop) => crop.zone_id));
@@ -278,7 +283,9 @@ export function FieldCropForm({
         placeholder={t('settings.manageCrops.searchFao')}
         accessibilityLabel={t('settings.manageCrops.searchFao')}
         value={cropSearch}
+        onFocus={() => setShowCropOptions(true)}
         onChangeText={(value) => {
+          setShowCropOptions(true);
           setCropSearch(value);
           onSearchCrop?.(value);
         }}
@@ -290,82 +297,87 @@ export function FieldCropForm({
           {t('settings.manageCrops.selectCrop')}: {selectedCropName}
         </Text>
       ) : null}
-      {cropSearch.trim().length >= 2 && (
-        <View
-          testID="crop-selector-list"
-          key={cropPageKey}
-          style={styles.cropListContainer}
-        >
-          {availableOptions.map((crop) => (
-            <Pressable
-              key={String(crop.id)}
-              style={[
-                styles.cropOption,
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingHorizontal: 10,
-                },
-                selectedCropId === String(crop.fao_id) && {
-                  backgroundColor: Colors.light.successBackground,
-                  borderLeftWidth: 3,
-                  borderLeftColor: Colors.light.primary,
-                  borderRadius: 8,
-                },
-              ]}
-              onPress={() => {
-                setSelectedCropId(String(crop.fao_id));
-                setSelectedCropName(crop.name);
-                setCropSearch('');
-                onSearchCrop?.('');
-              }}
-              disabled={addingCrop || saving}
-              accessibilityRole="button"
-              accessibilityState={{
-                selected: selectedCropId === String(crop.fao_id),
-              }}
-            >
-              <Text
+      {showCropOptions &&
+        (cropSearch.trim().length === 0 || cropSearch.trim().length >= 2) && (
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: 260 }}
+            testID="crop-selector-list"
+            key={cropPageKey}
+            contentContainerStyle={styles.cropListContainer}
+          >
+            {availableOptions.map((crop) => (
+              <Pressable
+                key={String(crop.id)}
                 style={[
-                  styles.cropOptionText,
+                  styles.cropOption,
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 10,
+                  },
                   selectedCropId === String(crop.fao_id) && {
-                    color: Colors.light.primaryDark,
-                    fontWeight: '700',
+                    backgroundColor: Colors.light.successBackground,
+                    borderLeftWidth: 3,
+                    borderLeftColor: Colors.light.primary,
+                    borderRadius: 8,
                   },
                 ]}
+                onPress={() => {
+                  setSelectedCropId(String(crop.fao_id));
+                  setSelectedCropName(crop.name);
+                  setCropSearch('');
+                  setShowCropOptions(false);
+                  onSearchCrop?.('');
+                }}
+                disabled={addingCrop || saving}
+                accessibilityRole="button"
+                accessibilityState={{
+                  selected: selectedCropId === String(crop.fao_id),
+                }}
               >
-                {crop.name}
-              </Text>
-              {selectedCropId === String(crop.fao_id) && (
-                <Ionicons
-                  name="checkmark-circle"
-                  size={20}
+                <Text
+                  style={[
+                    styles.cropOptionText,
+                    selectedCropId === String(crop.fao_id) && {
+                      color: Colors.light.primaryDark,
+                      fontWeight: '700',
+                    },
+                  ]}
+                >
+                  {crop.name}
+                </Text>
+                {selectedCropId === String(crop.fao_id) && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={Colors.light.primary}
+                  />
+                )}
+              </Pressable>
+            ))}
+            {availableOptions.length === 0 ? (
+              loadingCrops ? (
+                <ActivityIndicator
+                  style={styles.cropListLoader}
                   color={Colors.light.primary}
                 />
-              )}
-            </Pressable>
-          ))}
-          {availableOptions.length === 0 ? (
-            loadingCrops ? (
+              ) : (
+                <Text style={styles.cropEmpty}>
+                  {t('settings.manageCrops.noCropSearchResults')}
+                </Text>
+              )
+            ) : null}
+            {loadingCrops && availableCrops.length > 0 ? (
               <ActivityIndicator
                 style={styles.cropListLoader}
                 color={Colors.light.primary}
               />
-            ) : (
-              <Text style={styles.cropEmpty}>
-                {t('settings.manageCrops.noCropSearchResults')}
-              </Text>
-            )
-          ) : null}
-          {loadingCrops && availableCrops.length > 0 ? (
-            <ActivityIndicator
-              style={styles.cropListLoader}
-              color={Colors.light.primary}
-            />
-          ) : null}
-        </View>
-      )}
+            ) : null}
+          </ScrollView>
+        )}
 
       <View style={styles.dateFieldsRow}>
         <View style={styles.dateField}>

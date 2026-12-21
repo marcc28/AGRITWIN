@@ -1,0 +1,1 @@
+[{"commit":"4c503541397bed7b349f56e0e498c904daff846c","description":"Clear-text logging of sensitive information","line":344,"number":9,"path":"security/preview/start_backend.py","rule":"py/clear-text-logging-sensitive-data","severity":"high"}]

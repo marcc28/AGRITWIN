@@ -8,10 +8,11 @@ import {
 import { PlantingHistoryEditor } from '../../../src/components/PlantingHistoryEditor';
 import type { PlantingDraft } from '../../../src/utils/plantingHistory';
 import { getAuth } from '../../../src/services/auth';
-import { suggestFaoCrops } from '../../../src/services/api_crops';
+import { listFaoCrops, suggestFaoCrops } from '../../../src/services/api_crops';
 
 jest.mock('../../../src/services/auth', () => ({ getAuth: jest.fn() }));
 jest.mock('../../../src/services/api_crops', () => ({
+  listFaoCrops: jest.fn(),
   suggestFaoCrops: jest.fn(),
 }));
 
@@ -107,4 +108,56 @@ it('accepts a crop only after choosing a FAO suggestion', async () => {
       expect.objectContaining({ sections: ['Zona 2'] }),
     ]),
   );
+});
+
+it('browses localized FAO crops when the input is focused', async () => {
+  jest
+    .mocked(getAuth)
+    .mockResolvedValue({ token: 'token' } as Awaited<
+      ReturnType<typeof getAuth>
+    >);
+  jest
+    .mocked(listFaoCrops)
+    .mockResolvedValue([
+      { fao_id: '0356', name: 'Tomato', scientific_name: null },
+    ]);
+  render(<Editor />);
+  fireEvent(
+    screen.getByLabelText('settings.fieldPlanting.cropNumber 1'),
+    'focus',
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Tomato (FAO 0356)' }),
+  ).toBeTruthy();
+  expect(listFaoCrops).toHaveBeenCalledWith('token', 'en');
+});
+
+it('loads the next page of the FAO catalog', async () => {
+  jest
+    .mocked(getAuth)
+    .mockResolvedValue({ token: 'token' } as Awaited<
+      ReturnType<typeof getAuth>
+    >);
+  jest
+    .mocked(listFaoCrops)
+    .mockResolvedValueOnce(
+      Array.from({ length: 20 }, (_, i) => ({
+        fao_id: String(i).padStart(4, '0'),
+        name: `Crop ${i}`,
+        scientific_name: null,
+      })),
+    )
+    .mockResolvedValueOnce([
+      { fao_id: '0020', name: 'Next crop', scientific_name: null },
+    ]);
+  render(<Editor />);
+  fireEvent(
+    screen.getByLabelText('settings.fieldPlanting.cropNumber 1'),
+    'focus',
+  );
+  fireEvent.press(await screen.findByText('settings.manageCrops.loadMore'));
+  expect(
+    await screen.findByRole('button', { name: 'Next crop (FAO 0020)' }),
+  ).toBeTruthy();
+  expect(listFaoCrops).toHaveBeenLastCalledWith('token', 'en', 20);
 });

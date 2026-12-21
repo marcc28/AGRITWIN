@@ -531,6 +531,7 @@
       "noAvailableCrops": "No hi ha més cultius per afegir.",
       "searchCrops": "Cerca un cultiu...",
       "clearCropSearch": "Esborra la cerca",
+      "loadMore": "Carrega més cultius",
       "noCropSearchResults": "No s’han trobat cultius coincidents.",
       "plantedAt": "Data de plantació",
       "expectedHarvestAt": "Collita prevista",

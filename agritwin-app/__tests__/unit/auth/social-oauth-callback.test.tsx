@@ -14,6 +14,9 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
+import { beginSocialLoginFlow } from '@/services/socialLoginFlow';
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'dummy-callback-flow' }));
+
 import SocialOAuthCallbackScreen from '@/app/auth/oauth-callback';
 
 import {
@@ -43,6 +46,7 @@ jest.mock('@/services/api_oauth', () => ({
 }));
 
 jest.mock('@/services/auth', () => ({
+  getAuthSessionGeneration: () => 0,
   setAuth: jest.fn(),
 }));
 
@@ -64,6 +68,16 @@ jest.mock('@/components/Alert', () => {
 });
 
 const mockedUseLocalSearchParams = useLocalSearchParams as jest.Mock;
+
+function setCallbackParams(params: Record<string, string>) {
+  mockedUseLocalSearchParams.mockReturnValue({
+    ...params,
+    flowId: beginSocialLoginFlow(
+      params.provider as 'google',
+      params.intent === 'signup' ? 'signup' : 'login',
+    ),
+  });
+}
 
 const originalPlatformDescriptor = Object.getOwnPropertyDescriptor(
   Platform,
@@ -90,7 +104,7 @@ beforeEach(() => {
     value: 'ios',
   });
 
-  mockedUseLocalSearchParams.mockReturnValue({
+  setCallbackParams({
     provider: 'google',
     ticket: 'ticket-123',
   });
@@ -109,7 +123,7 @@ describe('SocialOAuthCallbackScreen', () => {
   // Initial rendering
 
   it('renders the Google loading message', () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'google',
       ticket: 'loading-google-ticket',
     });
@@ -123,7 +137,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('renders the Facebook loading message', () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'facebook',
       ticket: 'loading-facebook-ticket',
     });
@@ -138,7 +152,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('renders the X loading message', () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'x',
       ticket: 'loading-x-ticket',
     });
@@ -153,7 +167,7 @@ describe('SocialOAuthCallbackScreen', () => {
   // Missing parameters
 
   it('shows an error when the ticket is missing', () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'google',
     });
 
@@ -165,7 +179,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('shows an error when the provider is missing', () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       ticket: 'ticket-123',
     });
 
@@ -175,7 +189,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('shows an error when both parameters are missing', () => {
-    mockedUseLocalSearchParams.mockReturnValue({});
+    setCallbackParams({});
 
     render(<SocialOAuthCallbackScreen />);
 
@@ -222,7 +236,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('logs in successfully with Facebook', async () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'facebook',
       ticket: 'facebook-ticket',
     });
@@ -246,7 +260,7 @@ describe('SocialOAuthCallbackScreen', () => {
   });
 
   it('logs in successfully with X', async () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'x',
       ticket: 'x-ticket',
     });
@@ -313,7 +327,7 @@ describe('SocialOAuthCallbackScreen', () => {
   // Invalid provider
 
   it('shows an error when the provider is invalid', async () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'instagram',
       ticket: 'ticket-123',
     });
@@ -402,7 +416,7 @@ describe('SocialOAuthCallbackScreen', () => {
 
     expect(exchangeGoogleLoginTicket).toHaveBeenCalledTimes(1);
 
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'facebook',
       ticket: 'ticket-123',
     });
@@ -416,7 +430,7 @@ describe('SocialOAuthCallbackScreen', () => {
   // Return to login
 
   it('returns to login when the user presses the login button', async () => {
-    mockedUseLocalSearchParams.mockReturnValue({
+    setCallbackParams({
       provider: 'google',
       ticket: 'login-error-ticket',
     });
@@ -431,5 +445,15 @@ describe('SocialOAuthCallbackScreen', () => {
     fireEvent.press(loginButton);
 
     expect(router.replace).toHaveBeenCalledWith('/auth/login');
+  });
+  it('rejects unsolicited native callbacks before ticket exchange or account installation', async () => {
+    mockedUseLocalSearchParams.mockReturnValue({
+      provider: 'google',
+      ticket: 'attacker-ticket',
+    });
+    render(<SocialOAuthCallbackScreen />);
+    await waitFor(() => expect(screen.getByText('oauth.failed')).toBeTruthy());
+    expect(exchangeGoogleLoginTicket).not.toHaveBeenCalled();
+    expect(setAuth).not.toHaveBeenCalled();
   });
 });

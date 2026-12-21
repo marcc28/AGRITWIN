@@ -15,9 +15,14 @@ import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { setAuth } from '../services/auth';
+import { getAuthSessionGeneration, setAuth } from '../services/auth';
 import { routeAfterAuth } from '../services/routeAfterAuth';
 import { completeSocialLogin } from '../services/complete_social_login';
+import {
+  beginSocialLoginFlow,
+  bindSocialLoginFlow,
+  endSocialLoginFlow,
+} from '../services/socialLoginFlow';
 import {
   exchangeFacebookLoginTicket,
   exchangeGoogleLoginTicket,
@@ -64,13 +69,17 @@ export default function SocialLoginButtons({
 }: Props) {
   const { t } = useTranslation();
   const launchOAuthLogin = async (provider: 'google' | 'x' | 'facebook') => {
+    const session = getAuthSessionGeneration();
+    let flowId: string | undefined;
     try {
       onLoadingChange(true);
       onError('');
 
       const intent = mode === 'signup' ? 'signup' : 'login';
+      if (Platform.OS !== 'web')
+        flowId = beginSocialLoginFlow(provider, intent);
       const redirectUri = Linking.createURL('auth/oauth-callback', {
-        queryParams: { provider, intent },
+        queryParams: { provider, intent, ...(flowId ? { flowId } : {}) },
       });
       const loginPath =
         provider === 'google'
@@ -99,6 +108,13 @@ export default function SocialLoginButtons({
       // On native, the auth session returns the callback URL directly on iOS,
       // while Android may also route the same URL through Expo Router.
       if (Platform.OS !== 'web') {
+        const callback = new URL(result.url);
+        if (
+          callback.searchParams.get('flowId') !== flowId ||
+          !bindSocialLoginFlow(flowId, provider, intent, ticket)
+        ) {
+          throw new Error(t('oauth.failed'));
+        }
         await completeSocialLogin(provider, ticket, intent);
         return;
       }
@@ -109,6 +125,9 @@ export default function SocialLoginButtons({
           : provider === 'x'
             ? await exchangeXLoginTicket(ticket, intent)
             : await exchangeFacebookLoginTicket(ticket, intent);
+
+      if (getAuthSessionGeneration() !== session)
+        throw new Error(t('oauth.failed'));
 
       if ('signup_token' in authResult) {
         router.push({
@@ -149,6 +168,7 @@ export default function SocialLoginButtons({
           : t('oauth.authFailed', { provider: providerLabel(provider) }),
       );
     } finally {
+      if (flowId) endSocialLoginFlow(flowId);
       onLoadingChange(false);
     }
   };

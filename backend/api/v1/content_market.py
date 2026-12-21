@@ -4,7 +4,16 @@ import re
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
@@ -21,9 +30,7 @@ LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
 LANGUAGE_RE = re.compile(LANGUAGE_PATTERN)
 MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_PRODUCT_IMAGES = 10
-ALLOWED_PRODUCT_IMAGE_TYPES = frozenset(
-    {"image/jpeg", "image/png", "image/webp"}
-)
+ALLOWED_PRODUCT_IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 INVALID_IMAGE_LIST = "Invalid image list"
 
 
@@ -55,7 +62,7 @@ async def _validate_product_images(images: list[UploadFile]) -> None:
                 detail="Les imatges han de ser JPEG, PNG o WebP",
             )
 
-        content = await image.read()
+        content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
         if len(content) > MAX_PRODUCT_IMAGE_SIZE:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -125,7 +132,7 @@ async def _validate_new_product_images(images: list[UploadFile]) -> None:
                 status_code=415,
                 detail=f"Format no permès: {filename}",
             )
-        content = await image.read()
+        content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
         if not content:
             raise HTTPException(
                 status_code=400,
@@ -316,7 +323,10 @@ async def product_manager_status(
     }
 
 
-@router.get("/search", response_model=list[ConteMercatRead])
+@router.get(
+    "/search",
+    response_model=list[ConteMercatRead],
+)
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
     language: Annotated[str, Query(min_length=2, max_length=35, pattern=LANGUAGE_PATTERN)] = "ca",
@@ -600,7 +610,7 @@ async def update_conte_mercat(
                     detail=f"Format no permès: {getattr(image, 'filename', 'imatge')}",
                 )
 
-            content = await image.read()
+            content = await image.read(MAX_PRODUCT_IMAGE_SIZE + 1)
 
             if not content:
                 raise HTTPException(

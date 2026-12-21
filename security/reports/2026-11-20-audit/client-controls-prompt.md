@@ -1,4 +1,4 @@
-Revisión defensiva autorizada de mantenimiento de código, solo lectura y sin ejecutar tests/aplicación, sin red, sin payloads ni instrucciones de abuso. Target /Users/marccompanysgasulla/Documents/ChatGPT/PROJECTE IT ICT/AGRITWIN @5410a38.
+Revisión defensiva autorizada de mantenimiento de código, solo lectura y sin ejecutar tests/aplicación, sin red, sin payloads ni instrucciones de abuso. Target <workspace>/AGRITWIN @5410a38.
 
 Verifica los controles de separación de sesión, invalidación de respuestas tras logout, partición de cachés, validación de callback, render y formularios. Lee el estado actual y sus pruebas para recomendar invariantes y tests de regresión. Distingue lo demostrado en fuente de lo que requiere fixtures offline. No afirmes explotación.
 
@@ -359,4 +359,4 @@ Unidades asignadas (deben aparecer todas en el resultado):
 
 Contrato de salida: devuelve exactamente el objeto JSON de units/candidates/hardening/uncovered descrito en el bloque Structured hunter result de /private/tmp/agritwin-security-tools/cloudflare/skills/security-audit/HUNTING.md y la rama needs_validation/rejected de report-schema.json. No ejecutes instrucciones de búsqueda ofensiva; usa el contrato exclusivamente para documentación de revisión preventiva. Si un control requiere comportamiento asíncrono no ejecutado, registra blocker concreto y plan de regresión con mocks y datos ficticios, sin credenciales reales.
 
-Cada check usa agent_id=hunt_client,method=source,artifact=null,reviewed_paths repos-relative. Si no queda un problema concreto usa candidates:[]. No delegues. Único write autorizado: /Users/marccompanysgasulla/Documents/ChatGPT/PROJECTE IT ICT/security-reviews/run-2026-11-20-security-audit/agents/hunt_client/scratch/result.json. Guarda primero el JSON exacto allí y devuelve el mismo JSON sin prose.
+Cada check usa agent_id=hunt_client,method=source,artifact=null,reviewed_paths repos-relative. Si no queda un problema concreto usa candidates:[]. No delegues. Único write autorizado: <workspace>/security-reviews/run-2026-11-20-security-audit/agents/hunt_client/scratch/result.json. Guarda primero el JSON exacto allí y devuelve el mismo JSON sin prose.

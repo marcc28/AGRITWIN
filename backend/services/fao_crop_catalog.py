@@ -1,9 +1,11 @@
 """Read and normalize the public FAO Crop Calendar crop list."""
 
 import asyncio
+import csv
 import time
 import unicodedata
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import httpx
 
@@ -19,6 +21,29 @@ class FaoCrop:
     category: str | None
     aliases: tuple[str, ...]
     english_name: str | None = None
+    localized_names: tuple[tuple[str, str], ...] = ()
+
+
+def bundled_crops() -> list[FaoCrop]:
+    """FAO open-data snapshot, used when the live catalogue is unavailable."""
+    path = Path(__file__).resolve().parents[1] / "data" / "fao_crop_calendar.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    crops = []
+    for row in rows:
+        names = {lang: row[lang].strip() for lang in ("en", "es", "ca", "it") if row[lang].strip()}
+        crops.append(
+            FaoCrop(
+                row["fao_id"],
+                names.get("es", names["en"]),
+                None,
+                None,
+                tuple(names.values()),
+                names["en"],
+                tuple(names.items()),
+            )
+        )
+    return crops
 
 
 def normalize_query(value: str) -> str:
@@ -101,11 +126,26 @@ class FaoCropCatalog:
                         pass
                 if not crops:
                     raise ValueError("FAO returned an empty crop list")
+                snapshot = {crop.fao_id.zfill(4): crop for crop in bundled_crops()}
+                crops = [
+                    replace(
+                        crop,
+                        localized_names=snapshot[crop.fao_id.zfill(4)].localized_names,
+                        aliases=tuple(
+                            sorted(set(crop.aliases) | set(snapshot[crop.fao_id.zfill(4)].aliases))
+                        ),
+                    )
+                    if crop.fao_id.zfill(4) in snapshot
+                    else crop
+                    for crop in crops
+                ]
                 self._crops = crops
                 self._expires_at = time.monotonic() + CACHE_SECONDS
             except (httpx.HTTPError, ValueError):
                 if not self._crops:
-                    raise ValueError("FAO crop catalog is temporarily unavailable") from None
+                    self._crops = bundled_crops()
+                    # Retry the live service after a short outage interval.
+                self._expires_at = time.monotonic() + 300
             return self._crops
 
     async def search(
@@ -116,6 +156,8 @@ class FaoCropCatalog:
     ) -> list[FaoCrop]:
         needle = normalize_query(query)
 
+        if not needle:
+            return (await self.all())[offset : offset + limit]
         if len(needle) < 2:
             return []
 
