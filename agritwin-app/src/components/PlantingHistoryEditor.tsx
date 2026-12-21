@@ -19,13 +19,13 @@ export function CropSuggestInput({
   placeholder,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   draft: PlantingDraft;
   label: string;
   placeholder: string;
   disabled: boolean;
   onChange: (patch: Partial<PlantingDraft>) => void;
-}) {
+}>) {
   const [suggestions, setSuggestions] = useState<FaoCropSuggestion[]>([]);
   const [focused, setFocused] = useState(false);
   const [hasMore, setHasMore] = useState(false);

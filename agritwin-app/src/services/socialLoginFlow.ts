@@ -39,8 +39,7 @@ export function bindSocialLoginFlow(
   if (typeof id !== 'string') return false;
   const flow = pending.get(id);
   if (
-    !flow ||
-    flow.session !== getAuthSessionGeneration() ||
+    flow?.session !== getAuthSessionGeneration() ||
     flow.expires <= Date.now() ||
     flow.provider !== provider ||
     flow.intent !== intent

@@ -6,6 +6,7 @@ import { OptionChip } from './OptionChip';
 import { styles } from '../styles/create-field.styles';
 
 export type EditablePlanting = {
+  id: number;
   crop: string;
   fao_id?: string | null;
   period: string;
@@ -18,12 +19,12 @@ export function FieldPlantingEditor({
   sectionNames,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   records: EditablePlanting[];
   sectionNames: string[];
   disabled: boolean;
   onChange: (records: EditablePlanting[]) => void;
-}) {
+}>) {
   const { t } = useTranslation();
   const chipStyles = {
     style: styles.chip,
@@ -44,7 +45,7 @@ export function FieldPlantingEditor({
         {t('settings.fieldExtras.plantingQuestion')}
       </Text>
       {records.map((record, index) => (
-        <View key={index} style={{ gap: 8 }}>
+        <View key={record.id} style={{ gap: 8 }}>
           <CropSuggestInput
             draft={{
               id: index,
@@ -114,6 +115,7 @@ export function FieldPlantingEditor({
           onChange([
             ...records,
             {
+              id: Math.max(0, ...records.map((record) => record.id)) + 1,
               crop: '',
               period: 'current',
               section: sectionNames[0] ?? null,

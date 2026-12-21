@@ -63,11 +63,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
 
   useEffect(() => {
     const text = query.trim();
-    if (
-      (!focused && !text) ||
-      text.length === 1 ||
-      (picked && text === picked.name)
-    ) {
+    if ((!focused && !text) || text.length === 1 || text === picked?.name) {
       setSuggestions([]);
       setSearching(false);
       setSearched(false);

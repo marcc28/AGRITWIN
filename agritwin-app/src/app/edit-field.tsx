@@ -38,6 +38,7 @@ import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
 import { FieldZonesStep } from '../components/FieldZonesStep';
+import { validatePlantingRecords } from '../utils/validatePlantingRecords';
 import {
   FieldPlantingEditor,
   type EditablePlanting,
@@ -206,7 +207,9 @@ export default function EditFieldScreen() {
     setBoundary(field.boundary ?? null);
     setExcludedZones(field.excluded_zones ?? []);
     setSections(field.sections ?? []);
-    setPlantingHistory(field.planting_history ?? []);
+    setPlantingHistory(
+      (field.planting_history ?? []).map((record, id) => ({ ...record, id })),
+    );
     setPlantingChanged(false);
     setPhotoData(field.photo_data ?? null);
     setPhotoChanged(false);
@@ -361,30 +364,16 @@ export default function EditFieldScreen() {
       setErrorMessage(t('settings.createField.boundary.required'));
       return;
     }
-    if (
-      plantingChanged &&
-      plantingHistory.some((record) => record.needsFao && !record.fao_id)
-    ) {
+    const plantingError = plantingChanged
+      ? validatePlantingRecords(
+          plantingHistory,
+          sections.map((section) => section.name),
+        )
+      : null;
+    if (plantingError) {
       setStep(3);
-      setErrorMessage(t('settings.fieldPlanting.pickFromList'));
+      setErrorMessage(t(plantingError));
       return;
-    }
-    if (plantingChanged) {
-      const current = new Set<string>();
-      for (const record of plantingHistory) {
-        if (record.period !== 'current') continue;
-        const targets = record.section
-          ? [record.section]
-          : sections.length
-            ? sections.map((section) => section.name)
-            : [''];
-        if (targets.some((target) => current.has(target))) {
-          setStep(3);
-          setErrorMessage(t('settings.fieldPlanting.zoneAlreadyHasCrop'));
-          return;
-        }
-        targets.forEach((target) => current.add(target));
-      }
     }
     const trimmedName = name.trim();
     const parsedSize = areaM2;
