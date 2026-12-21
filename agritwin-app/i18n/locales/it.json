@@ -531,6 +531,7 @@
       "noAvailableCrops": "Non ci sono altre colture da aggiungere.",
       "searchCrops": "Cerca una coltura...",
       "clearCropSearch": "Cancella la ricerca",
+      "loadMore": "Carica altre colture",
       "noCropSearchResults": "Nessuna coltura corrispondente trovata.",
       "plantedAt": "Data di piantagione",
       "expectedHarvestAt": "Raccolta prevista",

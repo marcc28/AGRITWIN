@@ -90,19 +90,3 @@ async def enforce_forum_rate_limit(request: Request) -> None:
         env_name="FORUM_RATE_LIMIT",
         default="10/minute",
     )
-
-
-async def enforce_public_translation_rate_limit(request: Request) -> None:
-    """Bound paid translation work across visitors as well as each direct peer."""
-    await _enforce_limit(
-        scope="public_translation_global",
-        identity="all",
-        env_name="PUBLIC_TRANSLATION_GLOBAL_RATE_LIMIT",
-        default="100/minute",
-    )
-    await _enforce_limit(
-        scope="public_translation",
-        identity=request.client.host if request.client else "unknown",
-        env_name="PUBLIC_TRANSLATION_RATE_LIMIT",
-        default="20/minute",
-    )

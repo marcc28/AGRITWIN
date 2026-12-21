@@ -80,13 +80,7 @@ class DeviceStatusMonitor:
         now = self._clock()
         changes = {}
 
-        registered = get_devices_status()
-        # Do not retain identifiers of boards deleted or detached from a garden.
-        with self._lock:
-            self._last_seen = {
-                key: value for key, value in self._last_seen.items() if key in registered
-            }
-        for device_id, current_status in registered.items():
+        for device_id, current_status in get_devices_status().items():
             online = self.is_online(device_id, now)
             if online is None or online == current_status:
                 continue

@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from api.v1.auth import get_current_user
 from db import AsyncSessionLocal
 from models.crops import CropCreate, CropRead, CropUpdate, FaoCropSuggestion
-from services.crop_names import localize_crop_names, localize_stored_crops, requested_language
+from services.crop_names import localize_fao_crops, localize_stored_crops, requested_language
 from services.crops_service import CropService
-from services.fao_crop_catalog import fao_crop_catalog
+from services.fao_crop_catalog import fao_crop_catalog, normalize_query
 from services.translation_memory import recall, remember
 
 router = APIRouter(
@@ -37,6 +37,12 @@ def _get_translation_service():
 
 async def _translate_fao_query(query: str, language: str) -> str:
     """Translate the user's crop name into Spanish, the FAO catalog language."""
+    needle = normalize_query(query)
+    if any(
+        crop.localized_names and any(needle in normalize_query(alias) for alias in crop.aliases)
+        for crop in fao_crop_catalog._crops
+    ):
+        return query
     normalized_language = _normalize_language(language)
     if normalized_language.split("-")[0] == "es":
         return query
@@ -114,7 +120,7 @@ async def search_crops(
 
 @router.get("/suggest", response_model=list[FaoCropSuggestion])
 async def suggest_crops(
-    q: str = Query(min_length=2, max_length=100),
+    q: str = Query(default="", max_length=100),
     offset: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     language: Annotated[
@@ -128,7 +134,7 @@ async def suggest_crops(
     ] = "ca",
 ):
     try:
-        search_query = await _translate_fao_query(q, language)
+        search_query = await _translate_fao_query(q, language) if q.strip() else ""
         crops = await fao_crop_catalog.search(
             query=search_query,
             limit=limit,
@@ -139,13 +145,7 @@ async def suggest_crops(
                 status_code=404,
                 detail=f"No crops found for '{q}'",
             )
-        labels = await localize_crop_names(
-            [
-                (crop.fao_id, crop.name, getattr(crop, "english_name", None))
-                for crop in crops
-            ],
-            language,
-        )
+        labels = await localize_fao_crops(crops, language)
         return [
             FaoCropSuggestion(
                 fao_id=crop.fao_id,

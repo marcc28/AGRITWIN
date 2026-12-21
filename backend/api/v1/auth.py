@@ -14,7 +14,6 @@ from sqlalchemy import text
 from db import AsyncSessionLocal, User
 from models.token import Token
 from models.userProfile import EmailUpdate, MeRead, MeUpdate, PasswordUpdate
-from services.auth_admission import enforce_login_rate_limit
 from services.user_service import UserService
 
 load_dotenv()
@@ -174,7 +173,7 @@ async def get_optional_current_user(
     return await _get_user_from_token(token)
 
 
-@router.post("/token", response_model=Token, dependencies=[Depends(enforce_login_rate_limit)])
+@router.post("/token", response_model=Token)
 async def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
 ) -> dict:

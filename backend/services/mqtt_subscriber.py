@@ -14,11 +14,8 @@ It can run in two ways:
 """
 
 import json
-import math
 import os
-import re
 import socket
-import ssl
 import uuid
 
 import paho.mqtt.client as mqtt
@@ -89,73 +86,12 @@ def expected_topic(field_id: int) -> str:
     return f"agritwin/sensors/field_{field_id}"
 
 
-MAX_TELEMETRY_BYTES = 4096
-_SENSOR_RANGES = {
-    "air_temperature_c": (-100, 150),
-    "air_humidity_percent": (0, 100),
-    "soil_moisture_percent": (0, 100),
-    "light_intensity_lux": (0, 250000),
-}
-
-
-def validate_telemetry(payload: dict) -> bool:
-    device_id = payload.get("device_id")
-    if not isinstance(device_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", device_id):
-        return False
-    sensors = payload.get("sensors")
-    if not isinstance(sensors, dict):
-        return False
-    for name, value in sensors.items():
-        if name not in _SENSOR_RANGES:
-            return False
-        if value is None:
-            continue  # Firmware uses null for an unavailable sensor.
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-            or not math.isfinite(value)
-        ):
-            return False
-        low, high = _SENSOR_RANGES[name]
-        if not low <= value <= high:
-            return False
-    timestamp = payload.get("timestamp")
-    return timestamp is None or isinstance(timestamp, str) and len(timestamp) <= 64
-
-
-def configure_transport(client) -> None:
-    """Production telemetry must use an authenticated, certificate-verified broker."""
-    production = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
-    tls = os.getenv("MQTT_TLS", "false").strip().lower() in _TRUE_VALUES
-    username = os.getenv("MQTT_USERNAME", "").strip()
-    password = os.getenv("MQTT_PASSWORD", "")
-    if production and (not tls or not username or not password):
-        raise RuntimeError(
-            "Production MQTT requires MQTT_TLS=true, MQTT_USERNAME and MQTT_PASSWORD"
-        )
-    if production and MQTT_BROKER.lower().rstrip(".") in {
-        "broker.hivemq.com",
-        "test.mosquitto.org",
-        "broker.emqx.io",
-    }:
-        raise RuntimeError("Production MQTT requires a controlled broker, not a public test broker")
-    if bool(username) != bool(password):
-        raise RuntimeError("MQTT username and password must be configured together")
-    if tls:
-        client.tls_set(ca_certs=os.getenv("MQTT_CA_CERT") or None, cert_reqs=ssl.CERT_REQUIRED)
-        client.tls_insecure_set(False)
-    if username:
-        client.username_pw_set(username, password)
-
-
 def on_message(client, userdata, msg):
     """Callback triggered when a new message is received from the broker."""
     try:
-        # Bound work before decoding and before any database lookup.
-        if not isinstance(msg.payload, bytes) or len(msg.payload) > MAX_TELEMETRY_BYTES:
-            return
+        # Decode the JSON payload received from the ESP32 (or simulator)
         payload = json.loads(msg.payload.decode("utf-8"))
-        if not isinstance(payload, dict) or not validate_telemetry(payload):
+        if not isinstance(payload, dict):
             print("[BACKEND-ERROR] Received message is not a JSON object.")
             return
 
@@ -170,14 +106,13 @@ def on_message(client, userdata, msg):
         if field_id is None:
             print(f"[BACKEND-WARNING] Ignored message from unregistered device {device_id}.")
             return
-        bound_topic = expected_topic(field_id) + "/" + device_id
-        production = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
-        allowed_topics = {bound_topic} if production else {bound_topic, expected_topic(field_id)}
-        if msg.topic not in allowed_topics:
+        if msg.topic != expected_topic(field_id):
             print(f"[BACKEND-WARNING] Ignored message from {device_id} on topic {msg.topic}.")
             return
 
         print(f"\n[BACKEND-RECEIVE] New data intercepted on topic: {msg.topic}")
+        # Pretty-print the JSON data
+        print(json.dumps(payload, indent=4))
 
         # --- DATABASE CONNECTION ---
         # Pass the 'payload' dictionary directly to the database function
@@ -202,7 +137,6 @@ def create_mqtt_client(device_monitor: DeviceStatusMonitor | None) -> mqtt.Clien
         build_client_id(),
         userdata=device_monitor,
     )
-    configure_transport(client)
     client.on_connect = on_connect
     client.on_disconnect = on_disconnect
     client.on_message = on_message
@@ -239,8 +173,9 @@ class MqttBackgroundService:
 
         # Background thread that sets devices.battery_status to True/False
         self._monitor = DeviceStatusMonitor(on_stopped=notify_board_stopped)
-        self._client = create_mqtt_client(self._monitor)
         self._monitor.start()
+
+        self._client = create_mqtt_client(self._monitor)
         # connect_async() does not block the API startup: the connection is made
         # by the loop thread, which also retries when the broker is unreachable
         self._client.connect_async(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)
@@ -271,8 +206,9 @@ def start_mqtt_listener():
 
     # Background thread that sets devices.battery_status to True/False
     device_monitor = DeviceStatusMonitor(on_stopped=notify_board_stopped)
-    client = create_mqtt_client(device_monitor)
     device_monitor.start()
+
+    client = create_mqtt_client(device_monitor)
 
     print("[BACKEND-INFO] Attempting connection...")
     client.connect(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE_SECONDS)

@@ -26,6 +26,7 @@ COPY --chown=appuser:appuser api/ ./api/
 COPY --chown=appuser:appuser db/ ./db/
 COPY --chown=appuser:appuser models/ ./models/
 COPY --chown=appuser:appuser services/ ./services/
+COPY --chown=appuser:appuser data/ ./data/
 COPY --chown=appuser:appuser templates/ ./templates/
 COPY --chown=appuser:appuser prompts/ ./prompts/
 COPY --chown=appuser:appuser utils/ ./utils/

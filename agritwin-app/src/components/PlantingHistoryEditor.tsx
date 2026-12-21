@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { OptionChip } from './OptionChip';
@@ -6,9 +6,14 @@ import { Colors } from '../constants/theme';
 import { styles } from '../styles/create-field.styles';
 import type { PlantingDraft } from '../utils/plantingHistory';
 import { getAuth } from '../services/auth';
-import { suggestFaoCrops, type FaoCropSuggestion } from '../services/api_crops';
+import {
+  listFaoCrops,
+  suggestFaoCrops,
+  type FaoCropSuggestion,
+} from '../services/api_crops';
+import { requestLanguage } from '../services/appLanguage';
 
-function CropSuggestInput({
+export function CropSuggestInput({
   draft,
   label,
   placeholder,
@@ -22,24 +27,34 @@ function CropSuggestInput({
   onChange: (patch: Partial<PlantingDraft>) => void;
 }) {
   const [suggestions, setSuggestions] = useState<FaoCropSuggestion[]>([]);
+  const [focused, setFocused] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const requestVersion = useRef(0);
   const [searchState, setSearchState] = useState<'idle' | 'empty' | 'error'>(
     'idle',
   );
   const { t, i18n } = useTranslation();
-  const language = (i18n?.resolvedLanguage || i18n?.language || 'ca').slice(
-    0,
-    2,
-  );
+  const language = (
+    i18n?.resolvedLanguage ||
+    i18n?.language ||
+    requestLanguage()
+  ).slice(0, 2);
   useEffect(() => {
-    if (draft.fao_id || draft.crop.trim().length < 2) return;
+    if (!focused) return;
+    const query = draft.fao_id ? '' : draft.crop.trim();
+    if (query.length === 1) return;
     let active = true;
     const timer = setTimeout(async () => {
       try {
         const auth = await getAuth();
         if (!auth?.token) return;
-        const found = await suggestFaoCrops(draft.crop, auth.token, language);
+        const found = query
+          ? await suggestFaoCrops(query, auth.token, language)
+          : await listFaoCrops(auth.token, language);
         if (!active) return;
         setSuggestions(found);
+        setHasMore(!query && found.length === 20);
         setSearchState(found.length ? 'idle' : 'empty');
       } catch (error) {
         if (!active) return;
@@ -50,16 +65,38 @@ function CropSuggestInput({
     }, 250);
     return () => {
       active = false;
+      requestVersion.current += 1;
       clearTimeout(timer);
     };
-  }, [draft.crop, draft.fao_id, language]);
+  }, [draft.crop, draft.fao_id, focused, language]);
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    const version = requestVersion.current;
+    try {
+      const auth = await getAuth();
+      if (!auth?.token) return;
+      const next = await listFaoCrops(auth.token, language, suggestions.length);
+      if (version !== requestVersion.current) return;
+      setSuggestions((current) => [...current, ...next]);
+      setHasMore(next.length === 20);
+    } catch {
+      setSearchState('error');
+      setHasMore(false);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
   return (
     <View>
       <TextInput
         style={styles.input}
         accessibilityLabel={label}
         value={draft.crop}
+        onFocus={() => setFocused(true)}
         onChangeText={(crop) => {
+          requestVersion.current += 1;
+          setFocused(true);
           setSuggestions([]);
           setSearchState('idle');
           onChange({ crop, fao_id: null });
@@ -69,7 +106,7 @@ function CropSuggestInput({
         maxLength={100}
         editable={!disabled}
       />
-      {!draft.fao_id && suggestions.length > 0 ? (
+      {focused && suggestions.length > 0 ? (
         <View style={editorStyles.suggestions}>
           {suggestions.map((crop) => (
             <Pressable
@@ -78,6 +115,7 @@ function CropSuggestInput({
               accessibilityLabel={`${crop.name} (FAO ${crop.fao_id})`}
               onPress={() => {
                 onChange({ crop: crop.name, fao_id: crop.fao_id });
+                setFocused(false);
                 setSuggestions([]);
                 setSearchState('idle');
               }}
@@ -88,6 +126,17 @@ function CropSuggestInput({
               </Text>
             </Pressable>
           ))}
+          {hasMore && (draft.fao_id || !draft.crop.trim()) && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={loadingMore}
+              onPress={() => void loadMore()}
+            >
+              <Text style={editorStyles.suggestion}>
+                {t('settings.manageCrops.loadMore')}
+              </Text>
+            </Pressable>
+          )}
         </View>
       ) : null}
       {!draft.fao_id && searchState === 'empty' ? (

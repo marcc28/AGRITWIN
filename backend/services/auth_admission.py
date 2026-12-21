@@ -1,4 +1,4 @@
-"""Bound unauthenticated password work without trusting forwarded-IP headers."""
+"""Bound unauthenticated password-reset work without trusting forwarded-IP headers."""
 
 from fastapi import Request
 
@@ -22,12 +22,6 @@ async def _admit(
         identity=request.client.host if request.client else "unknown",
         env_name=peer_env,
         default=peer_default,
-    )
-
-
-async def enforce_login_rate_limit(request: Request) -> None:
-    await _admit(
-        request, "login", "AUTH_RATE_LIMIT", "20/minute", "AUTH_GLOBAL_RATE_LIMIT", "200/minute"
     )
 
 

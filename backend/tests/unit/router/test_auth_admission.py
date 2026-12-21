@@ -16,7 +16,6 @@ def app(monkeypatch):
     monkeypatch.setenv("BREVO_SENDER_EMAIL", "test@example.com")
     from api.v1 import forgot_password
 
-    monkeypatch.setenv("AUTH_RATE_LIMIT", "2/minute")
     monkeypatch.setenv("PASSWORD_RESET_RATE_LIMIT", "2/minute")
     monkeypatch.setattr(
         auth,
@@ -28,18 +27,6 @@ def app(monkeypatch):
     app.include_router(forgot_password.router)
     app.dependency_overrides[forgot_password.get_db_session] = lambda: None
     return app
-
-
-def test_login_blocks_excess_before_password_work_and_preserves_success(app):
-    with TestClient(app) as client:
-        for _ in range(2):
-            response = client.post("/token", data={"username": "dummy", "password": "dummy"})
-            assert response.status_code == 200
-            assert response.json()["token_type"] == "bearer"
-        response = client.post("/token", data={"username": "dummy", "password": "dummy"})
-        assert response.status_code == 429
-        assert int(response.headers["Retry-After"]) > 0
-        assert auth.authenticate_user.await_count == 2
 
 
 def test_reset_response_does_not_disclose_account_and_limits_email_work(app, monkeypatch):

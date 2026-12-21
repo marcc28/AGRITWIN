@@ -1,3 +1,5 @@
+> **Superseded by owner review.** MQTT and firmware changes described below were reverted to preserve the deployed broker and legacy topic. The High finding remains open pending a coordinated migration.
+
 # Sprint 3 MQTT / IoT review
 
 Base: dev `68bcf4a069072943eddf381660c8e360a85444b2`. Local implementation changes only; no broker/database/provider connection and no board flashing performed.

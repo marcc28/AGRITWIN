@@ -62,33 +62,8 @@ constexpr int SOIL_RAW_MIN_VALID = 100;
 // ---------------------------------------------------------------------------
 // Backend (must match backend/services/mqtt_subscriber.py)
 // ---------------------------------------------------------------------------
-// Supply the controlled broker and per-board credentials in an untracked
-// mqtt_secrets.h or compiler definitions. Plaintext is never an implicit fallback.
-#if __has_include("mqtt_secrets.h")
-#include "mqtt_secrets.h"
-#endif
-#ifndef MQTT_TLS_ENABLED
-#define MQTT_TLS_ENABLED 1
-#endif
-#ifndef MQTT_ALLOW_INSECURE_DEVELOPMENT
-#define MQTT_ALLOW_INSECURE_DEVELOPMENT 0
-#endif
-#ifndef MQTT_BROKER_HOST
-#define MQTT_BROKER_HOST ""
-#endif
-#ifndef MQTT_BROKER_PORT_VALUE
-#define MQTT_BROKER_PORT_VALUE 8883
-#endif
-#ifndef MQTT_CA_CERT
-#define MQTT_CA_CERT ""
-#endif
-#ifndef MQTT_USERNAME
-#define MQTT_USERNAME ""
-#endif
-#ifndef MQTT_PASSWORD
-#define MQTT_PASSWORD ""
-#endif
-constexpr uint16_t MQTT_BROKER_PORT = MQTT_BROKER_PORT_VALUE;
+#define MQTT_BROKER_HOST "broker.hivemq.com"
+constexpr uint16_t MQTT_BROKER_PORT = 1883;
 // Final topic: agritwin/sensors/field_<field_id>
 #define MQTT_TOPIC_PREFIX "agritwin/sensors/field_"
 

@@ -531,6 +531,7 @@
       "noAvailableCrops": "There are no more crops to add.",
       "searchCrops": "Search crops...",
       "clearCropSearch": "Clear crop search",
+      "loadMore": "Load more crops",
       "noCropSearchResults": "No matching crops found.",
       "plantedAt": "Planting date",
       "expectedHarvestAt": "Expected harvest",

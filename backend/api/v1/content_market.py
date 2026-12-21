@@ -11,7 +11,6 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
-    Request,
     UploadFile,
     status,
 )
@@ -22,7 +21,6 @@ from models.content_market import ConteMercatRead
 from models.promotion import PromotionWrite
 from services.content_market_service import ConteMercatService
 from services.provider_service import ProviderService
-from services.rate_limit import enforce_public_translation_rate_limit
 from services.supabase_storage_service import SupabaseService
 from services.translation_memory import recall, remember
 
@@ -201,13 +199,6 @@ async def _get_owned_product(service: "ConteMercatService", conte_mercat_id: UUI
     return conte_mercat
 
 
-async def _limit_public_translation(request: Request, language: str = "ca") -> None:
-    # The source-language public catalogue requires no paid translation.
-    normalized = _normalize_language(language)
-    if normalized.split("-")[0] != "ca":
-        await enforce_public_translation_rate_limit(request)
-
-
 async def get_conte_mercat_service():
     async with AsyncSessionLocal() as session:
         yield ConteMercatService(session=session)
@@ -218,9 +209,7 @@ async def get_provider():
         yield ProviderService(session=session)
 
 
-@router.get(
-    "", response_model=list[ConteMercatRead], dependencies=[Depends(_limit_public_translation)]
-)
+@router.get("", response_model=list[ConteMercatRead])
 async def get_conte_mercat(
     offset: int = 0,
     limit: int = 10,
@@ -337,7 +326,6 @@ async def product_manager_status(
 @router.get(
     "/search",
     response_model=list[ConteMercatRead],
-    dependencies=[Depends(_limit_public_translation)],
 )
 async def search_conte_mercat(
     product: Annotated[str, Query(min_length=1, max_length=120)],
@@ -435,7 +423,6 @@ async def delete_promotion(
 @router.get(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
-    dependencies=[Depends(_limit_public_translation)],
 )
 async def get_conte_mercat_by_id(
     conte_mercat_id: UUID,
@@ -507,7 +494,6 @@ async def create_conte_mercat(
 @router.patch(
     "/{conte_mercat_id}",
     response_model=ConteMercatRead,
-    dependencies=[Depends(_limit_public_translation)],
 )
 async def update_conte_mercat(
     conte_mercat_id: UUID,

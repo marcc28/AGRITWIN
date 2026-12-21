@@ -38,6 +38,10 @@ import { GardenPhotoPicker } from '../components/GardenPhotoPicker';
 import { OptionChip } from '../components/OptionChip';
 import { FieldBoundaryPicker } from '../components/FieldBoundaryPicker';
 import { FieldZonesStep } from '../components/FieldZonesStep';
+import {
+  FieldPlantingEditor,
+  type EditablePlanting,
+} from '../components/FieldPlantingEditor';
 import type { MapPoint } from '../components/field-location/types';
 import {
   AREA_UNITS,
@@ -76,9 +80,10 @@ export default function EditFieldScreen() {
   const [sections, setSections] = useState<
     { name: string; points: MapPoint[] }[]
   >([]);
-  const [plantingHistory, setPlantingHistory] = useState<
-    { crop: string; period: string; section: string | null }[]
-  >([]);
+  const [plantingHistory, setPlantingHistory] = useState<EditablePlanting[]>(
+    [],
+  );
+  const [plantingChanged, setPlantingChanged] = useState(false);
   const [boundaryChanged, setBoundaryChanged] = useState(false);
   const [point, setPoint] = useState<MapPoint | null>(null);
   const [boundaryOpen, setBoundaryOpen] = useState(false);
@@ -202,6 +207,7 @@ export default function EditFieldScreen() {
     setExcludedZones(field.excluded_zones ?? []);
     setSections(field.sections ?? []);
     setPlantingHistory(field.planting_history ?? []);
+    setPlantingChanged(false);
     setPhotoData(field.photo_data ?? null);
     setPhotoChanged(false);
     setAreaUnit('m2');
@@ -355,6 +361,31 @@ export default function EditFieldScreen() {
       setErrorMessage(t('settings.createField.boundary.required'));
       return;
     }
+    if (
+      plantingChanged &&
+      plantingHistory.some((record) => record.needsFao && !record.fao_id)
+    ) {
+      setStep(3);
+      setErrorMessage(t('settings.fieldPlanting.pickFromList'));
+      return;
+    }
+    if (plantingChanged) {
+      const current = new Set<string>();
+      for (const record of plantingHistory) {
+        if (record.period !== 'current') continue;
+        const targets = record.section
+          ? [record.section]
+          : sections.length
+            ? sections.map((section) => section.name)
+            : [''];
+        if (targets.some((target) => current.has(target))) {
+          setStep(3);
+          setErrorMessage(t('settings.fieldPlanting.zoneAlreadyHasCrop'));
+          return;
+        }
+        targets.forEach((target) => current.add(target));
+      }
+    }
     const trimmedName = name.trim();
     const parsedSize = areaM2;
 
@@ -370,7 +401,18 @@ export default function EditFieldScreen() {
         soil_type: soilType || null,
         size_m2: parsedSize,
         sections,
-        planting_history: plantingHistory,
+        ...(plantingChanged
+          ? {
+              planting_history: plantingHistory.map(
+                ({ crop, fao_id, period, section }) => ({
+                  crop,
+                  fao_id,
+                  period,
+                  section,
+                }),
+              ),
+            }
+          : {}),
         ...(photoChanged ? { photo_data: photoData } : {}),
         ...(boundary
           ? { boundary, excluded_zones: excludedZones }
@@ -643,15 +685,28 @@ export default function EditFieldScreen() {
               </View>
             ) : null}
             {step === 3 ? (
-              <FieldZonesStep
-                boundary={boundary}
-                excludedZones={excludedZones}
-                sections={sections}
-                point={point}
-                unit={areaUnit}
-                disabled={saving || locating}
-                onChange={setSections}
-              />
+              <>
+                <FieldZonesStep
+                  boundary={boundary}
+                  excludedZones={excludedZones}
+                  sections={sections}
+                  point={point}
+                  unit={areaUnit}
+                  disabled={saving || locating}
+                  onChange={setSections}
+                />
+                <View style={styles.card}>
+                  <FieldPlantingEditor
+                    records={plantingHistory}
+                    sectionNames={sections.map((section) => section.name)}
+                    disabled={saving || locating}
+                    onChange={(records) => {
+                      setPlantingHistory(records);
+                      setPlantingChanged(true);
+                    }}
+                  />
+                </View>
+              </>
             ) : null}
             {step === 4 ? (
               <View style={styles.card}>

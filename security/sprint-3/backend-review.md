@@ -1,5 +1,7 @@
 # Sprint 3 backend security review
 
+> Owner review reverted market translation and login limits. The password-reset limit remains. Earlier findings below retain the original audit context.
+
 Reviewed base: `68bcf4a069072943eddf381660c8e360a85444b2` (`origin/dev` at audit fetch). This is a source review and offline regression exercise, not a penetration test against a production deployment. No real credentials, databases, mail providers, payment providers or production mutations were used.
 
 ## Confirmed findings and implemented remediations

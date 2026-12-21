@@ -1,10 +1,19 @@
 # AGRITWIN — Sprint 3 security audit
 
+## Scope update
+
+The MQTT transport and firmware changes, and the market translation and login
+rate limits, were reverted after review to preserve compatibility with the
+current deployment. The original findings remain open for a coordinated
+migration. The password-reset limit remains in place. FAO crop selection now
+uses the live catalogue with an attributed offline snapshot and app-language
+labels. See `backend/data/README.md`.
+
 ## Review summary
 
 - Branch `security-audit-sprint-3`, based on the fetched `origin/dev` at `68bcf4a069072943eddf381660c8e360a85444b2`.
-- All changes are local and uncommitted. No pull request, push, deployment or production mutation was performed.
-- One **High** MQTT control gap and multiple **Medium** application control gaps were addressed in source. The historical CodeQL **High** alert's logging statement was removed. Its hosted alert remains open until a new analysis confirms closure.
+- This review covers the source branch. Deployment and production configuration were not changed by the audit.
+- The **High** MQTT finding remains open. Multiple **Medium** application control gaps were addressed in source. The historical CodeQL **High** alert's logging statement was removed. Its hosted alert remains open until a new analysis confirms closure.
 - Local tests and dependency scans passed. Deployment readiness remains conditional on broker provisioning, BLE identity design and the external checks listed below. This review cannot certify the platform as free of vulnerabilities.
 
 ## Tools and results
@@ -28,9 +37,9 @@ The retained deployed ZAP report from [run 50563423816](https://github.com/marcc
 
 | ID | Severity | Result |
 |---|---|---|
-| IOT-01 | High | Production now requires authenticated TLS, verified certificates and a controlled broker. Telemetry topics must match the registered field and device. Firmware defaults to verified TLS and per-board credentials. Broker ACLs and provisioning remain deployment work. |
-| IOT-02 | Medium | Bound message size and validate sensor names, numeric types, finite values and ranges before persistence. Avoid full-payload logging. |
-| IOT-03 | Medium | Prevent monitor startup on invalid transport configuration and prune removed device identifiers. |
+| IOT-01 | High | Changes reverted. The existing public broker and legacy field topic remain in use. A coordinated broker and firmware migration is still required. |
+| IOT-02 | Medium | Changes reverted with the MQTT migration. |
+| IOT-03 | Medium | Changes reverted with the MQTT migration. |
 
 [IoT review and migration instructions](iot-review.md). Existing devices require coordinated firmware and credential provisioning. Configure broker ACLs to restrict each board to its own topic and the backend to subscriptions. Verify anonymous, cross-device and revoked-credential rejection on an isolated broker before enabling production MQTT. Firmware compilation and real TLS handshakes remain unverified.
 
@@ -39,9 +48,9 @@ The retained deployed ZAP report from [run 50563423816](https://github.com/marcc
 | ID | Severity | Result |
 |---|---|---|
 | BACK-01 | Medium | Bounded upload reads and rejected oversized files before storage or news row creation. |
-| BACK-02 | Medium | Added per-peer and worker-wide admission limits for paid public market translations. Source-language catalogue access remains public. |
+| BACK-02 | Medium | Market translation limits reverted at the owner’s request. |
 | BACK-03 | Medium | Reject public HTTP OAuth redirect destinations, including allowlisted hosts. Loopback HTTP remains available for development. |
-| BACK-04 | Medium | Added login and password-reset admission limits before expensive work. Reset responses remain generic. |
+| BACK-04 | Medium | Login limits reverted. Password-reset admission limits remain. Reset responses remain generic. |
 | BACK-05 | Medium | Bound rate-limit bucket cardinality and reclaim expired buckets. |
 | CLIENT-01 | Medium | Isolated account generations, serialized credential writes, removed stale refresh tokens and discarded obsolete authenticated responses. |
 | CLIENT-02 | Medium | Bound native OAuth callbacks to an initiated, expiring local flow and ticket. |
@@ -74,10 +83,10 @@ Sprint 2's 15 candidates were preliminary and unrated. The following records exp
 | C06 news deletion | **Policy decision needed.** Current deletion requires authentication. The shared news schema has no owner field or editorial authority model. Establish the intended moderator policy before changing access. |
 | C07 reset token confusion | Current access-token validation rejects reset-purpose tokens. Existing protection retained. |
 | C08 shared crop mutations | **Policy decision needed.** Authenticated crop mutations operate on a shared catalogue. Establish who may edit or delete shared entries. |
-| C09 paid public translation | Fixed for public market reads with admission limits. Other paid workflows require separate budgets. |
-| C10 monitor retention | Pruned removed devices and prevented invalid-config startup leaks. |
-| C11 MQTT identity | Source now requires authenticated TLS and device-bound topics in production. Actual per-device broker ACL enforcement remains pending. |
-| C12 malformed MQTT | Bounded validation and exception containment covered by focused tests. |
+| C09 paid public translation | Market admission limits reverted for compatibility. Paid translation cost controls remain open. |
+| C10 monitor retention | Monitor change reverted with the MQTT changes. |
+| C11 MQTT identity | MQTT changes reverted. Authenticated transport and per-device ACLs remain pending. |
+| C12 malformed MQTT | MQTT validation changes reverted with the MQTT changes. Existing callback exception containment remains. |
 | C13 aggregate scheduled AI | **Needs validation.** Per-field claims and concurrency controls exist. A durable per-account budget for scheduled and lazy inference is not implemented. Define entitlements and shared accounting before closing. |
 | C14 public user listing | Already addressed on latest dev. Local anonymous requests returned 401. |
 | C15 spreadsheet formula | CSV neutralization and XLSX task text typing added. CSV regression passed. |

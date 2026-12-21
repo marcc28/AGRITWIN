@@ -70,7 +70,7 @@ describe('crops api', () => {
       { fao_id: '0012', name: 'Wheat', scientific_name: null },
     ]);
     expect(global.fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/crops/suggest?q=wheat%20%26%20barley',
+      'http://localhost:8000/api/v1/crops/suggest?q=wheat%20%26%20barley&offset=0&limit=20',
       expect.objectContaining({
         headers: expect.objectContaining({ Authorization: 'Bearer tok' }),
       }),
