@@ -10,6 +10,17 @@ SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SECRET_KEY"]
 
 
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+async def read_bounded_image(file: UploadFile) -> bytes:
+    # UploadFile may be spooled on disk: never copy an unbounded upload into RAM.
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image cannot exceed 5 MB")
+    return content
+
+
 class SupabaseService:
     def __init__(self):
         self.supabase = create_client(
@@ -23,7 +34,7 @@ class SupabaseService:
         user_id: uuid.UUID,
     ) -> str:
         # Mètode existent per a les imatges de perfil
-        file_bytes = await file.read()
+        file_bytes = await read_bounded_image(file)
         extension = Path(file.filename or "").suffix or ".jpg"
         filename = f"{user_id}{extension}"
 
@@ -57,7 +68,7 @@ class SupabaseService:
                 detail="Format d'imatge no permès",
             )
 
-        content = await file.read()
+        content = await read_bounded_image(file)
 
         if not content:
             raise HTTPException(
@@ -104,7 +115,7 @@ class SupabaseService:
                 detail="Format d'imatge no permès",
             )
 
-        content = await file.read()
+        content = await read_bounded_image(file)
 
         if not content:
             raise HTTPException(

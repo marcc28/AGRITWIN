@@ -191,11 +191,12 @@ describe('auth refresh and authenticated requests', () => {
       return { status: 401 };
     }) as jest.Mock;
 
-    const response = await authenticatedFetch('/protected', {
-      headers: { Authorization: 'Bearer old-access' },
-    });
+    await expect(
+      authenticatedFetch('/protected', {
+        headers: { Authorization: 'Bearer old-access' },
+      }),
+    ).rejects.toThrow('Session changed');
 
-    expect(response.status).toBe(401);
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -225,15 +226,19 @@ describe('auth refresh and authenticated requests', () => {
     global.fetch = jest
       .fn()
       .mockImplementationOnce(async () => {
-        await setAuth('farmer', 'new-access', 'refresh-token');
+        await refreshAuth();
         return { status: 401 };
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'new-access' }),
       })
       .mockResolvedValueOnce({ status: 200, ok: true }) as jest.Mock;
     const response = await authenticatedFetch('/protected', {
       headers: { Authorization: 'Bearer old-access' },
     });
     expect(response.status).toBe(200);
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('expires the session when the newer token is also rejected', async () => {
@@ -241,8 +246,12 @@ describe('auth refresh and authenticated requests', () => {
     global.fetch = jest
       .fn()
       .mockImplementationOnce(async () => {
-        await setAuth('farmer', 'new-access', 'refresh-token');
+        await refreshAuth();
         return { status: 401 };
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'new-access' }),
       })
       .mockResolvedValueOnce({ status: 401, ok: false }) as jest.Mock;
     const response = await authenticatedFetch('/protected', {
@@ -266,6 +275,53 @@ describe('auth refresh and authenticated requests', () => {
       headers: { Authorization: 'Bearer old-access' },
     });
     expect(response.status).toBe(401);
+    expect(router.replace).toHaveBeenCalledWith('/auth/login');
+  });
+  it('removes the previous account refresh token when installing credentials without one', async () => {
+    await setAuth('first', 'first-access', 'first-refresh');
+    await setAuth('second', 'second-access', undefined);
+    expect((await getAuth())?.refreshToken).toBeNull();
+    expect(storage.agritwin_refresh_token).toBeUndefined();
+  });
+
+  it('rejects a late refresh even after logging in again as the same username', async () => {
+    await setAuth('farmer', 'old-access', 'old-refresh');
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      await setAuth('farmer', 'new-login-access', 'new-login-refresh');
+      return { ok: true, json: async () => ({ access_token: 'stale-access' }) };
+    }) as jest.Mock;
+    await expect(refreshAuth()).rejects.toThrow('Session changed');
+    expect((await getAuth())?.token).toBe('new-login-access');
+  });
+
+  it('rejects successful old-account responses after switching account', async () => {
+    await setAuth('first', 'first-access', 'first-refresh');
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      await setAuth('second', 'second-access', 'second-refresh');
+      return {
+        status: 200,
+        ok: true,
+        json: async () => ({ private: 'first-account' }),
+      };
+    }) as jest.Mock;
+    await expect(
+      authenticatedFetch('/private', {
+        headers: { Authorization: 'Bearer first-access' },
+      }),
+    ).rejects.toThrow('Session changed');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+  it('keeps the original 401 after deliberately expiring a rejected refresh', async () => {
+    await setAuth('farmer', 'old-access', 'expired-refresh');
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ status: 401 })
+      .mockResolvedValueOnce({ ok: false, status: 401 }) as jest.Mock;
+    const response = await authenticatedFetch('/private', {
+      headers: { Authorization: 'Bearer old-access' },
+    });
+    expect(response.status).toBe(401);
+    expect(await getAuth()).toBeNull();
     expect(router.replace).toHaveBeenCalledWith('/auth/login');
   });
 });

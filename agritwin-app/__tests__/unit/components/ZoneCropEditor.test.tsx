@@ -9,7 +9,11 @@ import {
 
 import { ZoneCropEditor } from '@/components/ZoneCropEditor';
 import { getAuth } from '@/services/auth';
-import { resolveFaoCrop, suggestFaoCrops } from '@/services/api_crops';
+import {
+  listFaoCrops,
+  resolveFaoCrop,
+  suggestFaoCrops,
+} from '@/services/api_crops';
 import {
   createFieldCrop,
   deleteFieldCrop,
@@ -46,6 +50,7 @@ jest.mock('@/components/DateField', () => {
 
 jest.mock('@/services/auth', () => ({ getAuth: jest.fn() }));
 jest.mock('@/services/api_crops', () => ({
+  listFaoCrops: jest.fn(),
   suggestFaoCrops: jest.fn(),
   resolveFaoCrop: jest.fn(),
 }));
@@ -182,4 +187,21 @@ describe('ZoneCropEditor', () => {
     );
     expect(onChanged).toHaveBeenCalled();
   });
+});
+
+it('browses the FAO catalog in the active app language', async () => {
+  jest
+    .mocked(getAuth)
+    .mockResolvedValue({ token: 'token', refreshToken: null, username: 'ana' });
+  jest
+    .mocked(listFaoCrops)
+    .mockResolvedValue([
+      { fao_id: '0356', name: 'Tomate', scientific_name: null },
+    ]);
+  render(
+    <ZoneCropEditor fieldId={7} zoneId={3} crop={null} onChanged={jest.fn()} />,
+  );
+  fireEvent(screen.getByLabelText('fieldCrops.searchCrop'), 'focus');
+  expect(await screen.findByText('Tomate')).toBeTruthy();
+  expect(listFaoCrops).toHaveBeenCalledWith('token', 'es');
 });

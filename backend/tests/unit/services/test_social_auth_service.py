@@ -615,3 +615,30 @@ async def test_complete_login_new_user_without_email(monkeypatch):
     assert result["provider"] == "x"
 
     service.get_user_by_email.assert_not_awaited()
+
+
+@pytest.mark.parametrize("host", ["agritwin.com", "www.agritwin.com", "custom.example"])
+def test_public_callback_cannot_downgrade_ticket_to_http(monkeypatch, host):
+    monkeypatch.setenv("SOCIAL_AUTH_REDIRECT_HOSTS", host)
+    with pytest.raises(HTTPException) as error:
+        social.validate_app_redirect_uri(
+            f"http://{host}/auth/oauth-callback?provider=google", "google"
+        )
+    assert error.value.status_code == 400
+    assert social.validate_app_redirect_uri(
+        f"https://{host}/auth/oauth-callback?provider=google", "google"
+    ).startswith("https://")
+
+
+def test_native_redirect_retains_client_flow_correlation():
+    uri = "agritwin://auth/oauth-callback?provider=google&flowId=local-dummy-flow"
+    validated = social.validate_app_redirect_uri(uri, "google")
+    redirected = social.add_ticket_to_redirect_uri(validated, "local-dummy-ticket")
+    from urllib.parse import parse_qs, urlsplit
+
+    params = parse_qs(urlsplit(redirected).query)
+    assert params == {
+        "provider": ["google"],
+        "flowId": ["local-dummy-flow"],
+        "ticket": ["local-dummy-ticket"],
+    }

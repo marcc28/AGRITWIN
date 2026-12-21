@@ -1,7 +1,7 @@
 {
   "run_id": "run-2026-11-20-security-audit",
   "repo": "marcc28/AGRITWIN",
-  "target": "/Users/marccompanysgasulla/Documents/ChatGPT/PROJECTE IT ICT/AGRITWIN",
+  "target": "<workspace>/AGRITWIN",
   "source_ref": "5410a38fb8034cafd0374aef65761d8c9b069e21",
   "branch": "security/dev-review-5410a38",
   "profile": "standard",
@@ -26,8 +26,8 @@
     "WEB-PROTOCOL-AND-AUTH.md"
   ],
   "prior_run_paths": [
-    "/Users/marccompanysgasulla/Documents/ChatGPT/PROJECTE IT ICT/security-reviews/run-2026-11-18/coverage-ledger.json",
-    "/Users/marccompanysgasulla/Documents/ChatGPT/PROJECTE IT ICT/security-reviews/run-2026-11-18-dev-4e8be50/coverage-ledger.json"
+    "<workspace>/security-reviews/run-2026-11-18/coverage-ledger.json",
+    "<workspace>/security-reviews/run-2026-11-18-dev-4e8be50/coverage-ledger.json"
   ],
   "shared_file_owners": "parent",
   "run_status": "incomplete",

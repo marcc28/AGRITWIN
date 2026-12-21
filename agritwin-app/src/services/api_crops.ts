@@ -46,21 +46,34 @@ export async function suggestFaoCrops(
 ): Promise<FaoCropSuggestion[]> {
   const normalized = query.trim();
   if (normalized.length < 2) return [];
-  return rememberCrops(['crops', 'suggest', language, normalized], async () => {
-    const response = await authenticatedFetch(
-      `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(normalized)}`,
-      {
-        headers: {
-          ...getHeaders(token),
-          'Accept-Language': language,
+  return listFaoCrops(token, language, 0, 20, normalized);
+}
+
+export async function listFaoCrops(
+  token: string,
+  language = requestLanguage(),
+  offset = 0,
+  limit = 20,
+  query = '',
+): Promise<FaoCropSuggestion[]> {
+  return rememberCrops(
+    ['crops', 'suggest', language, query, offset, limit],
+    async () => {
+      const response = await authenticatedFetch(
+        `${API_URL}/api/v1/crops/suggest?q=${encodeURIComponent(query)}&offset=${offset}&limit=${limit}`,
+        {
+          headers: {
+            ...getHeaders(token),
+            'Accept-Language': language,
+          },
         },
-      },
-    );
-    const data = await response.json();
-    if (response.status === 404) return [];
-    if (!response.ok) throw new Error(data.detail || 'errors.api.faoSuggest');
-    return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
-  });
+      );
+      const data = await response.json();
+      if (response.status === 404) return [];
+      if (!response.ok) throw new Error(data.detail || 'errors.api.faoSuggest');
+      return Array.isArray(data) ? (data as FaoCropSuggestion[]) : [];
+    },
+  );
 }
 
 export async function resolveFaoCrop(

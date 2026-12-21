@@ -31,6 +31,8 @@ process.env.EXPO_PUBLIC_API_URL = 'https://api.test.com';
 
 const SocialLoginButtons = require('@/components/SocialLoginButtons').default;
 
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'dummy-initiated-flow' }));
+
 jest.mock('expo-web-browser', () => ({
   maybeCompleteAuthSession: jest.fn(),
   openAuthSessionAsync: jest.fn(),
@@ -54,6 +56,7 @@ jest.mock('@/services/api_oauth', () => ({
 }));
 
 jest.mock('@/services/auth', () => ({
+  getAuthSessionGeneration: () => 0,
   setAuth: jest.fn(),
 }));
 
@@ -115,10 +118,15 @@ function setPlatform(platform: 'web' | 'ios' | 'android') {
 }
 
 function mockWebOAuthSuccess(ticket = 'ticket-123') {
-  (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValue({
-    type: 'success',
-    url: `agritwin://auth/oauth-callback?provider=google&ticket=${ticket}`,
-  });
+  (WebBrowser.openAuthSessionAsync as jest.Mock).mockImplementation(
+    async (_url, redirect) => ({
+      type: 'success',
+      url:
+        Platform.OS === 'web'
+          ? `agritwin://auth/oauth-callback?provider=google&ticket=${ticket}`
+          : `${redirect}&ticket=${ticket}`,
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -128,7 +136,7 @@ beforeEach(() => {
 
   (Linking.createURL as jest.Mock).mockImplementation(
     (path, options) =>
-      `agritwin://${path}?provider=${options.queryParams.provider}`,
+      `agritwin://${path}?${new URLSearchParams(options.queryParams).toString()}`,
   );
 
   (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValue({

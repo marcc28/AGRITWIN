@@ -1,11 +1,24 @@
+"""Isolate process-local admission state between independent test scenarios."""
+
+import sys
+
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def _clear_translation_memory():
-    """Each test starts without translations remembered by an earlier test."""
-    from services.translation_memory import clear_translation_memory
-
-    clear_translation_memory()
+def reset_request_admission_state():
+    module = sys.modules.get("services.rate_limit")
+    if module is not None:
+        module._requests.clear()
+        module._expires.clear()
+    translations = sys.modules.get("services.translation_memory")
+    if translations is not None:
+        translations.clear_translation_memory()
     yield
-    clear_translation_memory()
+    module = sys.modules.get("services.rate_limit")
+    if module is not None:
+        module._requests.clear()
+        module._expires.clear()
+    translations = sys.modules.get("services.translation_memory")
+    if translations is not None:
+        translations.clear_translation_memory()

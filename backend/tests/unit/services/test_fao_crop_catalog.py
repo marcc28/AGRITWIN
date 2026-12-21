@@ -141,7 +141,7 @@ async def test_catalog_still_serves_spanish_names_if_english_request_fails(monke
 
 
 @pytest.mark.asyncio
-async def test_catalog_fails_closed_when_fao_has_no_usable_crops(monkeypatch):
+async def test_catalog_uses_verified_snapshot_when_fao_has_no_usable_crops(monkeypatch):
     catalog = FaoCropCatalog()
     response = Mock()
     response.raise_for_status.return_value = None
@@ -151,5 +151,7 @@ async def test_catalog_fails_closed_when_fao_has_no_usable_crops(monkeypatch):
     client.__aenter__.return_value = client
     client.__aexit__.return_value = None
     monkeypatch.setattr("services.fao_crop_catalog.httpx.AsyncClient", lambda **_kwargs: client)
-    with pytest.raises(ValueError, match="temporarily unavailable"):
-        await catalog.all()
+    crops = await catalog.all()
+    assert len(crops) > 100
+    tomato = next(crop for crop in crops if crop.fao_id == "0356")
+    assert dict(tomato.localized_names)["ca"] == "Tomàquet"

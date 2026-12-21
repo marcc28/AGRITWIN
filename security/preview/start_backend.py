@@ -341,5 +341,5 @@ if __name__ == "__main__":
     else:
         import uvicorn
         app.state.login_delay_ms = max(0, args.login_delay_ms)
-        print(f"Local demo only: {USERNAME} / {PASSWORD}; empty-field account: {NEW_USERNAME}")
+        print("Local preview API starting on loopback. See the preview README for demo setup.")
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="info")

@@ -15,6 +15,9 @@ _WINDOW_SECONDS = {
 }
 _RATE_PATTERN = re.compile(r"^\s*(\d+)\s*/\s*(second|minute|hour|day)s?\s*$", re.I)
 _requests: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_expires: dict[tuple[str, str], float] = {}
+_next_sweep = 0.0
+_MAX_BUCKETS = 100_000
 
 
 def _parse_rate_limit(env_name: str, default: str) -> tuple[int, float]:
@@ -35,9 +38,22 @@ async def _enforce_limit(
     env_name: str,
     default: str,
 ) -> None:
+    global _next_sweep
     limit, window = _parse_rate_limit(env_name, default)
     now = time.monotonic()
-    bucket = _requests[(scope, identity)]
+    key = (scope, identity)
+    if now >= _next_sweep:
+        for expired in [k for k, expiry in _expires.items() if expiry <= now]:
+            _requests.pop(expired, None)
+            _expires.pop(expired, None)
+        _next_sweep = now + 60
+    if key not in _requests and len(_requests) >= _MAX_BUCKETS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit capacity reached. Try again later.",
+            headers={"Retry-After": "60"},
+        )
+    bucket = _requests[key]
 
     while bucket and now - bucket[0] >= window:
         bucket.popleft()
@@ -51,6 +67,7 @@ async def _enforce_limit(
         )
 
     bucket.append(now)
+    _expires[key] = now + window
 
 
 async def enforce_ai_rate_limit(

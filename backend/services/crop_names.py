@@ -118,6 +118,35 @@ async def localize_crop_names(
     return await _translate_from_spanish([name for _, name, _ in rows], base)
 
 
+async def localize_fao_crops(crops, language: str) -> list[str]:
+    """Localize the offline FAO snapshot and live catalogue in the app language."""
+    base = requested_language(language) or "es"
+    labels = [dict(getattr(crop, "localized_names", ())).get(base) for crop in crops]
+    missing_snapshot = [
+        i
+        for i, crop in enumerate(crops)
+        if getattr(crop, "localized_names", ()) and labels[i] is None
+    ]
+    if missing_snapshot:
+        translated = await _translate_names(
+            [crops[i].english_name for i in missing_snapshot], base, "en", note=CROP_NAME_NOTE
+        )
+        for i, label in zip(missing_snapshot, translated, strict=True):
+            labels[i] = label
+    live = [i for i, crop in enumerate(crops) if not getattr(crop, "localized_names", ())]
+    if live:
+        translated = await localize_crop_names(
+            [
+                (crops[i].fao_id, crops[i].name, getattr(crops[i], "english_name", None))
+                for i in live
+            ],
+            base,
+        )
+        for i, label in zip(live, translated, strict=True):
+            labels[i] = label
+    return [label or crop.name for label, crop in zip(labels, crops, strict=True)]
+
+
 async def _label_for(
     spanish: str,
     english: str | None,

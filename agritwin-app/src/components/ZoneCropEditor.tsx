@@ -14,9 +14,11 @@ import { Colors } from '@/constants/theme';
 import { getAuth } from '@/services/auth';
 import {
   resolveFaoCrop,
+  listFaoCrops,
   suggestFaoCrops,
   type FaoCropSuggestion,
 } from '@/services/api_crops';
+import { requestLanguage } from '@/services/appLanguage';
 import {
   createFieldCrop,
   deleteFieldCrop,
@@ -35,7 +37,12 @@ type Props = {
 /** Crop and dates of one zone, edited where the zone is shown. */
 export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
   const { t, i18n } = useTranslation();
-  const language = (i18n.resolvedLanguage || i18n.language || 'ca').slice(0, 2);
+  const language = (
+    i18n?.resolvedLanguage ||
+    i18n?.language ||
+    requestLanguage()
+  ).slice(0, 2);
+  const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<FaoCropSuggestion | null>(
     crop?.crop_fao_id
@@ -56,7 +63,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
 
   useEffect(() => {
     const text = query.trim();
-    if (text.length < 2 || (picked && text === picked.name)) {
+    if ((!focused && !text) || text.length === 1 || text === picked?.name) {
       setSuggestions([]);
       setSearching(false);
       setSearched(false);
@@ -69,7 +76,9 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
         try {
           const auth = await getAuth();
           if (!auth?.token || !active) return;
-          const found = await suggestFaoCrops(text, auth.token, language);
+          const found = text
+            ? await suggestFaoCrops(text, auth.token, language)
+            : await listFaoCrops(auth.token, language);
           if (!active) return;
           setSuggestions(found);
           setSearched(true);
@@ -86,7 +95,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
       active = false;
       clearTimeout(timer);
     };
-  }, [language, picked, query]);
+  }, [focused, language, picked, query]);
 
   useEffect(() => {
     setPicked(
@@ -200,6 +209,7 @@ export function ZoneCropEditor({ fieldId, zoneId, crop, onChanged }: Props) {
       <TextInput
         accessibilityLabel={t('fieldCrops.searchCrop')}
         value={query}
+        onFocus={() => setFocused(true)}
         onChangeText={(value) => {
           setQuery(value);
           setPicked((current) =>

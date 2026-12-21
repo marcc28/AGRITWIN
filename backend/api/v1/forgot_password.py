@@ -24,6 +24,7 @@ from models.password import (
     ResetPasswordRequest,
     SuccessMessage,
 )
+from services.auth_admission import enforce_password_reset_rate_limit
 from services.password_service import PasswordService
 
 # =====================================================
@@ -219,7 +220,7 @@ async def send_password_reset_email(
 # =====================================================
 
 
-@router.post("/forget-password")
+@router.post("/forget-password", dependencies=[Depends(enforce_password_reset_rate_limit)])
 async def forget_password(
     request: ForgetPasswordRequest,
     background_tasks: BackgroundTasks,
